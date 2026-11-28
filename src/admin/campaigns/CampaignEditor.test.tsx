@@ -569,6 +569,27 @@ describe("alterações não salvas", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it("\"Histórico\" pergunta antes com mudanças; sem elas, abre o histórico e o voltar retorna ao formulário", async () => {
+    await openFromList()
+    type("Nome", "Rascunho em andamento")
+
+    click("Histórico")
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Continuar editando" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(field("Nome").value).toBe("Rascunho em andamento")
+    expect(address()).toBe("?editar=c1")
+
+    type("Nome", server.name ?? "")
+    await nothingPending()
+    click("Histórico")
+    expect(address()).toBe("?historico=c1")
+    expect(await screen.findByRole("heading", { level: 1, name: /^Histórico/ })).toBeTruthy()
+
+    click("Voltar")
+    expect(await screen.findByLabelText("Nome")).toBeTruthy()
+    expect(address()).toBe("?editar=c1")
+  })
+
   it("num rascunho recém-criado, voltar com mudanças também pergunta e mantém o formulário", async () => {
     renderAt()
     click("Nova campanha")
