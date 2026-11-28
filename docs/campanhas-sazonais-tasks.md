@@ -273,13 +273,14 @@
 
 ## Fase 6: Preços e promoções
 
-- [ ] **T35. Proteger as regras de preço** · `API` `WEB`
+- [x] **T35. Proteger as regras de preço** · `API` `WEB`
   - Garantir por teste que ativar, encerrar ou editar campanha nunca altera `price` ou `originalPrice`.
   - Validar no backend que o preço original, quando informado, é maior que o preço (conferindo antes os dados existentes).
   - Manter o selo "Oferta" e o filtro "Promoções" funcionando.
   - *Pronto quando:* preços exibidos, carrinho e total do pedido continuam consistentes.
   - *Parte WEB (28/11/2026):* uma regra única de "em promoção" (`src/lib/pricing.ts`: preço original numérico e maior que o preço) no card, no filtro "Promoções", no carrinho, na lista e no filtro do painel e na escolha de produtos das coleções; a lista do painel deixou de riscar um preço original menor que o preço. O formulário de produto recusa, antes de enviar, preço original igual ou menor que o preço (a mesma regra que a API vai validar), com uma dica junto do campo. Testes comparam a loja com e sem campanha no ar: mesmos preços e selos "Oferta" em todo card (vitrine e coleções), mesmo resultado no filtro "Promoções" e mesmo total no carrinho. No banco local, nenhum produto fora da regra. Front com 911 testes passando.
-  - *Falta (API, Pedro):* validar no backend que o preço original é maior que o preço, conferindo antes os produtos de produção, e o teste de que ativar, encerrar ou editar campanha não altera `price` nem `originalPrice`.
+  - *Parte API (28/11/2026, api#14, feita pelo Ruan com o Claude a pedido dele):* `ProductService.checkOriginalPrice` recusa preço original igual ou menor que o preço (400, "O preço original precisa ser maior que o preço."), comparando com 2 casas como o banco grava. Criação e PUT sempre validam (o PUT antes do upload da imagem); o PATCH só quando mexe em preço, para reativar ou repor estoque de um produto antigo; a baixa de estoque dos pedidos não passa pela regra. Sem CHECK no banco: o Postgres conferiria a regra também na baixa de estoque de um produto antigo fora dela, bloqueando a venda. `CampaignPricesApiTest` passa uma campanha com dois produtos por criar, publicar, editar (antes e no ar), ativar, desativar, reativar, duplicar, encerrar pelo calendário e arquivar: preço, preço original e versão não mudam. API com 675 testes passando, nenhum pulado.
+  - *Dados existentes:* no banco local, nenhum produto fora da regra. A conferência em produção foi para a T40.
 
 > As tasks T42 e T43 (preço promocional por campanha) foram aprovadas em T02 como segunda etapa. Elas ficam no fim para não alterar a numeração.
 
@@ -321,6 +322,7 @@
 
 - [ ] **T40. Publicar em produção** · `API` `WEB`
   - Backup do banco, preflight, deploy da API (Render) e conferência da migration.
+  - Antes do deploy, conferir produtos fora da regra de preço da T35 (`SELECT id, name, price, original_price FROM products WHERE original_price IS NOT NULL AND original_price <= price;`): cada um só volta a salvar pelo painel depois de corrigir ou apagar o preço original.
   - Testar o preview da Vercel e só então levar para a `main`.
   - Registrar como reverter.
   - *Pronto quando:* uma campanha de teste é agendada, ativada e encerrada em produção.
