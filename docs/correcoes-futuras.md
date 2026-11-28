@@ -219,3 +219,69 @@ Os itens C01 a C09 vieram do `/code-review` de 27/11/2026, no PR #35; os itens C
   - *Como reproduzir:* abrir uma confirmação em 320 ou 360 px.
   - *Confirmado no Chrome (28/11/2026)* numa versão de trabalho da janela de escolha de produtos, que usava `max-w-3xl`; as demais foram conferidas só no código.
   - *Sugestão:* usar `sm:max-w-...`, que mantém a margem no celular.
+
+Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produção (branch `main`), por isso não são regressão.
+
+- [ ] **C26. No tablet, o cabeçalho fica sem menu nem links** · Importante (anterior às campanhas)
+  - *Origem:* auditoria da T38 (28/11/2026).
+  - *Onde:* [StoreHeader.tsx](../src/component/StoreHeader.tsx), botão do menu (`md:hidden`) e `nav` (`lg:flex`).
+  - *Problema:* entre 768 e 1023 px não aparece o botão do menu nem a navegação. Gênero ainda pode ser escolhido nos filtros da vitrine, mas "Promoções" fica sem acesso.
+  - *Como reproduzir:* abrir a loja em 768 px de largura.
+  - *Confirmado no Chrome (28/11/2026),* nas duas versões.
+  - *Sugestão:* trocar o `md:hidden` do botão do menu por `lg:hidden`.
+
+- [ ] **C27. Detalhes do produto não abrem pelo teclado** · Importante (anterior às campanhas)
+  - *Origem:* auditoria da T38 (28/11/2026).
+  - *Onde:* [ProductCard.tsx](../src/component/ProductCard.tsx), `onClick` do `Card`.
+  - *Problema:* os detalhes só abrem com clique no card, que não recebe foco. Quem usa teclado ou leitor de tela não lê a descrição nem escolhe a quantidade.
+  - *Como reproduzir:* percorrer a loja com Tab: o card só tem favorito, compartilhar e "Adicionar".
+  - *Confirmado no Chrome (28/11/2026).*
+  - *Sugestão:* tornar o nome do produto um botão que abre os detalhes e, ao fechar, devolver o foco a ele.
+
+- [ ] **C28. Botões só com ícone sem nome para leitores de tela** · Importante (anterior às campanhas)
+  - *Origem:* auditoria da T38 (28/11/2026).
+  - *Onde:* [Store.tsx](../src/component/Store.tsx), setas da paginação, limpar busca e remover filtro; [Cart.tsx](../src/component/Cart.tsx), fechar, remover item, diminuir, aumentar e dispensar o aviso de estoque.
+  - *Problema:* o leitor de tela anuncia só "botão".
+  - *Como reproduzir:* abrir o carrinho com um item e percorrer com um leitor de tela.
+  - *Confirmado com o axe (28/11/2026)* nas setas e no carrinho; os demais, no código.
+  - *Sugestão:* `aria-label` em cada um e `aria-hidden` no ícone.
+
+- [ ] **C29. Textos com pouco contraste** · Menor (anterior às campanhas)
+  - *Origem:* auditoria da T38 (28/11/2026).
+  - *Onde:* aviso "Produto adicionado ao carrinho" em [ProductCard.tsx](../src/component/ProductCard.tsx) (2,7:1); rodapé das telas de erro em [ErrorScreen.tsx](../src/component/errors/ErrorScreen.tsx), no modo claro (2,0:1); selo "Disponível" de [Admin.tsx](../src/admin/Admin.tsx) no modo claro (3,2:1); aviso de erro vermelho sobre fundo vermelho claro em [AdminUsers.tsx](../src/admin/AdminUsers.tsx) e [ReauthPromptHost.tsx](../src/admin/ReauthPromptHost.tsx) (4,0:1).
+  - *Problema:* abaixo do mínimo de 4,5:1 para texto pequeno.
+  - *Como reproduzir:* adicionar um produto ao carrinho; abrir um endereço inexistente no modo claro.
+  - *Confirmado com o axe (28/11/2026)* na loja e na tela de erro. No painel, medido nas telas de campanhas, que usavam as mesmas classes e foram corrigidas; nas demais, conferido no código.
+  - *Sugestão:* verde mais escuro nos avisos e selos, texto menos transparente no rodapé e vermelho mais escuro no modo claro.
+
+- [ ] **C30. Estrutura da página para leitores de tela** · Menor (anterior às campanhas)
+  - *Origem:* auditoria da T38 (28/11/2026).
+  - *Onde:* [Store.tsx](../src/component/Store.tsx), [StoreHeader.tsx](../src/component/StoreHeader.tsx), [Cart.tsx](../src/component/Cart.tsx) e [Login.tsx](../src/component/Login.tsx).
+  - *Problema:* não há `<main>` e o conteúdo fica fora de marcos; há duas navegações sem nomes que as distingam; o carrinho pula níveis de título; as janelas de filtro não têm nome; o menu, o carrinho e os detalhes do produto avisam no console que falta a descrição.
+  - *Como reproduzir:* rodar o axe na loja e na tela de entrar.
+  - *Confirmado com o axe (28/11/2026).*
+  - *Sugestão:* envolver o conteúdo em `<main>`, nomear as navegações e as janelas e acertar os títulos.
+
+- [ ] **C31. Título e descrição iguais em todas as páginas públicas** · Menor (anterior às campanhas)
+  - *Origem:* auditoria da T38 (28/11/2026).
+  - *Onde:* [index.html](../index.html); [Termos.tsx](../src/component/Termos.tsx), [Privacidade.tsx](../src/component/Privacidade.tsx), [Cookies.tsx](../src/component/Cookies.tsx) e [Login.tsx](../src/component/Login.tsx).
+  - *Problema:* a aba e os buscadores mostram só "Fausto Importados" (as telas de erro têm título próprio), e não há `meta description`.
+  - *Como reproduzir:* abrir `/termos` e olhar o título da aba.
+  - *Confirmado no Chrome (28/11/2026).*
+  - *Sugestão:* título por página e uma descrição no `index.html`.
+
+- [ ] **C32. Título principal da loja é lido sem espaços** · Menor (anterior às campanhas)
+  - *Origem:* auditoria da T38 (28/11/2026).
+  - *Onde:* [StoreHero.tsx](../src/component/StoreHero.tsx), `h1` do hero padrão.
+  - *Problema:* o texto do `h1` é "A arte daperfumariaao seu alcance": o espaço visual vem da margem, e leitores de tela e buscadores juntam as palavras.
+  - *Como reproduzir:* ler o `textContent` do `h1`.
+  - *Confirmado no Chrome (28/11/2026).*
+  - *Sugestão:* acrescentar os espaços no texto e ajustar a margem.
+
+- [ ] **C33. Logo da página inicial pesa 2,7 MB** · Importante (anterior às campanhas)
+  - *Origem:* medição de desempenho da T38 (28/11/2026).
+  - *Onde:* `public/logoLoja.png`, usado em [StoreHero.tsx](../src/component/StoreHero.tsx).
+  - *Problema:* a imagem tem 1536 × 1024 e aparece com no máximo 448 px de largura. No celular com internet lenta, é o último grande conteúdo a aparecer (cerca de 16 s) e disputa a rede com o resto. A página também se desloca ao carregar (CLS 0,134, acima do limite de 0,1).
+  - *Como reproduzir:* abrir a loja sem cache com a rede limitada a 1,6 Mbps.
+  - *Confirmado no Chrome (28/11/2026),* nas duas versões. A causa do deslocamento não foi isolada.
+  - *Sugestão:* gerar uma versão WebP no tamanho usado (com `srcset`) e informar `width` e `height`.

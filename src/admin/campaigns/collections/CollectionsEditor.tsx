@@ -22,6 +22,7 @@ import { useProductCatalog } from "@/admin/campaigns/collections/useProductCatal
 import { newKey } from "@/admin/campaigns/content/contentDraft"
 import { EmptyPart, Section } from "@/admin/campaigns/content/Section"
 import { TextField } from "@/admin/campaigns/content/TextField"
+import { useReturnFocus } from "@/admin/campaigns/useReturnFocus"
 
 const LIST = "collections"
 
@@ -41,6 +42,7 @@ export function CollectionsEditor({
   /** Chave da coleção que está recebendo produtos. */
   const [picking, setPicking] = useState<string | null>(null)
   const [removing, setRemoving] = useState<CollectionDraft | null>(null)
+  const dialogFocus = useReturnFocus()
   const { catalog, retry } = useProductCatalog(collections.length > 0)
   const byId = useMemo(
     () => (catalog.status === "ready" ? new Map(catalog.products.map((p) => [p.id, p])) : null),
@@ -87,7 +89,7 @@ export function CollectionsEditor({
               const saved = collection.id ? savedSlugs.get(collection.id) : undefined
               const renamed = !!saved && saved !== collection.slug.trim()
               return (
-                <fieldset key={collection.key} data-testid={`collection-${number}`} className="space-y-3 rounded-lg border border-border p-3">
+                <fieldset key={collection.key} data-testid={`collection-${number}`} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
                   <legend className="px-1 text-sm font-medium">Coleção {number}</legend>
                   <div className="grid items-start gap-3 sm:grid-cols-2">
                     <TextField
@@ -194,7 +196,7 @@ export function CollectionsEditor({
       )}
 
       <Dialog open={removing !== null} onOpenChange={(open) => { if (!open) setRemoving(null) }}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm" {...dialogFocus}>
           <DialogHeader>
             <DialogTitle>Remover a coleção?</DialogTitle>
             <DialogDescription>

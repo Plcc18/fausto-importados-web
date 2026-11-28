@@ -413,6 +413,20 @@ describe("ações sobre uma campanha", () => {
     expect(writes()).toHaveLength(0)
   })
 
+  it("ao fechar a confirmação, o foco volta para o botão que a abriu", async () => {
+    renderPage()
+    await findRow("a")
+    const opener = rowButton("a", "Desativar")
+    opener.focus()
+    fireEvent.click(opener)
+    const dialog = await screen.findByRole("dialog")
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+
+    fireEvent.keyDown(dialog, { key: "Escape" })
+
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+  })
+
   it("fechar a confirmação com Esc também não faz nada", async () => {
     renderPage()
     await findRow("a")

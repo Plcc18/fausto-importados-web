@@ -92,6 +92,22 @@ describe("StoreHeader", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it("o botão de favoritos diz o nome, quantos há e se a lista está aberta", () => {
+    renderHeader({ favoritesCount: 3, showWishlist: true })
+
+    const favorites = screen.getByRole("button", { name: "Minha lista de favoritos (3)" })
+
+    expect(favorites.getAttribute("aria-pressed")).toBe("true")
+  })
+
+  it("sem favoritos e com a lista fechada, o botão diz só o nome", () => {
+    renderHeader()
+
+    const favorites = screen.getByRole("button", { name: "Minha lista de favoritos" })
+
+    expect(favorites.getAttribute("aria-pressed")).toBe("false")
+  })
+
   it("mantém a faixa superior", () => {
     renderHeader()
 

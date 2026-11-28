@@ -287,6 +287,11 @@
   .skeleton-shimmer { animation: none; background-image: none; }
 }
 
+/* Prévia da campanha: a barra presa no rodapé não pode cobrir o item que o teclado acabou de focar */
+html:has(aside[aria-label="Modo prévia"]) {
+  scroll-padding-bottom: 8rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

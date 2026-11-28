@@ -23,6 +23,7 @@ import {
   type ThemeDraft,
   type ThemeMode,
 } from "@/admin/campaigns/theme/themeDraft"
+import { useReturnFocus } from "@/admin/campaigns/useReturnFocus"
 
 const warningCount = (count: number) => (count === 1 ? "1 alerta de contraste" : `${count} alertas de contraste`)
 
@@ -44,6 +45,8 @@ export function ThemeEditor({
   const template = chosen ?? (campaignType || "CUSTOM")
   /** Ação que descarta cores escolhidas, esperando confirmação. */
   const [confirming, setConfirming] = useState<{ title: string; text: string; button: string; run: () => void } | null>(null)
+
+  const dialogFocus = useReturnFocus()
 
   const palette = theme?.[mode] ?? null
   const warnings = palette ? contrastWarnings(mode, palette) : []
@@ -258,7 +261,7 @@ export function ThemeEditor({
       )}
 
       <Dialog open={confirming !== null} onOpenChange={(open) => { if (!open) setConfirming(null) }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm" {...dialogFocus}>
           {confirming && (
             <>
               <DialogHeader>
