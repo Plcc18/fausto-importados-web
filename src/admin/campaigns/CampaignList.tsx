@@ -56,7 +56,10 @@ export function CampaignList({
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className={`min-w-0 break-words font-medium ${campaign.name ? "" : "text-muted-foreground"}`}>{name}</h2>
-                <Badge variant={BADGES[situation]}>{SITUATION_LABELS[situation]}</Badge>
+                {/* o verde padrão deixa o texto branco ilegível no modo claro (3,2:1) */}
+                <Badge variant={BADGES[situation]} className={situation === "ACTIVE" ? "bg-green-700" : undefined}>
+                  {SITUATION_LABELS[situation]}
+                </Badge>
               </div>
               <p className="text-sm text-muted-foreground">
                 {(campaign.type && TYPE_LABELS[campaign.type]) || "Sem tipo"} · Prioridade {campaign.priority} ·{" "}

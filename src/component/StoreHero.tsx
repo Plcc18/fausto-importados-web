@@ -88,7 +88,8 @@ function QuickFilters({ spacing, quickFilters, activeQuickFilterId, onQuickFilte
             className={cn('group relative flex items-center gap-2.5 overflow-hidden rounded-full border px-6 py-3 text-sm font-medium transition-all duration-300', isActive ? 'border-primary bg-primary text-primary-foreground shadow-lg' : 'border-border/60 bg-background/80 text-foreground shadow-sm backdrop-blur-sm hover:border-primary/40 hover:bg-background hover:shadow-md')}>
             <Icon className={cn('h-4 w-4 transition-all duration-300 group-hover:scale-110', isActive ? 'text-primary-foreground' : 'text-muted-foreground group-hover:text-foreground')} />
             {filter.label}
-            <span className="text-xs opacity-60">{filter.description}</span>
+            {/* com campanha, sem transparência: as cores dela não garantem a leitura de um texto apagado */}
+            <span className="text-xs opacity-60 [[data-campaign-theme]_&]:opacity-100">{filter.description}</span>
           </button>
         )
       })}

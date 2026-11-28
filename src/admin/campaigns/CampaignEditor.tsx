@@ -54,6 +54,7 @@ import { SITUATION_LABELS, TYPE_LABELS, situationOf } from "@/admin/campaigns/la
 import { ThemeEditor } from "@/admin/campaigns/theme/ThemeEditor"
 import { themeValueAt, type ThemeDraft } from "@/admin/campaigns/theme/themeDraft"
 import type { CampaignDetail } from "@/admin/campaigns/types"
+import { useReturnFocus } from "@/admin/campaigns/useReturnFocus"
 
 const selectClass =
   "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm scheme-light dark:scheme-dark dark:bg-input/30 dark:[&_option]:bg-popover focus:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive"
@@ -146,6 +147,8 @@ export function CampaignEditor({
   const idempotency = useIdempotencyKeys()
   const startRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLInputElement>(null)
+  const publishFocus = useReturnFocus()
+  const leaveFocus = useReturnFocus()
   /** Uma resposta que chega depois de o formulário ser fechado não pode mudar de tela. */
   const mounted = useRef(true)
   useEffect(() => {
@@ -476,7 +479,7 @@ export function CampaignEditor({
         {uploading && <p className="text-right text-xs text-muted-foreground">Aguarde o envio da imagem para salvar.</p>}
 
         {failure && (
-          <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-red-700 dark:text-destructive">
             <p>{failure.message}</p>
             {failure.others.length > 0 && (
               <ul className="list-disc pl-5">
@@ -522,7 +525,7 @@ export function CampaignEditor({
       </main>
 
       <Dialog open={confirmingPublish} onOpenChange={setConfirmingPublish}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm" {...publishFocus}>
           <DialogHeader>
             <DialogTitle>Publicar campanha?</DialogTitle>
             <DialogDescription>
@@ -537,7 +540,7 @@ export function CampaignEditor({
       </Dialog>
 
       <Dialog open={leaving} onOpenChange={(open) => { if (!open) onStay() }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm" {...leaveFocus}>
           <DialogHeader>
             <DialogTitle>Descartar alterações?</DialogTitle>
             <DialogDescription>O que você mudou nesta campanha ainda não foi salvo.</DialogDescription>

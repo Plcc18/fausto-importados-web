@@ -36,7 +36,8 @@ export function CampaignCollections({ collections, renderProduct, onShowAll }: C
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
               {collection.products.slice(0, COLLECTION_PREVIEW_SIZE).map((product) => (
-                <div key={product.id}>{renderProduct(product)}</div>
+                // com 3 colunas (tablet), o 4º ficaria sozinho numa linha; "Ver todos" continua mostrando a coleção
+                <div key={product.id} className="md:max-lg:[&:nth-child(4)]:hidden">{renderProduct(product)}</div>
               ))}
             </div>
           </section>

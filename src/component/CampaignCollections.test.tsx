@@ -105,6 +105,17 @@ describe("seções das coleções", () => {
     expect(screen.queryByRole("region", { name: "Vazia" })).toBeNull()
   })
 
+  it("no tablet, com 3 colunas, o 4º produto da prévia não fica sozinho numa linha", async () => {
+    withCampaign()
+    await renderStore()
+
+    const cells = [...screen.getByRole("region", { name: "Ofertas" }).querySelector(".grid")!.children]
+
+    // some só entre 48rem e 64rem (onde há 3 colunas); no celular (2) e no computador (4) os quatro aparecem
+    expect(cells).toHaveLength(4)
+    expect(cells[3].className).toContain("md:max-lg:[&:nth-child(4)]:hidden")
+  })
+
   it("nenhuma requisição por produto: só o catálogo", async () => {
     withCampaign()
     await renderStore()

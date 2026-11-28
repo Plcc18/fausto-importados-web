@@ -24,6 +24,7 @@ import {
 import { isOnSale } from "@/lib/pricing"
 import { ProductThumb } from "@/admin/campaigns/collections/ProductThumb"
 import { selectClass } from "@/admin/campaigns/content/selectClass"
+import { useReturnFocus } from "@/admin/campaigns/useReturnFocus"
 
 /**
  * Escolha de vários produtos para uma coleção. A ordem em que são marcados é a ordem em que entram nela. Montado só
@@ -44,6 +45,7 @@ export function ProductPicker({
   onAdd: (ids: string[]) => void
   onClose: () => void
 }) {
+  const dialogFocus = useReturnFocus()
   const [filters, setFilters] = useState(NO_PICKER_FILTERS)
   const [selected, setSelected] = useState<string[]>([])
   const set = (patch: Partial<PickerFilters>) => setFilters((value) => ({ ...value, ...patch }))
@@ -59,7 +61,7 @@ export function ProductPicker({
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       {/* em tela baixa (celular deitado), a janela inteira rola e os botões ficam presos no rodapé */}
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-3 overflow-y-auto p-4 sm:max-w-[min(48rem,calc(100%-2rem))] sm:p-6">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-3 overflow-y-auto p-4 sm:max-w-[min(48rem,calc(100%-2rem))] sm:p-6" {...dialogFocus}>
         <DialogHeader>
           <DialogTitle>Adicionar produtos</DialogTitle>
           <DialogDescription>
