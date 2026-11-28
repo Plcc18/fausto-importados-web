@@ -8,8 +8,9 @@ import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CAMPAIGN_CACHE_KEY, createCampaignStore, readCampaignCache, writeCampaignCache } from "./store"
 import { PREVIEW_PARAM, PREVIEW_SESSION_KEY } from "./preview"
-import { CAMPAIGN_THEME_ATTRIBUTE, CAMPAIGN_THEME_STYLE_ID, applyCampaignTheme, campaignThemeCss } from "./theme"
+import { CAMPAIGN_THEME_ATTRIBUTE, CAMPAIGN_THEME_STYLE_ID, applyCampaignTheme, campaignThemeCss, isCampaignThemeRoute } from "./theme"
 import type { ThemePalette } from "./types"
+import { ROUTES } from "@/routes"
 
 const NOW = Date.parse("2026-11-27T14:00:00Z")
 const HOUR = 60 * 60 * 1000
@@ -159,6 +160,19 @@ describe("script do index.html: mesma validade do store.ts", () => {
 
     expect(isThemed()).toBe(true)
   })
+
+  // O script tem a própria lista de páginas: uma rota nova não pode valer aqui e não no theme.ts (ou o contrário)
+  it.each(Object.values(ROUTES).flatMap((path) => (path === "/" ? [path] : [path, `${path}/`])))(
+    "decide como o theme.ts em %s",
+    (path) => {
+      saveCache()
+      window.history.replaceState(null, "", path)
+
+      runPrepaint()
+
+      expect(isThemed()).toBe(isCampaignThemeRoute(path))
+    },
+  )
 
   it("na prévia (T33), não pinta a campanha do cache: nem pelo link, nem numa aba que já está em prévia", () => {
     saveCache()

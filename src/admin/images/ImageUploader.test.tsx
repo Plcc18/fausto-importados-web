@@ -119,6 +119,18 @@ describe("envio", () => {
     await waitFor(() => expect(uploads()).toHaveLength(2))
   })
 
+  it("arrastar por cima convida a soltar; sair do campo desfaz, sem enviar nada", () => {
+    render(<Field />)
+    const target = button(/Arraste ou clique/)
+
+    fireEvent.dragOver(target)
+    expect(target.textContent).toContain("Solte a imagem aqui")
+
+    fireEvent.dragLeave(target)
+    expect(target.textContent).toContain("Arraste ou clique para enviar")
+    expect(uploads()).toHaveLength(0)
+  })
+
   it("mostra o arquivo enquanto sobe, bloqueia os botões e avisa quem acompanha", async () => {
     const finish = hold()
     const onUploading = vi.fn()

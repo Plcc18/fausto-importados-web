@@ -190,6 +190,9 @@ describe("regras de segurança", () => {
     "/\\site.com",
     "https://",
     "https://usuario@site.com",
+    // endereços que o navegador não consegue interpretar
+    "https://loja.com:99999",
+    "https://loja.com:abc/x",
     "/caminho com espaço",
     "/linha\nquebrada",
     "/invisível​",
@@ -206,5 +209,6 @@ describe("regras de segurança", () => {
     "https://res.cloudinary.com/fausto/image/upload/../../a.png",
     "https://res.cloudinary.com:8443/fausto/image/upload/a.png",
     "https://evil.example/fausto/image/upload/a.png",
+    "res.cloudinary.com/fausto/image/upload/a.png", // sem https://, nem é um endereço
   ])("imagem inválida: %s", (value) => expect(isCloudinaryImageUrl(value)).toBe(false))
 })

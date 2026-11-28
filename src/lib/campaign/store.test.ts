@@ -228,6 +228,28 @@ describe("cache local", () => {
 
     expect(store.getState().campaign?.id).toBe("c1")
   })
+
+  it("funciona quando só acessar o localStorage já lança erro", async () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("bloqueado", "SecurityError")
+    })
+    fetchMock.mockResolvedValue(apiResponse(active()))
+    const { store } = startStore() // sem informar o storage: usa o do navegador
+    await flush()
+
+    expect(store.getState().campaign?.id).toBe("c1")
+  })
+
+  it.each([
+    ["sem a hora em que foi salvo", { clockOffsetMs: 0 }],
+    ["sem a diferença de relógio", { savedAt: NOW }],
+    ["com a hora como texto", { savedAt: String(NOW), clockOffsetMs: 0 }],
+    ["com diferença infinita", { savedAt: NOW, clockOffsetMs: "1e999" }],
+  ])("ignora cache %s", (_, times) => {
+    localStorage.setItem(CAMPAIGN_CACHE_KEY, JSON.stringify({ ...times, response: active() }).replace('"1e999"', "1e999"))
+
+    expect(readCampaignCache(localStorage)).toBeNull()
+  })
 })
 
 describe("horários", () => {
@@ -475,6 +497,26 @@ describe("aparelho que dormiu com a loja aberta (timers parados)", () => {
     await vi.advanceTimersByTimeAsync(65_000)
 
     expect(store.getState().campaign).toBeNull()
+  })
+})
+
+describe("expiração durante as retentativas", () => {
+  it("no horário do fim, a campanha sai e uma busca nova substitui a que esperava para tentar de novo", async () => {
+    localStorage.setItem(CAMPAIGN_CACHE_KEY, JSON.stringify({ savedAt: NOW, clockOffsetMs: 0, response: active() }))
+    fetchMock.mockResolvedValue(apiResponse({}, { status: 503 }))
+    // a espera entre as tentativas (3 h) passa do fim da campanha (2 h)
+    const { store } = startStore({ retryDelaysMs: [3 * HOUR] })
+    await flush()
+    expect(store.getState().campaign?.id).toBe("c1")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(2 * HOUR + 5_000)
+    expect(store.getState().campaign).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    // no horário em que a busca antiga tentaria de novo, nada acontece: ela foi cancelada
+    await vi.advanceTimersByTimeAsync(HOUR)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
 

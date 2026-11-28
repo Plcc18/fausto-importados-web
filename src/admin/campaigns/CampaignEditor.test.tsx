@@ -528,7 +528,46 @@ describe("edição", () => {
   })
 })
 
+describe("publicar", () => {
+  it("\"Voltar\" na confirmação não publica nem salva", async () => {
+    await openForm()
+    type("Nome", "Mudou")
+
+    click("Publicar")
+    fireEvent.click(await inDialog("Voltar"))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(writes()).toHaveLength(0)
+    expect(field("Nome").value).toBe("Mudou")
+  })
+
+  it("sem resposta ao publicar, manda conferir na lista em vez de afirmar que falhou", async () => {
+    writeAnswers = [() => { throw new TypeError("Failed to fetch") }]
+    await openForm()
+
+    await confirmPublish()
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Confira na lista se a campanha foi publicada.")
+    await settled()
+    expect(address()).toBe("?editar=c1")
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+})
+
 describe("alterações não salvas", () => {
+  it("fechar o aviso de descarte com Esc continua editando", async () => {
+    await openForm()
+    type("Nome", "Em andamento")
+    click("Cancelar")
+    const dialog = await screen.findByRole("dialog")
+
+    fireEvent.keyDown(dialog, { key: "Escape" })
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(field("Nome").value).toBe("Em andamento")
+    expect(address()).toBe("?editar=c1")
+  })
+
   it("sem mudanças, sai direto, e a lista mantém os filtros", async () => {
     renderAt()
     await screen.findByRole("button", { name: "Editar: Black Friday 2026" })
@@ -799,6 +838,18 @@ describe("banner no formulário", () => {
       ...hero,
       imageDesktop: { url: imageUrl("nova.webp"), alt: "Frascos", width: 1920, height: 640 },
     })
+  })
+
+  it("cancelar a remoção do banner mantém tudo", async () => {
+    server = detail({ content: { ...content, hero } })
+    await openForm()
+
+    click("Remover banner")
+    fireEvent.click(await inDialog("Cancelar"))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(field("Título do banner").value).toBe("Black Friday Fausto")
+    expect(screen.queryByText("Alterações não salvas")).toBeNull()
   })
 
   it("um banner não mexido volta exatamente como veio", async () => {
@@ -1075,6 +1126,15 @@ describe("conteúdo no formulário", () => {
       expect(field("Texto alternativo da imagem 1").value).toBe("tres")
       expect(previewed()).toEqual(["tres", "dois"])
       expect((await saveAndRead()).promoImages).toEqual([promo("tres"), promo("dois")])
+    })
+
+    it("\"Descer\" também muda a ordem", async () => {
+      withPromos("um", "dois")
+      await openForm()
+
+      click("Descer imagem 1")
+
+      expect(previewed()).toEqual(["dois", "um"])
     })
 
     it("leva até seis", async () => {
@@ -1407,6 +1467,46 @@ describe("coleções no formulário", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
 
     expect(await saveCollections()).toEqual([{ ...saved("b", "Segunda", "segunda", "p2"), position: 0 }])
+  })
+
+  it("\"Descer\" troca a ordem, e Esc na confirmação mantém a coleção", async () => {
+    withCollections(saved("a", "Primeira", "primeira", "p1"), saved("b", "Segunda", "segunda", "p2"))
+    await openForm()
+
+    click("Descer coleção 1")
+    expect(field("Título da coleção 1").value).toBe("Segunda")
+
+    click("Remover coleção 1")
+    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" })
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(field("Título da coleção 1").value).toBe("Segunda")
+    expect(field("Título da coleção 2").value).toBe("Primeira")
+  })
+
+  it("na escolha, filtra por família e promoção; desmarcar ou fechar com Esc não muda a coleção", async () => {
+    await openForm()
+    const picker = await openPicker(1) // a coleção já tem o p1
+    const family = picker.getByLabelText("Família olfativa")
+
+    fireEvent.change(family, { target: { value: "FLORAL" } })
+    expect(picker.getByText("Nenhum produto com esses filtros.")).toBeTruthy()
+    fireEvent.change(family, { target: { value: "ORIENTAL" } })
+    expect(picker.getAllByRole("listitem")).toHaveLength(4)
+
+    fireEvent.click(picker.getByRole("checkbox", { name: "Em promoção" }))
+    expect(picker.getAllByRole("listitem")).toHaveLength(1)
+    check(picker, /^Badee/)
+    expect(picker.getByRole("button", { name: "Adicionar 1 produto" })).toBeTruthy()
+    fireEvent.click(picker.getByRole("button", { name: "Desmarcar" }))
+    expect((picker.getByRole("button", { name: "Adicionar" }) as HTMLButtonElement).disabled).toBe(true)
+
+    check(picker, /^Badee/)
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(listed(1)).toEqual(["p1"])
+    expect(screen.queryByText("Alterações não salvas")).toBeNull()
   })
 
   it("uma coleção nova e vazia sai sem perguntar, e nada fica por salvar", async () => {

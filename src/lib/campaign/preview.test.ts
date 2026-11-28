@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { authClient } from "@/lib/auth"
 import { HttpError } from "@/lib/httpErrors"
 import { InvalidCampaignDataError, parseCampaignPreview } from "./parse"
 import {
@@ -229,6 +230,43 @@ describe("createPreviewStore", () => {
 
     expect(store.getState().status).toBe("ready")
     expect(() => store.exit()).not.toThrow()
+  })
+
+  it.each([
+    ["administrador", { kind: "ok", profile: { role: "ADMIN" } }, "ready"],
+    ["usuário comum", { kind: "ok", profile: { role: "USER" } }, "forbidden"],
+    ["sem sessão", { kind: "anonymous" }, "login"],
+    ["recusado pela API", { kind: "forbidden" }, "forbidden"],
+    ["API fora do ar", { kind: "error", httpStatus: 503 }, "error"],
+  ])("com a conferência de sessão da loja: %s → %s", async (_, session, status) => {
+    vi.spyOn(authClient, "restoreSession").mockResolvedValue(session as never)
+    const fetchPreview = vi.fn<FetchPreview>(async () => ({ ok: true, campaign }))
+    const store = createPreviewStore({
+      storage: memoryStorage(),
+      initialSearch: () => `?previa=${ID}`,
+      loadFetcher: async () => fetchPreview,
+    })
+    store.subscribe(() => {})
+    await flush()
+
+    expect(store.getState().status).toBe(status)
+    // sem confirmar o administrador, a prévia nem é pedida
+    expect(fetchPreview).toHaveBeenCalledTimes(status === "ready" ? 1 : 0)
+  })
+
+  it("quando só acessar o sessionStorage já lança erro, a prévia ainda abre pelo link", async () => {
+    vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+      throw new DOMException("bloqueado", "SecurityError")
+    })
+    const store = createPreviewStore({
+      initialSearch: () => `?previa=${ID}`,
+      checkAccess: async () => "admin",
+      loadFetcher: async () => async () => ({ ok: true, campaign }),
+    })
+    store.subscribe(() => {})
+    await flush()
+
+    expect(store.getState().status).toBe("ready")
   })
 
   it("link da prévia", () => {
