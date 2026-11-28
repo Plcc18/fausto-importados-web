@@ -278,6 +278,8 @@
   - Validar no backend que o preço original, quando informado, é maior que o preço (conferindo antes os dados existentes).
   - Manter o selo "Oferta" e o filtro "Promoções" funcionando.
   - *Pronto quando:* preços exibidos, carrinho e total do pedido continuam consistentes.
+  - *Parte WEB (28/11/2026):* uma regra única de "em promoção" (`src/lib/pricing.ts`: preço original numérico e maior que o preço) no card, no filtro "Promoções", no carrinho, na lista e no filtro do painel e na escolha de produtos das coleções; a lista do painel deixou de riscar um preço original menor que o preço. O formulário de produto recusa, antes de enviar, preço original igual ou menor que o preço (a mesma regra que a API vai validar), com uma dica junto do campo. Testes comparam a loja com e sem campanha no ar: mesmos preços e selos "Oferta" em todo card (vitrine e coleções), mesmo resultado no filtro "Promoções" e mesmo total no carrinho. No banco local, nenhum produto fora da regra. Front com 911 testes passando.
+  - *Falta (API, Pedro):* validar no backend que o preço original é maior que o preço, conferindo antes os produtos de produção, e o teste de que ativar, encerrar ou editar campanha não altera `price` nem `originalPrice`.
 
 > As tasks T42 e T43 (preço promocional por campanha) foram aprovadas em T02 como segunda etapa. Elas ficam no fim para não alterar a numeração.
 

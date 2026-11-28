@@ -1,4 +1,5 @@
 /** Busca, filtros e ordenação da escolha de produtos. A lista inteira já está carregada: tudo é feito no painel. */
+import { isOnSale } from "@/lib/pricing"
 import type { Product } from "@/lib/types"
 
 export const GENDERS = { FEMININO: "Feminino", MASCULINO: "Masculino", UNISSEX: "Unissex" } as const
@@ -25,7 +26,6 @@ export const NO_PICKER_FILTERS: PickerFilters = {
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 
-export const isOnSale = (product: Product) => !!product.originalPrice && product.originalPrice > product.price
 export const isAvailable = (product: Product) => product.inStock && (product.stockQuantity ?? 1) > 0
 
 export function filterProducts(products: readonly Product[], filters: PickerFilters): Product[] {

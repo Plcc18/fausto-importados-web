@@ -1,5 +1,6 @@
 "use client"
 
+import { isOnSale, originalPriceProblem } from "@/lib/pricing"
 import React, { useState, useEffect, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import type { Product } from "@/lib/types"
@@ -223,6 +224,11 @@ export function Admin() {
       notify({ icon: "warning", title: "Imagem obrigatória", text: "Aguarde o upload da imagem ou selecione uma imagem antes de salvar." })
       return
     }
+    const priceProblem = originalPriceProblem(formData.price, formData.originalPrice)
+    if (priceProblem) {
+      notify({ icon: "warning", title: "Preço original inválido", text: priceProblem })
+      return
+    }
     if (formData.stockQuantity === undefined) {
       notify({ icon: "warning", title: "Estoque obrigatório", text: "Informe a quantidade em estoque antes de salvar." })
       return
@@ -321,7 +327,7 @@ export function Admin() {
           : []
         if (!productFamilies.includes(adminFilters.family)) return false
       }
-      if (adminFilters.onSale && !(p.originalPrice && p.originalPrice > p.price)) return false
+      if (adminFilters.onSale && !isOnSale(p)) return false
       const _min = adminFilters.minPrice !== "" ? Number(adminFilters.minPrice) : 0
       const _max = adminFilters.maxPrice !== "" ? Number(adminFilters.maxPrice) : Infinity
       if (p.price < _min || p.price > _max) return false
@@ -710,7 +716,7 @@ export function Admin() {
                         <TableCell>
                           <div>
                             <p className="font-medium">R$ {product.price.toFixed(2).replace(".", ",")}</p>
-                            {product.originalPrice && (
+                            {isOnSale(product) && (
                               <p className="text-sm text-muted-foreground line-through">R$ {product.originalPrice.toFixed(2).replace(".", ",")}</p>
                             )}
                           </div>
@@ -760,7 +766,7 @@ export function Admin() {
                       <div className="mt-2 flex items-center justify-between">
                         <div className="flex flex-col">
                           <p className="font-medium">R$ {product.price.toFixed(2).replace(".", ",")}</p>
-                          {product.originalPrice && <p className="text-sm text-muted-foreground line-through">R$ {product.originalPrice.toFixed(2).replace(".", ",")}</p>}
+                          {isOnSale(product) && <p className="text-sm text-muted-foreground line-through">R$ {product.originalPrice.toFixed(2).replace(".", ",")}</p>}
                         </div>
                         <div className="flex gap-2">
                           <Button variant="ghost" size="icon" onClick={() => openEditDialog(product)}><Pencil className="h-4 w-4" /></Button>
@@ -882,7 +888,8 @@ export function Admin() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="originalPrice">Preço Original (R$)</Label>
-                      <Input id="originalPrice" type="number" step="0.01" value={formData.originalPrice} onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value === "" ? "" : Number(e.target.value) })} />
+                      <Input id="originalPrice" type="number" step="0.01" min={0} aria-describedby="originalPrice-hint" value={formData.originalPrice} onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value === "" ? "" : Number(e.target.value) })} />
+                      <p id="originalPrice-hint" className="text-xs text-muted-foreground">Opcional. Aparece riscado; precisa ser maior que o preço.</p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="size">Tamanho (ml)</Label>
