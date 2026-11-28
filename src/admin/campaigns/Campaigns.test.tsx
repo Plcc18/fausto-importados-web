@@ -366,6 +366,26 @@ describe("busca, filtros e páginas", () => {
     expect(listCalls().filter((c) => c.url.searchParams.get("phase")).map((c) => c.url.searchParams.get("page"))).toEqual(["0"])
   })
 
+  it("as setas avançam e voltam uma página", async () => {
+    stored = Array.from({ length: 45 }, (_, i) => campaign(`n${i}`))
+    renderPage()
+    await findRow("n0")
+    // as setas não têm texto: são os botões antes do "1" e depois do "3"
+    const arrows = () => {
+      const numbers = screen.getByRole("button", { name: "1" }).parentElement!
+      const buttons = within(numbers).getAllByRole("button")
+      return { previous: buttons[0], next: buttons.at(-1)! }
+    }
+
+    fireEvent.click(arrows().next)
+    await findRow("n20")
+    expect(lastQuery().page).toBe("1")
+
+    fireEvent.click(arrows().previous)
+    await findRow("n0")
+    expect(lastQuery().page).toBe("0")
+  })
+
   it("ao excluir o último item da última página, volta para a anterior", async () => {
     stored = Array.from({ length: 21 }, (_, i) => draft(`n${i}`))
     renderPage()
@@ -390,6 +410,17 @@ describe("ações sobre uma campanha", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }))
 
     expect(screen.queryByRole("dialog")).toBeNull()
+    expect(writes()).toHaveLength(0)
+  })
+
+  it("fechar a confirmação com Esc também não faz nada", async () => {
+    renderPage()
+    await findRow("a")
+    fireEvent.click(rowButton("a", "Desativar"))
+
+    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" })
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     expect(writes()).toHaveLength(0)
   })
 
@@ -601,6 +632,43 @@ describe("histórico da campanha (T34)", () => {
     expect(screen.getAllByRole("heading", { name: "Desativada" })).toHaveLength(1)
     expect(historyCalls().at(-1)!.url.searchParams.get("page")).toBe("1")
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull()
+  })
+
+  it("falha em \"Carregar mais\": mantém o que está na tela e deixa tentar de novo", async () => {
+    const answers = [
+      json({ content: [entry("2", "CAMPAIGN_DISABLED", null)], page: { totalPages: 2 } }),
+      json({}, 503),
+      json({ content: [entry("1", "CAMPAIGN_CREATED", null)], page: { totalPages: 2 } }),
+    ]
+    history.a = () => answers.shift()!
+    await openHistory()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }))
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível carregar mais registros.")
+    expect(screen.getByRole("heading", { name: "Desativada" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }))
+    expect(await screen.findByRole("heading", { name: "Criada" })).toBeTruthy()
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("numa edição, mostra o que estava vazio, o valor omitido pela API e um valor que o painel não conhece", async () => {
+    history.a = [[
+      entry("1", "CAMPAIGN_UPDATED", {
+        changes: {
+          description: { from: null, to: "Anotação nova" },
+          "content.hero.title": { from: "[omitted]", to: "Título" },
+          campoNovoDaApi: { from: { x: 1 }, to: null },
+        },
+      }),
+    ]]
+    await openHistory()
+
+    const item = (await screen.findByRole("heading", { name: "Editada" })).closest("li")!
+
+    expect(item.textContent).toContain("vazio → “Anotação nova”")
+    expect(item.textContent).toContain("(longo demais, omitido) → “Título”")
+    expect(item.textContent).toContain('campoNovoDaApi: “{"x":1}” → vazio')
   })
 
   it("registro com o texto quebrado mostra só a ação; cópia leva ao histórico da original", async () => {

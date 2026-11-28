@@ -26,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe("useTheme", () => {
@@ -70,6 +71,20 @@ describe("useTheme", () => {
     act(() => result.current.toggle())
     expect(result.current.theme).toBe("dark")
     expect(localStorage.getItem("theme")).toBe("dark")
+  })
+
+  it("com o armazenamento bloqueado, segue o sistema e o botão continua funcionando", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("bloqueado", "SecurityError")
+    })
+    systemDark = true
+    const { result } = renderHook(() => useTheme())
+    expect(result.current.theme).toBe("dark")
+
+    act(() => result.current.toggle())
+
+    expect(result.current.theme).toBe("light")
+    expect(document.documentElement.classList.contains("dark")).toBe(false)
   })
 
   it("acompanha a escolha feita em outra aba", () => {

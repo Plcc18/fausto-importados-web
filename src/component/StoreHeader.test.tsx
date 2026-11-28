@@ -79,6 +79,19 @@ describe("StoreHeader", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it.each([
+    ["Promoções", "onToggleSale"],
+    ["Favoritos", "onToggleWishlist"],
+  ] as const)("no celular, %s também avisa a loja e fecha o menu", (name, callback) => {
+    const props = renderHeader({ favoritesCount: 2 })
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: new RegExp(`^${name}`) }))
+
+    expect(props[callback]).toHaveBeenCalledOnce()
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
   it("mantém a faixa superior", () => {
     renderHeader()
 

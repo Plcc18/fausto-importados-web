@@ -249,6 +249,27 @@ describe("erro de renderização", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }))
     expect(screen.getByText("tudo certo")).toBeTruthy()
   })
+
+  it("ir para outra página descarta o erro", () => {
+    function Page({ broken }: { broken: boolean }) {
+      if (broken) throw new Error("quebrou só nesta página")
+      return <p>outra página</p>
+    }
+    const app = (path: string) => (
+      <MemoryRouter>
+        <AppErrorBoundary resetKey={path}>
+          <Page broken={path === "/"} />
+        </AppErrorBoundary>
+      </MemoryRouter>
+    )
+    const view = render(app("/"))
+    expect(screen.getByRole("heading", { name: "Algo não saiu como esperado." })).toBeTruthy()
+
+    view.rerender(app("/termos"))
+
+    expect(screen.getByText("outra página")).toBeTruthy()
+    expect(screen.queryByRole("heading", { name: "Algo não saiu como esperado." })).toBeNull()
+  })
 })
 
 describe("erro de renderização com campanha no ar", () => {

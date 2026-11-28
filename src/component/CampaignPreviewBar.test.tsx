@@ -172,6 +172,67 @@ describe("prévia sem acesso ou com falha", () => {
     expect(activeCalls()).toHaveLength(0)
   })
 
+  const admin = { kind: "ok" as const, profile: { email: "admin@fausto.com", role: "ADMIN" } as never }
+
+  it.each([
+    [
+      "conta sem papel de administrador",
+      { kind: "ok" as const, profile: { email: "cliente@fausto.com", role: "USER" } as never },
+      async () => ({ ok: true as const, campaign: previewCampaign }),
+      "Esta conta não tem acesso à prévia das campanhas.",
+    ],
+    [
+      "campanha excluída",
+      admin,
+      async () => { throw new (await import("@/lib/httpErrors")).HttpError(404) },
+      "Campanha não encontrada. Ela pode ter sido excluída.",
+    ],
+    [
+      "campanha que a loja recusaria",
+      admin,
+      async () => {
+        const { InvalidCampaignDataError } = await import("@/lib/campaign/parse")
+        return { ok: false as const, error: new InvalidCampaignDataError("campaign.theme.dark.primary", "cor inválida") }
+      },
+      "A loja recusaria esta campanha (campo campaign.theme.dark.primary)",
+    ],
+  ])("%s: diz o motivo e oferece só sair", async (_, session, answer, message) => {
+    const modules = await freshTab()
+    vi.spyOn(modules.authClient, "restoreSession").mockResolvedValue(session)
+    mocks.fetchPreview = vi.fn<FetchPreview>(answer)
+    await renderTab(modules)
+
+    const bar = screen.getByRole("complementary", { name: "Modo prévia" })
+    expect(bar.textContent).toContain(message)
+    expect(screen.getByRole("button", { name: "Sair da prévia" })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Entrar" })).toBeNull()
+    expect(screen.queryByText("Faixa no ar")).toBeNull()
+  })
+
+  it("depois de entrar como administrador, a prévia é buscada sem recarregar a página", async () => {
+    const modules = await freshTab()
+    const restore = vi.spyOn(modules.authClient, "restoreSession").mockResolvedValue({ kind: "anonymous" })
+    let profile: { email: string; role: string } | null = null
+    const listeners = new Set<() => void>()
+    vi.spyOn(modules.authClient, "getProfile").mockImplementation(() => profile as never)
+    vi.spyOn(modules.authClient, "subscribe").mockImplementation((listener) => {
+      listeners.add(listener as () => void)
+      return () => void listeners.delete(listener as () => void)
+    })
+    await renderTab(modules)
+    expect(mocks.fetchPreview).not.toHaveBeenCalled()
+
+    restore.mockResolvedValue(admin)
+    profile = { email: "admin@fausto.com", role: "ADMIN" }
+    await act(async () => listeners.forEach((listener) => listener()))
+    await act(async () => {})
+    await act(async () => {})
+
+    expect(screen.getByText("Faixa da prévia")).toBeTruthy()
+    expect(mocks.fetchPreview).toHaveBeenCalledTimes(1)
+  })
+
   it("falha ao buscar: \"Tentar de novo\" busca outra vez", async () => {
     const modules = await freshTab()
     vi.spyOn(modules.authClient, "restoreSession").mockResolvedValue({

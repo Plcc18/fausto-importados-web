@@ -85,6 +85,19 @@ describe("build de produção", () => {
     }
   })
 
+  it("o bundle público não conhece nenhuma rota /api/admin/, mesmo uma que falte nos marcadores", () => {
+    expect(entry).not.toContain("/api/admin")
+  })
+
+  it("o script que aplica o tema da campanha antes do React chega ao build, dentro do index.html (T20)", () => {
+    const inline = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+
+    const prepaint = inline.filter((code) => code.includes("fausto_campaign_cache_v1"))
+    expect(prepaint).toHaveLength(1)
+    // antes do corpo da página: roda antes da primeira pintura
+    expect(indexHtml.indexOf(prepaint[0])).toBeLessThan(indexHtml.indexOf("<body"))
+  })
+
   it("o index.html não pré-carrega o chunk do painel nem o da tela de login", () => {
     const adminChunks = files
       .filter((f) => f.endsWith(".js") && f !== entryFile)
@@ -123,6 +136,23 @@ describe("build de produção", () => {
   })
 
   it("mantém o 404.html (shell do app) para URLs inexistentes", () => {
-    expect(fs.existsSync(path.join(outDir, "404.html"))).toBe(true)
+    expect(read(path.join(outDir, "404.html"))).toBe(indexHtml)
+  })
+})
+
+// Pega o vazamento na origem, antes de depender de um marcador: um import estático juntaria o painel ao bundle público
+describe("código da loja", () => {
+  const publicSources = walk(__dirname).filter(
+    (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) && !path.relative(__dirname, file).startsWith("admin"),
+  )
+
+  it("só chega ao código do painel por import() sob demanda (ou importando apenas tipos)", () => {
+    // `import ... from` e `export ... from` que apontam para src/admin, menos os `import type`
+    const staticImport = /^\s*(?:import|export)\s+(?!type\s)[^;'"]*?(?:from\s+)?["'](?:@\/|(?:\.\.?\/)+)admin\//m
+
+    expect(publicSources.length).toBeGreaterThan(20)
+    for (const file of publicSources) {
+      expect(read(file), `${path.relative(__dirname, file)} importa o painel`).not.toMatch(staticImport)
+    }
   })
 })

@@ -168,6 +168,16 @@ describe("modo claro", () => {
     expect(current).toEqual(darkOnly())
   })
 
+  it("fechar a confirmação com Esc mantém o tema", () => {
+    renderEditor({ initial: templateTheme("CHRISTMAS") })
+
+    click("Remover o tema")
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
+
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(current).toEqual(templateTheme("CHRISTMAS"))
+  })
+
   it("remove o tema inteiro, depois de confirmar", () => {
     renderEditor({ initial: templateTheme("CHRISTMAS") })
 
