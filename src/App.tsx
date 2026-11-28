@@ -10,6 +10,7 @@ import { HttpError, errorCodeFromError, type ErrorCode } from "@/lib/httpErrors"
 import { ROUTES, ERROR_ROUTE_PATTERN } from "@/routes"
 import { NoticeHost } from "@/component/NoticeHost"
 import { CampaignThemeHost } from "@/component/CampaignTheme"
+import { CampaignPreviewBar } from "@/component/CampaignPreviewBar"
 import { AppErrorBoundary } from "@/component/errors/AppErrorBoundary"
 import { ErrorView, ErrorRoutePage, NotFoundPage } from "@/component/errors/ErrorView"
 
@@ -160,6 +161,8 @@ export function App() {
         <Route path={ERROR_ROUTE_PATTERN} element={<ErrorRoutePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      {/* Depois das páginas: gruda no rodapé da tela durante a prévia (T33) */}
+      <CampaignPreviewBar />
       </AppErrorBoundary>
     </>
   )

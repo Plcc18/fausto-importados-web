@@ -213,6 +213,20 @@ describe("listagem de campanhas", () => {
     }
   })
 
+  it("prévia em qualquer situação: a loja real numa nova aba, sem chamar a API daqui", async () => {
+    stored = [draft("rascunho"), campaign("arquivada", { status: "ARCHIVED", phase: null })]
+    renderPage()
+    await findRow("rascunho")
+    const calls = fetchMock.mock.calls.length
+
+    for (const id of ["rascunho", "arquivada"]) {
+      const link = within(row(id)).getByRole("link", { name: `Prévia: Campanha ${id} (abre em nova aba)` })
+      expect(link.getAttribute("href")).toBe(`/?previa=${id}`)
+      expect(link.getAttribute("target")).toBe("_blank")
+    }
+    expect(fetchMock.mock.calls.length).toBe(calls)
+  })
+
   it("sem nenhuma campanha, diz que não há cadastro", async () => {
     stored = []
     renderPage()

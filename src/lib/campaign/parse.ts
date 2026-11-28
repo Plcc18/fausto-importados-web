@@ -27,6 +27,7 @@ import {
   type Link,
   type PublicCampaign,
   type PublicCollection,
+  type StoreCampaign,
   type ThemePalette,
 } from "./types"
 
@@ -289,10 +290,12 @@ function readCampaign(value: unknown, path: string): PublicCampaign {
     updatedAt: readDateTime(campaign.updatedAt, `${path}.updatedAt`),
     theme: readTheme(campaign.theme, `${path}.theme`),
     content: readContent(campaign.content, `${path}.content`),
-    collections: readArray(campaign.collections ?? [], `${path}.collections`, readCollection).sort(
-      (a, b) => a.position - b.position,
-    ),
+    collections: readCollections(campaign.collections, `${path}.collections`),
   }
+}
+
+function readCollections(value: unknown, path: string): PublicCollection[] {
+  return readArray(value ?? [], path, readCollection).sort((a, b) => a.position - b.position)
 }
 
 // ─── Entrada pública ──────────────────────────────────────────────────────────
@@ -335,5 +338,37 @@ export function parseActiveCampaignResponse(value: unknown): ActiveCampaignRespo
     if (!(error instanceof InvalidCampaignDataError)) throw error
     warnInDev(error)
     return null
+  }
+}
+
+// ─── Prévia (T33) ─────────────────────────────────────────────────────────────
+
+export type CampaignPreviewResult =
+  | { ok: true; campaign: StoreCampaign }
+  /** A loja recusaria esta campanha: no ar, ela ficaria com o tema padrão. `error.path` diz qual campo. */
+  | { ok: false; error: InvalidCampaignDataError }
+
+/**
+ * Confere o corpo de `GET /api/admin/campaigns/{id}/preview` com as mesmas regras da loja, exceto o que um rascunho
+ * ainda pode não ter (contrato §5.4): tipo, datas e tema. As datas não importam na prévia, que mostra a campanha
+ * agora, em qualquer situação. Ao contrário da loja, um problema não é escondido: o admin precisa saber.
+ */
+export function parseCampaignPreview(value: unknown): CampaignPreviewResult {
+  try {
+    const body = readObject(value, "resposta")
+    const campaign = readObject(body.campaign, "campaign")
+    return {
+      ok: true,
+      campaign: {
+        id: readString(campaign.id, "campaign.id"),
+        type: readNullable(campaign.type, "campaign.type", (item, path) => readOneOf(CAMPAIGN_TYPES, item, path)),
+        theme: readNullable(campaign.theme, "campaign.theme", readTheme),
+        content: readContent(campaign.content, "campaign.content"),
+        collections: readCollections(campaign.collections, "campaign.collections"),
+      },
+    }
+  } catch (error) {
+    if (!(error instanceof InvalidCampaignDataError)) throw error
+    return { ok: false, error }
   }
 }

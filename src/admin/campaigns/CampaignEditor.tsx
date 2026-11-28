@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import { Eye } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/Shadcn-Components/ui/badge"
 import { Button } from "@/Shadcn-Components/ui/button"
@@ -15,6 +16,7 @@ import { Input } from "@/Shadcn-Components/ui/input"
 import { Label } from "@/Shadcn-Components/ui/label"
 import { Textarea } from "@/Shadcn-Components/ui/textarea"
 import { ErrorView } from "@/component/errors/ErrorView"
+import { previewPath } from "@/lib/campaign/preview"
 import { CAMPAIGN_TYPES, type CampaignType } from "@/lib/campaign/types"
 import { HttpError, type ErrorCode } from "@/lib/httpErrors"
 import { useIdempotencyKeys } from "@/lib/idempotency"
@@ -363,6 +365,27 @@ export function CampaignEditor({
             {campaign ? SITUATION_LABELS[situationOf(campaign)] : "Rascunho novo"}
           </Badge>
           {dirty && <span className="text-xs text-muted-foreground">Alterações não salvas</span>}
+          {campaign && (
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {unsaved && (
+                <span id="preview-hint" className="text-xs text-muted-foreground">
+                  A prévia mostra a última versão salva.
+                </span>
+              )}
+              <Button asChild variant="outline" size="sm">
+                <a
+                  href={previewPath(campaign.id)}
+                  target="_blank"
+                  rel="noopener"
+                  aria-describedby={unsaved ? "preview-hint" : undefined}
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ver prévia
+                  <span className="sr-only"> (abre em nova aba)</span>
+                </a>
+              </Button>
+            </div>
+          )}
         </div>
         {campaign?.status === "PUBLISHED" && (
           <p className="rounded-lg border border-border bg-muted px-3 py-2 text-sm">

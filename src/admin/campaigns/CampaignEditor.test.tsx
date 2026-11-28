@@ -226,6 +226,8 @@ describe("campanha nova", () => {
     expect(field("Prioridade").value).toBe("0")
     expect(screen.getByText("Rascunho novo")).toBeTruthy()
     expect(detailReads()).toHaveLength(0)
+    // Sem nada salvo, não há o que mostrar na prévia
+    expect(screen.queryByRole("link", { name: /Ver prévia/ })).toBeNull()
   })
 
   it("salva o rascunho com Idempotency-Key e continua no formulário, agora editando", async () => {
@@ -312,6 +314,19 @@ describe("campanha nova", () => {
 })
 
 describe("edição", () => {
+  it("\"Ver prévia\" abre a loja numa nova aba e avisa quando há alterações ainda não salvas", async () => {
+    await openForm()
+    const link = screen.getByRole("link", { name: /Ver prévia/ })
+    expect(link.getAttribute("href")).toBe("/?previa=c1")
+    expect(link.getAttribute("target")).toBe("_blank")
+    expect(screen.queryByText("A prévia mostra a última versão salva.")).toBeNull()
+
+    type("Nome", "Outro nome")
+
+    expect(screen.getByText("A prévia mostra a última versão salva.")).toBeTruthy()
+    expect(link.getAttribute("aria-describedby")).toBe("preview-hint")
+  })
+
   it("preenche os campos e salva sem perder tema, conteúdo, coleções nem os segundos de uma data não mexida", async () => {
     await openFromList()
     expect(heading()).toBe("Editar campanha")

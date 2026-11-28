@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CAMPAIGN_CACHE_KEY, createCampaignStore, readCampaignCache, writeCampaignCache } from "./store"
+import { PREVIEW_PARAM, PREVIEW_SESSION_KEY } from "./preview"
 import { CAMPAIGN_THEME_ATTRIBUTE, CAMPAIGN_THEME_STYLE_ID, applyCampaignTheme, campaignThemeCss } from "./theme"
 import type { ThemePalette } from "./types"
 
@@ -70,6 +71,7 @@ const isThemed = () => document.documentElement.hasAttribute(CAMPAIGN_THEME_ATTR
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW })
   localStorage.clear()
+  sessionStorage.clear()
   window.history.replaceState(null, "", "/")
 })
 
@@ -155,6 +157,22 @@ describe("script do index.html: mesma validade do store.ts", () => {
 
     runPrepaint()
 
+    expect(isThemed()).toBe(true)
+  })
+
+  it("na prévia (T33), não pinta a campanha do cache: nem pelo link, nem numa aba que já está em prévia", () => {
+    saveCache()
+    window.history.replaceState(null, "", `/?${PREVIEW_PARAM}=00000000-0000-4000-8000-000000000001`)
+    runPrepaint()
+    expect(isThemed()).toBe(false)
+
+    window.history.replaceState(null, "", "/?colecao=ofertas")
+    sessionStorage.setItem(PREVIEW_SESSION_KEY, "00000000-0000-4000-8000-000000000001")
+    runPrepaint()
+    expect(isThemed()).toBe(false)
+
+    sessionStorage.clear()
+    runPrepaint()
     expect(isThemed()).toBe(true)
   })
 
