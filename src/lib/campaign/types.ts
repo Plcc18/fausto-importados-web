@@ -136,6 +136,18 @@ export interface PublicCampaign {
   collections: PublicCollection[]
 }
 
+/**
+ * O que a loja precisa para exibir uma campanha: a ativa (`PublicCampaign`) ou a da prévia (T33). Num rascunho em
+ * prévia, `type` e `theme` podem faltar: sem tipo, o selo usa o texto de "Personalizada"; sem tema, o tema padrão.
+ */
+export interface StoreCampaign {
+  id: string
+  type: CampaignType | null
+  theme: CampaignTheme | null
+  content: CampaignContent
+  collections: PublicCollection[]
+}
+
 /** Corpo de `GET /api/campaigns/active`. */
 export interface ActiveCampaignResponse {
   /** Hora do servidor, para não depender do relógio do visitante (T17). */

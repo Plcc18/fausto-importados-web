@@ -1,11 +1,12 @@
 import type { ComponentProps } from "react"
-import { Archive, Copy, Pause, Pencil, Play, Trash2, Zap, type LucideIcon } from "lucide-react"
+import { Archive, Copy, Eye, Pause, Pencil, Play, Trash2, Zap, type LucideIcon } from "lucide-react"
 import { Badge } from "@/Shadcn-Components/ui/badge"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { ACTIONS, availableActions, isEditable, type CampaignAction } from "@/admin/campaigns/actions"
 import { formatDateTime, formatPeriod } from "@/admin/campaigns/dates"
 import { SITUATION_LABELS, TYPE_LABELS, situationOf, type Situation } from "@/admin/campaigns/labels"
 import type { CampaignSummary } from "@/admin/campaigns/types"
+import { previewPath } from "@/lib/campaign/preview"
 
 const ICONS: Record<CampaignAction, LucideIcon> = {
   activate: Zap,
@@ -79,6 +80,18 @@ export function CampaignList({
                   Editar
                 </Button>
               )}
+              {/* Prévia em qualquer situação, sem 2FA (T02): a loja real numa nova aba */}
+              <Button asChild variant="outline" size="sm">
+                <a
+                  href={previewPath(campaign.id)}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`Prévia: ${name} (abre em nova aba)`}
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  Prévia
+                </a>
+              </Button>
               {availableActions(campaign).map((action) => {
                 const Icon = ICONS[action]
                 return (

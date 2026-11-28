@@ -21,6 +21,8 @@
         (function () {
           var path = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, "") : location.pathname;
           if (["/", "/termos", "/privacidade", "/cookies"].indexOf(path) < 0) return;
+          // Na prévia (T33) a loja mostra a campanha em edição, não a do cache: nada a pintar antes
+          if (/[?&]previa=/.test(location.search) || sessionStorage.getItem("fausto_campaign_preview_v1")) return;
 
           var entry = JSON.parse(localStorage.getItem("fausto_campaign_cache_v1") || "null");
           if (!entry || typeof entry.savedAt !== "number" || typeof entry.clockOffsetMs !== "number") return;

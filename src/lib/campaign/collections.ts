@@ -3,7 +3,7 @@
  * cruzados com o catálogo que a loja já carregou, sem nenhuma requisição por produto.
  */
 import type { Product } from "@/lib/types"
-import type { CampaignType, PublicCampaign } from "./types"
+import type { CampaignType, StoreCampaign } from "./types"
 
 export interface ResolvedCollection {
   title: string
@@ -16,7 +16,7 @@ export interface ResolvedCollection {
  * Coleções com seus produtos, na ordem da campanha. Produto que não está no catálogo (desativado depois, ou
  * catálogo ainda do cache) fica de fora; coleção sem nenhum produto some (seção vazia não aparece).
  */
-export function resolveCollections(campaign: PublicCampaign | null, products: readonly Product[]): ResolvedCollection[] {
+export function resolveCollections(campaign: StoreCampaign | null, products: readonly Product[]): ResolvedCollection[] {
   if (!campaign || campaign.collections.length === 0) return []
   const byId = new Map(products.map((product) => [product.id, product]))
   // A API já garante slug único na campanha; aqui é só defesa (vale a primeira)
@@ -52,7 +52,7 @@ const BADGE_LABELS: Record<CampaignType, string> = {
   CUSTOM: "Especial",
 }
 
-/** Texto do selo dos produtos participantes. */
-export function campaignBadgeLabel(type: CampaignType): string {
-  return BADGE_LABELS[type]
+/** Texto do selo dos produtos participantes. Sem tipo (rascunho em prévia), o de "Personalizada". */
+export function campaignBadgeLabel(type: CampaignType | null): string {
+  return BADGE_LABELS[type ?? "CUSTOM"]
 }
