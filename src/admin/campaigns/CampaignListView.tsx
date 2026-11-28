@@ -36,11 +36,13 @@ export function CampaignListView({
   onBack,
   onCreate,
   onEdit,
+  onHistory,
 }: {
   list: ListState
   onBack: () => void
   onCreate: () => void
   onEdit: (id: string) => void
+  onHistory: (id: string) => void
 }) {
   const { filters, setFilters, settled, invalidPeriod, query, page, setPage } = list
 
@@ -128,6 +130,7 @@ export function CampaignListView({
             campaigns={data.content}
             disabled={acting || loading}
             onEdit={(campaign) => onEdit(campaign.id)}
+            onHistory={(campaign) => onHistory(campaign.id)}
             onAction={(action, campaign) => setConfirming({ action, campaign })}
           />
           <Pagination

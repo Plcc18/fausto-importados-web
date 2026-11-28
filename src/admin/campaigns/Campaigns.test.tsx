@@ -49,6 +49,8 @@ let listAnswers: (() => Response)[]
 let writeAnswers: (() => Response | Promise<Response>)[]
 /** As escritas sensíveis exigem o código 2FA, como na API. */
 let requireReauth: boolean
+/** Histórico por campanha (T34): páginas na ordem da API, ou uma resposta forçada. */
+let history: Record<string, unknown[][] | (() => Response)>
 
 interface Call { url: URL; method: string; headers: Headers; body: unknown }
 const calls = (): Call[] =>
@@ -83,6 +85,15 @@ function installApi() {
         content: stored.slice(page * size, (page + 1) * size),
         page: { size, number: page, totalElements: stored.length, totalPages: Math.ceil(stored.length / size) },
       })
+    }
+
+    const historyOf = /^\/api\/admin\/campaigns\/([^/]+)\/history$/.exec(pathname)
+    if (historyOf) {
+      const pages = history[historyOf[1]]
+      if (!pages) return json({ code: "not_found" }, 404)
+      if (typeof pages === "function") return pages()
+      const page = Number(searchParams.get("page"))
+      return json({ content: pages[page] ?? [], page: { size: 20, number: page, totalElements: 0, totalPages: pages.length } })
     }
 
     if (pathname.startsWith("/api/admin/campaigns/")) {
@@ -142,6 +153,7 @@ beforeEach(async () => {
   listAnswers = []
   writeAnswers = []
   requireReauth = false
+  history = {}
   fetchMock = vi.fn()
   vi.stubGlobal("fetch", fetchMock)
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
@@ -202,12 +214,12 @@ describe("listagem de campanhas", () => {
     renderPage()
     await findRow("rascunho")
 
-    expect(rowButtons("rascunho")).toEqual(["Editar", "Ativar agora", "Duplicar", "Arquivar", "Excluir"])
-    expect(rowButtons("agendada")).toEqual(["Editar", "Ativar agora", "Desativar", "Duplicar"])
-    expect(rowButtons("no-ar")).toEqual(["Editar", "Desativar", "Duplicar"])
-    expect(rowButtons("encerrada")).toEqual(["Duplicar", "Arquivar"])
-    expect(rowButtons("desativada")).toEqual(["Editar", "Reativar", "Duplicar", "Arquivar"])
-    expect(rowButtons("arquivada")).toEqual(["Duplicar"])
+    expect(rowButtons("rascunho")).toEqual(["Editar", "Histórico", "Ativar agora", "Duplicar", "Arquivar", "Excluir"])
+    expect(rowButtons("agendada")).toEqual(["Editar", "Histórico", "Ativar agora", "Desativar", "Duplicar"])
+    expect(rowButtons("no-ar")).toEqual(["Editar", "Histórico", "Desativar", "Duplicar"])
+    expect(rowButtons("encerrada")).toEqual(["Histórico", "Duplicar", "Arquivar"])
+    expect(rowButtons("desativada")).toEqual(["Editar", "Histórico", "Reativar", "Duplicar", "Arquivar"])
+    expect(rowButtons("arquivada")).toEqual(["Histórico", "Duplicar"])
     for (const [id, label] of [["rascunho", "Rascunho"], ["agendada", "Agendada"], ["encerrada", "Encerrada"], ["desativada", "Desativada"], ["arquivada", "Arquivada"]]) {
       expect(within(row(id)).getByText(label)).toBeTruthy()
     }
@@ -515,5 +527,117 @@ describe("ações sobre uma campanha", () => {
     expect(await screen.findByText(
       "Complete a campanha antes. Fim: Informe o fim. Tema escuro: Defina as cores do tema escuro.",
     )).toBeTruthy()
+  })
+})
+
+describe("histórico da campanha (T34)", () => {
+  const entry = (id: string, action: string, details: unknown, extra: Record<string, unknown> = {}) => ({
+    id, occurredAt: "2026-11-28T15:00:00Z", actorId: "u1", actorEmail: "dono@loja.com", action,
+    entityType: "CAMPAIGN", entityId: "a", outcome: "SUCCESS", ip: "1.2.3.4", userAgent: "x",
+    details: typeof details === "string" ? details : JSON.stringify(details),
+    ...extra,
+  })
+  const historyCalls = () => calls().filter((c) => c.url.pathname.endsWith("/history"))
+
+  async function openHistory(id = "a") {
+    renderPage()
+    fireEvent.click(within(await findRow(id)).getByRole("button", { name: `Histórico: Campanha ${id}` }))
+  }
+
+  it("abre pela lista: quem, quando, o que mudou; a criação começa recolhida; voltar retorna à lista", async () => {
+    history.a = [[
+      entry("3", "CAMPAIGN_UPDATED", {
+        name: "Black Friday 2026",
+        changes: {
+          "content.topBar.text": { from: "Antes", to: "Depois" },
+          "theme.dark.primary": { from: "#000000", to: "#C1121F" },
+          "content.hero.imageDesktop.url": { from: "https://res.cloudinary.com/x/a.jpg", to: "https://res.cloudinary.com/x/b.jpg" },
+          collections: { added: [{ slug: "kits", title: "Kits", products: 3 }] },
+        },
+      }),
+      entry("2", "CAMPAIGN_PUBLISHED", { changes: { status: { from: "DRAFT", to: "PUBLISHED" } } }, { actorEmail: null }),
+      entry("1", "CAMPAIGN_CREATED", { changes: { name: { from: null, to: "Black Friday 2026" }, priority: { from: null, to: 10 } } }),
+    ]]
+    await openHistory()
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Histórico: Black Friday 2026" })).toBeTruthy()
+    expect(historyCalls()[0].url.search).toBe("?page=0&size=20")
+    expect(historyCalls()[0].headers.get("Authorization")).toBe("Bearer access-1")
+    const [updated, published, created] = screen.getAllByRole("listitem").filter((li) => li.querySelector("h2"))
+
+    expect(within(updated).getByRole("heading", { name: "Editada" })).toBeTruthy()
+    expect(updated.textContent).toContain("28/11/2026 às 12:00")
+    expect(updated.textContent).toContain("por dono@loja.com")
+    expect(updated.textContent).toContain("Texto da faixa: “Antes” → “Depois”")
+    expect(updated.textContent).toContain("Modo escuro · Destaque: #000000 → #C1121F")
+    expect(updated.textContent).toContain("Imagem do banner: imagem trocada")
+    expect(updated.textContent).not.toContain("cloudinary")
+    expect(updated.textContent).toContain("Coleção “Kits” adicionada (3 produtos)")
+
+    expect(published.textContent).toContain("Situação: “Rascunho” → “Publicada”")
+    expect(published.textContent).toContain("Autor não registrado")
+
+    const details = created.querySelector("details")!
+    expect(details.open).toBe(false)
+    expect(within(created).getByText("Ver 2 campos")).toBeTruthy()
+    // Na criação, um lado é sempre vazio: só o valor preenchido
+    expect(created.textContent).toContain("Nome: “Black Friday 2026”")
+    expect(created.textContent).toContain("Prioridade: 10")
+    expect(created.textContent).not.toContain("vazio")
+
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }))
+    expect(await findRow("a")).toBeTruthy()
+  })
+
+  it("\"Carregar mais\" traz os registros mais antigos sem repetir os que já estão na tela", async () => {
+    history.a = [
+      [entry("2", "CAMPAIGN_UPDATED", { changes: {} }), entry("1", "CAMPAIGN_DISABLED", null)],
+      [entry("1", "CAMPAIGN_DISABLED", null), entry("0", "CAMPAIGN_CREATED", null)],
+    ]
+    await openHistory()
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }))
+
+    await screen.findByRole("heading", { name: "Criada" })
+    expect(screen.getAllByRole("heading", { name: "Desativada" })).toHaveLength(1)
+    expect(historyCalls().at(-1)!.url.searchParams.get("page")).toBe("1")
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull()
+  })
+
+  it("registro com o texto quebrado mostra só a ação; cópia leva ao histórico da original", async () => {
+    history.a = [[
+      entry("2", "CAMPAIGN_UPDATED", "{\"name\": \"cortad"),
+      entry("1", "CAMPAIGN_DUPLICATED", { name: "Cópia", sourceId: "orig", changes: {} }),
+    ]]
+    history.orig = [[entry("9", "CAMPAIGN_ARCHIVED", { name: "Original", changes: {} })]]
+    await openHistory()
+
+    expect(await screen.findByRole("heading", { name: "Editada" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Ver o histórico da campanha original" }))
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Histórico: Original" })).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "Arquivada" })).toBeTruthy()
+  })
+
+  it("sem registros, avisa; campanha sem registro nenhum (404), também", async () => {
+    history.a = [[]]
+    await openHistory()
+    expect(await screen.findByText("Nenhuma alteração registrada ainda.")).toBeTruthy()
+    cleanup()
+
+    stored = [campaign("b")]
+    await openHistory("b")
+    expect(await screen.findByText("Nenhum registro encontrado para esta campanha.")).toBeTruthy()
+  })
+
+  it("falha ao carregar: tela de erro e \"Tentar novamente\"", async () => {
+    let fail = true
+    history.a = () => (fail ? json({}, 503) : json({ content: [entry("1", "CAMPAIGN_CREATED", null)], page: { totalPages: 1 } }))
+    await openHistory()
+
+    const retry = await screen.findByRole("button", { name: /Tentar novamente/ })
+    fail = false
+    fireEvent.click(retry)
+
+    expect(await screen.findByRole("heading", { name: "Criada" })).toBeTruthy()
   })
 })

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
-import { Eye } from "lucide-react"
+import { Eye, History } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/Shadcn-Components/ui/badge"
 import { Button } from "@/Shadcn-Components/ui/button"
@@ -99,6 +99,7 @@ export function CampaignEditor({
   onBusyChange,
   onCreated,
   onClose,
+  onHistory,
 }: {
   /** `null` = campanha nova. Lido só ao abrir. */
   initialId: string | null
@@ -107,6 +108,8 @@ export function CampaignEditor({
   onStay: () => void
   onDiscard: () => void
   onDirtyChange: (dirty: boolean) => void
+  /** Abre o histórico desta campanha (T34). Com alterações não salvas, a tela pergunta antes, como ao voltar. */
+  onHistory: (id: string) => void
   /** Salvando ou publicando: quem chama não troca de tela até terminar. */
   onBusyChange: (busy: boolean) => void
   onCreated: (id: string) => void
@@ -372,6 +375,10 @@ export function CampaignEditor({
                   A prévia mostra a última versão salva.
                 </span>
               )}
+              <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => onHistory(campaign.id)}>
+                <History className="h-3.5 w-3.5" aria-hidden="true" />
+                Histórico
+              </Button>
               <Button asChild variant="outline" size="sm">
                 <a
                   href={previewPath(campaign.id)}

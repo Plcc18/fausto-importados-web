@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react"
-import { Archive, Copy, Eye, Pause, Pencil, Play, Trash2, Zap, type LucideIcon } from "lucide-react"
+import { Archive, Copy, Eye, History, Pause, Pencil, Play, Trash2, Zap, type LucideIcon } from "lucide-react"
 import { Badge } from "@/Shadcn-Components/ui/badge"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { ACTIONS, availableActions, isEditable, type CampaignAction } from "@/admin/campaigns/actions"
@@ -32,12 +32,14 @@ export function CampaignList({
   campaigns,
   disabled,
   onEdit,
+  onHistory,
   onAction,
 }: {
   campaigns: CampaignSummary[]
   /** Enquanto uma ação ou a atualização da lista não termina, as versões na tela podem estar velhas. */
   disabled: boolean
   onEdit: (campaign: CampaignSummary) => void
+  onHistory: (campaign: CampaignSummary) => void
   onAction: (action: CampaignAction, campaign: CampaignSummary) => void
 }) {
   return (
@@ -91,6 +93,17 @@ export function CampaignList({
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                   Prévia
                 </a>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                aria-label={`Histórico: ${name}`}
+                onClick={() => onHistory(campaign)}
+              >
+                <History className="h-3.5 w-3.5" aria-hidden="true" />
+                Histórico
               </Button>
               {availableActions(campaign).map((action) => {
                 const Icon = ICONS[action]

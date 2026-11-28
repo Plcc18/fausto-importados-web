@@ -3,14 +3,24 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { CampaignEditor } from "@/admin/campaigns/CampaignEditor"
 import { CampaignListView } from "@/admin/campaigns/CampaignListView"
+import { CampaignHistory } from "@/admin/campaigns/history/CampaignHistory"
 import { useListState } from "@/admin/campaigns/useListState"
 import { ROUTES } from "@/routes"
 
-/** Qual tela o endereço pede: `?nova`, `?editar=<id>` ou, sem nenhum dos dois, a lista (`null`). */
+/** Qual formulário o endereço pede: `?nova`, `?editar=<id>` ou, sem nenhum dos dois, a lista (`null`). */
 type Target = { id: string | null } | null
 
+const HISTORY_PREFIX = "historico:"
+
+/** A tela pedida: `?nova`, `?editar=<id>`, `?historico=<id>` (T34) ou a lista. */
 const targetKey = (params: URLSearchParams) =>
-  params.has("nova") ? "nova" : params.get("editar") ? `editar:${params.get("editar")}` : "lista"
+  params.has("nova")
+    ? "nova"
+    : params.get("editar")
+      ? `editar:${params.get("editar")}`
+      : params.get("historico")
+        ? `${HISTORY_PREFIX}${params.get("historico")}`
+        : "lista"
 
 const targetFrom = (key: string): Target =>
   key === "lista" ? null : { id: key === "nova" ? null : key.slice("editar:".length) }
@@ -60,6 +70,11 @@ export function Campaigns() {
     if (holdBack) stayWhileBusy()
   }, [holdBack])
 
+  if (open.key.startsWith(HISTORY_PREFIX)) {
+    const id = open.key.slice(HISTORY_PREFIX.length)
+    return <CampaignHistory key={id} id={id} onBack={close} onOpenHistory={(source) => show({ historico: source })} />
+  }
+
   const target = targetFrom(open.key)
   if (!target) {
     return (
@@ -68,6 +83,7 @@ export function Campaigns() {
         onBack={() => navigate(ROUTES.admin)}
         onCreate={() => show({ nova: "" })}
         onEdit={(id) => show({ editar: id })}
+        onHistory={(id) => show({ historico: id })}
       />
     )
   }
@@ -86,6 +102,7 @@ export function Campaigns() {
         setParams({ editar: id }, { replace: true, state: location.state })
       }}
       onClose={close}
+      onHistory={(id) => show({ historico: id })}
     />
   )
 }
