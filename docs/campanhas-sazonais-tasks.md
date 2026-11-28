@@ -288,9 +288,10 @@
 
 ## Fase 7: Testes e qualidade
 
-- [ ] **T36. Completar os testes do backend** · `API`
+- [x] **T36. Completar os testes do backend** · `API`
   - Regras de data, prioridade, conflito, validação, permissões, cache, auditoria e migration em Postgres.
   - *Pronto quando:* toda a suíte passa, sem testes de migration pulados.
+  - *Resultado (28/11/2026):* lacunas cobertas, só com testes: atualização de um banco na V9 com catálogo, usuário e pedido até a última versão sem mudar linha nenhuma (o caminho da T40); V11 sobre campanhas existentes; lista de rotas de campanha conferida contra a aplicação, com acesso e 2FA (rota nova sem teste falha); tipos e situações do Java aceitos pelo banco; limites de data; respostas quando o banco recusa ou trava; limite de endereço e tamanho de imagem; cliente logado sem upload; retenção, filtros e falha de gravação da auditoria; cache no instante da troca. API com 712 testes passando, nenhum pulado (PostgreSQL 18 e Redis 7 temporários, porque o Docker não sobe nesta máquina por falta de memória). Achado: publicação travada no banco responde 500 em vez de 409 (A01 em `docs/correcoes-futuras.md` da API).
 
 - [ ] **T37. Completar os testes do frontend** · `WEB`
   - Tema, fallback, expiração, links seguros, formulários, rotas e build.
