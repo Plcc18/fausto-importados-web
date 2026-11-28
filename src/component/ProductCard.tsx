@@ -1,5 +1,6 @@
 "use client"
 
+import { isOnSale } from "@/lib/pricing"
 import { useState, useEffect } from "react"
 import type { Product } from "@/lib/types"
 import { Card, CardContent } from "@/Shadcn-Components/ui/card"
@@ -37,7 +38,7 @@ export function ProductCard({
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [quantity, setQuantity] = useState(1)
 
-  const hasDiscount = product.originalPrice && product.originalPrice > product.price
+  const hasDiscount = isOnSale(product)
   const isFeatured = product.featured === true
   const isOutOfStock =
     !product.inStock ||

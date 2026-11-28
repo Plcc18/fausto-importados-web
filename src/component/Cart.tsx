@@ -1,5 +1,6 @@
 'use client'
 
+import { isOnSale } from "@/lib/pricing"
 import { useState, useEffect } from 'react'
 import type { CartItem } from '@/lib/types'
 import { getCartTotal } from '@/lib/store'
@@ -111,7 +112,7 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear }: Chec
             productSize: item.product.size,
             productCategory: item.product.category?.toUpperCase() ?? '',
             productFamily: item.product.olfactiveFamily?.toUpperCase() ?? '',
-            onSale: !!(item.product.originalPrice && item.product.originalPrice > item.product.price),
+            onSale: isOnSale(item.product),
             quantity: item.quantity,
             unitPrice: item.product.price,
           })),

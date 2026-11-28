@@ -19,9 +19,9 @@ import {
   filterProducts,
   formatPrice,
   isAvailable,
-  isOnSale,
   type PickerFilters,
 } from "@/admin/campaigns/collections/productFilters"
+import { isOnSale } from "@/lib/pricing"
 import { ProductThumb } from "@/admin/campaigns/collections/ProductThumb"
 import { selectClass } from "@/admin/campaigns/content/selectClass"
 
@@ -148,7 +148,7 @@ export function ProductPicker({
                   </span>
                   <span className="shrink-0 text-right text-sm">
                     {formatPrice(product.price)}
-                    {isOnSale(product) && <span className="block text-xs text-muted-foreground line-through">{formatPrice(product.originalPrice!)}</span>}
+                    {isOnSale(product) && <span className="block text-xs text-muted-foreground line-through">{formatPrice(product.originalPrice)}</span>}
                   </span>
                 </label>
               </li>

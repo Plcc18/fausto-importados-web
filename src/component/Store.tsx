@@ -1,5 +1,6 @@
 'use client'
 
+import { isOnSale } from "@/lib/pricing"
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -202,7 +203,7 @@ export function Store() {
     const min = filters.minPrice !== '' ? Number(filters.minPrice) : 0
     const max = filters.maxPrice !== '' ? Number(filters.maxPrice) : Infinity
     result = result.filter((p) => p.price >= min && p.price <= max)
-    if (filters.onSale) result = result.filter((p) => p.originalPrice && p.originalPrice > p.price)
+    if (filters.onSale) result = result.filter(isOnSale)
     // ?colecao=: só os produtos da coleção, combinável com a busca e os demais filtros
     const collectionOrder = activeCollection ? new Map(activeCollection.products.map((p, i) => [p.id, i])) : null
     if (collectionOrder) result = result.filter((p) => collectionOrder.has(p.id))
