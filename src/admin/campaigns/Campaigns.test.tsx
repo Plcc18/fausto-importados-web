@@ -215,11 +215,11 @@ describe("listagem de campanhas", () => {
     await findRow("rascunho")
 
     expect(rowButtons("rascunho")).toEqual(["Editar", "Histórico", "Ativar agora", "Duplicar", "Arquivar", "Excluir"])
-    expect(rowButtons("agendada")).toEqual(["Editar", "Histórico", "Ativar agora", "Desativar", "Duplicar"])
+    expect(rowButtons("agendada")).toEqual(["Editar", "Histórico", "Ativar agora", "Desativar", "Duplicar", "Excluir"])
     expect(rowButtons("no-ar")).toEqual(["Editar", "Histórico", "Desativar", "Duplicar"])
-    expect(rowButtons("encerrada")).toEqual(["Histórico", "Duplicar", "Arquivar"])
-    expect(rowButtons("desativada")).toEqual(["Editar", "Histórico", "Reativar", "Duplicar", "Arquivar"])
-    expect(rowButtons("arquivada")).toEqual(["Histórico", "Duplicar"])
+    expect(rowButtons("encerrada")).toEqual(["Histórico", "Duplicar", "Arquivar", "Excluir"])
+    expect(rowButtons("desativada")).toEqual(["Editar", "Histórico", "Reativar", "Duplicar", "Arquivar", "Excluir"])
+    expect(rowButtons("arquivada")).toEqual(["Histórico", "Duplicar", "Excluir"])
     for (const [id, label] of [["rascunho", "Rascunho"], ["agendada", "Agendada"], ["encerrada", "Encerrada"], ["desativada", "Desativada"], ["arquivada", "Arquivada"]]) {
       expect(within(row(id)).getByText(label)).toBeTruthy()
     }
@@ -470,7 +470,9 @@ describe("ações sobre uma campanha", () => {
     ["Ativar agora", draft("a"), "POST", "/api/admin/campaigns/a/activate-now", "Campanha ativada."],
     ["Reativar", campaign("a", { status: "DISABLED", phase: null }), "POST", "/api/admin/campaigns/a/reactivate", "Campanha reativada."],
     ["Arquivar", campaign("a", { phase: "EXPIRED" }), "POST", "/api/admin/campaigns/a/archive", "Campanha arquivada."],
-    ["Excluir", draft("a"), "DELETE", "/api/admin/campaigns/a", "Rascunho excluído."],
+    ["Excluir", draft("a"), "DELETE", "/api/admin/campaigns/a", "Campanha excluída."],
+    ["Excluir", campaign("a", { phase: "SCHEDULED" }), "DELETE", "/api/admin/campaigns/a", "Campanha excluída."],
+    ["Excluir", campaign("a", { status: "ARCHIVED", phase: null }), "DELETE", "/api/admin/campaigns/a", "Campanha excluída."],
   ])("“%s” pede o código 2FA e repete a chamada com a confirmação", async (label, item, method, path, done) => {
     stored = [item]
     requireReauth = true
@@ -486,6 +488,34 @@ describe("ações sobre uma campanha", () => {
     // a versão vai no corpo das ações e na URL da exclusão
     if (method === "DELETE") expect(accepted.url.search).toBe("?version=4")
     else expect(accepted.body).toEqual({ version: 4 })
+  })
+
+  it("a confirmação de excluir diz o que some e o que fica, conforme a situação", async () => {
+    stored = [draft("rascunho"), campaign("arquivada", { status: "ARCHIVED", phase: null })]
+    renderPage()
+    await findRow("rascunho")
+
+    fireEvent.click(rowButton("rascunho", "Excluir"))
+    let dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByRole("heading", { name: "Excluir campanha?" })).toBeTruthy()
+    expect(dialog.textContent).toContain("O rascunho “Campanha rascunho” será apagado definitivamente")
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+
+    fireEvent.click(rowButton("arquivada", "Excluir"))
+    dialog = await screen.findByRole("dialog")
+    expect(dialog.textContent).toContain("A campanha “Campanha arquivada” será apagada definitivamente, com as coleções")
+    expect(dialog.textContent).toContain("Os produtos não mudam e o histórico de alterações fica guardado")
+    expect(writes()).toHaveLength(0)
+  })
+
+  it("uma campanha no ar não tem o botão de excluir: primeiro se desativa", async () => {
+    stored = [campaign("no-ar")]
+    renderPage()
+    await findRow("no-ar")
+
+    expect(within(row("no-ar")).queryByRole("button", { name: /^Excluir/ })).toBeNull()
+    expect(within(row("no-ar")).getByRole("button", { name: /^Desativar/ })).toBeTruthy()
   })
 
   it("se a pessoa desistir do código, avisa que nada mudou", async () => {
