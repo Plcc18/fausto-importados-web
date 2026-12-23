@@ -307,19 +307,21 @@
   - *Carregamento do catálogo* (celular simulado: CPU 4x mais lenta, 1,6 Mbps, 150 ms; API com 400 ms; medianas de 7 execuções; produção → sem campanha → com campanha): catálogo na tela na 1ª visita 2,33 → 2,49 → 2,70 s; na volta 1,47 → 1,54 → 1,57 s. JavaScript inicial 159,1 → 170,6 kB comprimidos; uma chamada a mais à API (`/api/campaigns/active`, em paralelo ao catálogo). As imagens da campanha eram simuladas e não passaram pelo limite de rede. Front com 1010 testes, lint e build passando.
   - *Custo aceito (28/11/2026):* o carregamento um pouco mais lento vem das próprias campanhas e foi aceito, sem mudança no código. Não conta como regressão para o "Pronto quando".
 
-- [ ] **T39. Validar os critérios de aceitação de ponta a ponta**
-  - [ ] Criar campanha sem modificar código
-  - [ ] Personalizar o tema pelo painel
-  - [ ] Fazer upload de banners
-  - [ ] Agendar uma campanha
-  - [ ] Ativar e encerrar automaticamente
-  - [ ] Voltar ao tema padrão após o encerramento
-  - [ ] Visualizar a prévia antes de publicar
-  - [ ] Selecionar produtos participantes
-  - [ ] Manter o catálogo funcionando, inclusive com falha nas campanhas
-  - [ ] Proteger as operações administrativas
-  - [ ] Funcionar em celular e desktop
+- [x] **T39. Validar os critérios de aceitação de ponta a ponta**
+  - [x] Criar campanha sem modificar código
+  - [x] Personalizar o tema pelo painel
+  - [x] Fazer upload de banners
+  - [x] Agendar uma campanha
+  - [x] Ativar e encerrar automaticamente
+  - [x] Voltar ao tema padrão após o encerramento
+  - [x] Visualizar a prévia antes de publicar
+  - [x] Selecionar produtos participantes
+  - [x] Manter o catálogo funcionando, inclusive com falha nas campanhas
+  - [x] Proteger as operações administrativas
+  - [x] Funcionar em celular e desktop
   - *Pronto quando:* todos os itens foram testados com API e site rodando juntos.
+  - *Resultado (23/12/2026):* 75 verificações automáticas passaram, num Chrome sem janela, com o site compilado e a API (branch `feat/campanhas-excluir-qualquer`, as 11 migrations) rodando juntos, o administrador entrando pela tela com senha e código 2FA de verdade. Só a campanha criada pelo painel, sem tocar em código: tema do modelo de Natal com uma cor mudada (#0A7A3B, gravada e relida depois de recarregar), banner de computador (1920 × 640) e de celular (1080 × 1350) enviados ao Cloudinary real, faixa superior, botão e coleção "Ofertas de Natal" com 3 produtos. **Prévia:** o administrador vê tudo no rascunho; o visitante e a rota pública continuam sem campanha. **Ciclo:** publicada com 2FA, ficou "Agendada" (a rota pública já informa o horário de início); numa aba que já estava aberta, a loja trocou para a campanha 3,4 s depois do início e voltou ao tema padrão 2,7 s depois do fim, sem recarregar; visita nova no celular (imagem do celular, sem rolagem lateral) e no computador (modo claro, paleta clara do modelo); os preços dos 30 produtos não mudaram em nenhum momento. **Falha das campanhas:** com a rota fora do ar, respondendo 500, respondendo lixo ou lenta (12 s), o catálogo aparece normal em menos de 1 s, no tema padrão. **Proteção:** anônimo 401; cliente comum 404 nas rotas administrativas e 403 no upload; criar sem `Idempotency-Key` 400; editar com versão velha 409 e sem versão 428; publicar, arquivar, ativar e excluir sem o código 2FA recente 403; o visitante e o cliente comum não baixam o código do painel. **Celular e desktop:** lista e formulário do painel e a loja sem rolagem lateral. **Extra:** a campanha encerrada foi excluída pelo painel (regra nova da API, com 2FA); o histórico continuou guardado e os produtos, intactos.
+  - *Limites desta validação:* banco PostgreSQL 18 temporário (não o Neon), site servido pelo `vite preview` (não pela Vercel) e sem o proxy `/auth` da mesma origem; os limites de requisições de login e de leitura foram afrouxados só nesse ambiente (o de login de administrador, de 3 por 15 minutos, chegou a recusar o próprio teste com 429); navegador sem janela, sem aparelho real nem leitor de tela. A conferência em produção, com a API do Render acordando, fica na T40. Cinco falhas apareceram no roteiro (uma por seletor errado e quatro por esperas fora de hora, que o limite de 90 s de cada passo cortou) e as verificações foram refeitas com sucesso; nenhuma era do produto. O teste deixou 4 imagens de teste na pasta `campaigns` do Cloudinary da loja (a API não apaga imagens; ver as limitações da T41).
 
 ---
 
