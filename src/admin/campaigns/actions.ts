@@ -8,14 +8,14 @@ import type { CampaignSummary } from "@/admin/campaigns/types"
 
 export type CampaignAction = "activate" | "disable" | "reactivate" | "duplicate" | "archive" | "delete"
 
-/** O que a API permite em cada situação (contrato §7.3). Duplicar vale para todas. */
+/** O que a API permite em cada situação (contrato §7.3). Duplicar vale para todas; excluir, para todas menos a no ar. */
 const AVAILABLE: Record<Situation, CampaignAction[]> = {
   DRAFT: ["activate", "duplicate", "archive", "delete"],
-  SCHEDULED: ["activate", "disable", "duplicate"],
+  SCHEDULED: ["activate", "disable", "duplicate", "delete"],
   ACTIVE: ["disable", "duplicate"],
-  EXPIRED: ["duplicate", "archive"],
-  DISABLED: ["reactivate", "duplicate", "archive"],
-  ARCHIVED: ["duplicate"],
+  EXPIRED: ["duplicate", "archive", "delete"],
+  DISABLED: ["reactivate", "duplicate", "archive", "delete"],
+  ARCHIVED: ["duplicate", "delete"],
 }
 
 export const availableActions = (campaign: CampaignSummary) => AVAILABLE[situationOf(campaign)]
@@ -92,10 +92,12 @@ export const ACTIONS: Record<CampaignAction, ActionTexts> = {
     label: "Excluir",
     verb: "excluir",
     destructive: true,
-    question: "Excluir rascunho?",
+    question: "Excluir campanha?",
     explain: (c) =>
-      `${c.name ? `O rascunho “${c.name}”` : "Este rascunho"} será apagado definitivamente. Não dá para desfazer.`,
-    done: "Rascunho excluído.",
+      situationOf(c) === "DRAFT"
+        ? `${c.name ? `O rascunho “${c.name}”` : "Este rascunho"} será apagado definitivamente. Não dá para desfazer.`
+        : `${subject(c)} será apagada definitivamente, com as coleções. Os produtos não mudam e o histórico de alterações fica guardado. Não dá para desfazer.`,
+    done: "Campanha excluída.",
   },
 }
 
