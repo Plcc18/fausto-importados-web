@@ -54,9 +54,12 @@ export function CollectionProducts({
               <span className="block truncate text-sm font-medium">{name}</span>
               <span className="block truncate text-xs text-muted-foreground">
                 {product
-                  ? `${product.brand} · ${formatPrice(product.price)}${promotional === null ? "" : ` → ${formatPrice(promotional)} na campanha`}${isAvailable(product) ? "" : " · esgotado"}`
+                  ? `${product.brand} · ${formatPrice(product.price)}${isAvailable(product) ? "" : " · esgotado"}`
                   : byId && "Não aparece na loja."}
               </span>
+              {promotional !== null && (
+                <span className="block text-xs font-medium">{`Na campanha: ${formatPrice(promotional)}`}</span>
+              )}
               {error && <span className="block text-xs text-destructive">{error}</span>}
             </span>
             <DiscountField

@@ -9,7 +9,7 @@ import {
   uniqueSlug,
   type CollectionDraft,
 } from "./collectionsDraft"
-import { NO_DISCOUNT, describeDiscount, discountInput, discountProblem, discountedPrice, type DiscountDraft } from "./discountDraft"
+import { NO_DISCOUNT, describeDiscount, discountFrom, discountInput, discountProblem, discountedPrice, type DiscountDraft } from "./discountDraft"
 import { NO_PICKER_FILTERS, filterProducts, type PickerFilters } from "./productFilters"
 
 const draft = (extra: Partial<CollectionDraft> = {}): CollectionDraft => ({
@@ -137,6 +137,12 @@ describe("descontos", () => {
     [100, percent("95"), null],
   ])("R$ %s com %j sai por %s", (price, discount, expected) => {
     expect(discountedPrice(price, discount)).toBe(expected)
+  })
+
+  it("o valor salvo volta ao campo como se escreve em reais", () => {
+    expect(discountFrom({ type: "FIXED", value: 50.5 })).toEqual(fixed("50,50"))
+    expect(discountFrom({ type: "FIXED", value: 50 })).toEqual(fixed("50"))
+    expect(discountFrom({ type: "PERCENT", value: 20 })).toEqual(percent("20"))
   })
 
   it("descreve o desconto da API", () => {

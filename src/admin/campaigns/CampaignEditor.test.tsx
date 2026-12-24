@@ -1414,8 +1414,8 @@ describe("coleções no formulário", () => {
     expect(section(1).queryByText("Use uma porcentagem inteira de 1 a 90.")).toBeNull()
     fireEvent.change(within(row("p2")).getByRole("combobox"), { target: { value: "FIXED" } })
     fireEvent.change(within(row("p2")).getByRole("textbox"), { target: { value: "50,50" } })
-    expect(row("p1").textContent).toMatch(/R\$\s100,00 → R\$\s80,00 na campanha/)
-    expect(row("p2").textContent).toMatch(/R\$\s250,00 → R\$\s199,50 na campanha/)
+    expect(row("p1").textContent).toMatch(/R\$\s100,00.*Na campanha: R\$\s80,00/)
+    expect(row("p2").textContent).toMatch(/R\$\s250,00.*Na campanha: R\$\s199,50/)
 
     const [sent] = await saveCollections()
     expect(sent.discount).toEqual({ type: "PERCENT", value: 20 })

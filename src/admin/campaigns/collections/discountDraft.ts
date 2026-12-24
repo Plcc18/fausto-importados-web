@@ -14,7 +14,10 @@ export const NO_DISCOUNT: DiscountDraft = { type: "", value: "" }
 export function discountFrom(value: unknown): DiscountDraft {
   const discount = asObject(value)
   if (!discount || (discount.type !== "PERCENT" && discount.type !== "FIXED")) return NO_DISCOUNT
-  return { type: discount.type, value: typeof discount.value === "number" ? String(discount.value).replace(".", ",") : "" }
+  if (typeof discount.value !== "number") return { type: discount.type, value: "" }
+  // R$ 50,50 volta como "50,50", e R$ 50 como "50"
+  const text = Number.isInteger(discount.value) ? String(discount.value) : discount.value.toFixed(2)
+  return { type: discount.type, value: text.replace(".", ",") }
 }
 
 /** O número digitado, ou `null` se não for um desconto que a API aceite. */
