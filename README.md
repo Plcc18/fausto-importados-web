@@ -10,7 +10,7 @@ O back-end fica em outro repositório: `fausto-importados-api` (Spring Boot).
 - Vite 7
 - Tailwind CSS 4 + shadcn/ui (Radix UI)
 - React Router 7
-- Sonner (toasts) e SweetAlert2 (confirmações)
+- Sonner (toasts)
 - Vercel Analytics e Speed Insights
 - pnpm como gerenciador de pacotes
 
@@ -18,6 +18,7 @@ O back-end fica em outro repositório: `fausto-importados-api` (Spring Boot).
 
 - **Loja** (`/`): catálogo de produtos com busca, filtros, paginação, carrinho e envio do pedido por WhatsApp.
 - **Painel admin** (`/admin`): cadastro, edição e exclusão de produtos, upload de imagens, gestão de pedidos (pendentes, concluídos, cancelados) e notificações de novos pedidos.
+- **Campanhas sazonais** (`/admin/campanhas`): tema, faixa, banner, coleções, enfeites e desconto por período, com agendamento, prévia e histórico. Veja [Campanhas](#campanhas).
 - **Relatório de vendas** (`/admin/relatorio`): estatísticas e histórico de vendas.
 - **Administradores** (`/admin/administradores`): cada pessoa tem a própria conta e o próprio autenticador. Criar (senha temporária mostrada uma vez), desativar/reativar, redefinir credenciais e excluir, sempre com confirmação por código 2FA.
 - **Entrar** (`/entrar`): login único. Administradores seguem para o código do autenticador (2FA) e, no primeiro acesso, cadastram o autenticador (QR code) e recebem códigos de recuperação. Access token de curta duração (só em memória) + refresh token em cookie `HttpOnly`, com sessão deslizante. Veja [Autenticação](#autenticação).
@@ -64,6 +65,7 @@ Como o Vite embute as variáveis no build, em produção (Vercel) elas devem ser
 | `pnpm build` | Checagem de tipos (`tsc -b`) e build de produção em `dist/` |
 | `pnpm preview` | Serve o build localmente |
 | `pnpm lint` | Executa o ESLint |
+| `pnpm test` | Executa os testes (Vitest) |
 
 ## Estrutura
 
@@ -81,7 +83,7 @@ src/
 
 As requisições usam `API_URL` definido em [src/lib/api.ts](src/lib/api.ts). As chamadas autenticadas passam por `authFetch` ([src/lib/auth](src/lib/auth)), que envia `Authorization: Bearer`. A API precisa liberar a origem do front no CORS com credenciais (`FRONTEND_URL`).
 
-Principais endpoints consumidos: `/auth/*`, `/api/product`, `/api/orders`, `/api/orders/report`, `/api/orders/sales-stats` e `/api/upload`.
+Principais endpoints consumidos: `/auth/*`, `/api/product`, `/api/orders`, `/api/orders/report`, `/api/orders/sales-stats`, `/api/upload`, `/api/campaigns/active` e `/api/admin/campaigns`.
 
 ## Autenticação
 
@@ -117,6 +119,12 @@ Para configurar a produção:
 4. Remova `JWT_EXPIRATION` do Render (não é mais usado).
 
 Em desenvolvimento nada disso é necessário: `localhost:5173` e `localhost:8080` são o mesmo *site*.
+
+## Campanhas
+
+- [Guia do painel](docs/campanhas-guia.md): criar, dar desconto, agendar, ver a prévia e encerrar. Não exige conhecimento técnico.
+- [Entrega](docs/campanhas-entrega.md): arquitetura, banco, arquivos, testes e limitações.
+- [Contrato da API](docs/campanhas-contrato.md) e [roteiro de publicação](docs/campanhas-publicacao.md).
 
 ## Correções futuras
 
