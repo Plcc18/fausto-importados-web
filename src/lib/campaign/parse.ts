@@ -18,6 +18,7 @@ import {
   type CampaignContent,
   type CampaignHero,
   type CampaignImage,
+  type CampaignPrice,
   type CampaignPromoImage,
   type CampaignTheme,
   type CampaignTopBar,
@@ -291,7 +292,19 @@ function readCampaign(value: unknown, path: string): PublicCampaign {
     theme: readTheme(campaign.theme, `${path}.theme`),
     content: readContent(campaign.content, `${path}.content`),
     collections: readCollections(campaign.collections, `${path}.collections`),
+    prices: readPrices(campaign.prices, `${path}.prices`),
   }
+}
+
+function readPrice(value: unknown, path: string): CampaignPrice {
+  const item = readObject(value, path)
+  const { price } = item
+  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) fail(`${path}.price`, "esperava um preço")
+  return { productId: readString(item.productId, `${path}.productId`), price }
+}
+
+function readPrices(value: unknown, path: string): CampaignPrice[] {
+  return readArray(value ?? [], path, readPrice)
 }
 
 function readCollections(value: unknown, path: string): PublicCollection[] {
@@ -365,6 +378,7 @@ export function parseCampaignPreview(value: unknown): CampaignPreviewResult {
         theme: readNullable(campaign.theme, "campaign.theme", readTheme),
         content: readContent(campaign.content, "campaign.content"),
         collections: readCollections(campaign.collections, "campaign.collections"),
+        prices: readPrices(campaign.prices, "campaign.prices"),
       },
     }
   } catch (error) {

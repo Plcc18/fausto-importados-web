@@ -9,10 +9,11 @@ import {
   uniqueSlug,
   type CollectionDraft,
 } from "./collectionsDraft"
+import { NO_DISCOUNT, describeDiscount, discountInput, discountProblem, discountedPrice, type DiscountDraft } from "./discountDraft"
 import { NO_PICKER_FILTERS, filterProducts, type PickerFilters } from "./productFilters"
 
 const draft = (extra: Partial<CollectionDraft> = {}): CollectionDraft => ({
-  key: "k", id: null, title: "Ofertas", slug: "ofertas", slugEdited: false, products: [], ...extra,
+  key: "k", id: null, title: "Ofertas", slug: "ofertas", slugEdited: false, products: [], discount: NO_DISCOUNT, productDiscounts: {}, ...extra,
 })
 
 describe("identificador do link", () => {
@@ -43,8 +44,8 @@ describe("identificador do link", () => {
 
 describe("rascunho das coleções", () => {
   const api = [
-    { id: "a", title: "Ofertas", slug: "ofertas", position: 0, products: [{ productId: "p2", position: 0, discount: null }, { productId: "p1", position: 1, discount: null }] },
-    { id: "b", title: "Kits", slug: "kits", position: 1, products: [] },
+    { id: "a", title: "Ofertas", slug: "ofertas", position: 0, discount: { type: "PERCENT", value: 20 }, products: [{ productId: "p2", position: 0, discount: { type: "FIXED", value: 15.5 } }, { productId: "p1", position: 1, discount: null }] },
+    { id: "b", title: "Kits", slug: "kits", position: 1, discount: null, products: [] },
   ]
 
   it("lê o que a API manda e devolve no mesmo formato", () => {
@@ -59,6 +60,7 @@ describe("rascunho das coleções", () => {
       title: null,
       slug: "ofertas",
       position: 0,
+      discount: null,
       products: [{ productId: "p3", position: 0, discount: null }, { productId: "p1", position: 1, discount: null }],
     }])
   })
@@ -88,10 +90,60 @@ describe("rascunho das coleções", () => {
     ["collections[1].slug", "Coleção 2 · Identificador"],
     ["collections[0].products", "Coleção 1 · Produtos"],
     ["collections[0].products[2].productId", "Coleção 1 · Produto 3"],
+    ["collections[0].discount.value", "Coleção 1 · Desconto"],
+    ["collections[0].products[2].discount.value", "Coleção 1 · Produto 3"],
     ["collections[0].id", "Coleção 1"],
     ["theme", undefined],
   ])("dá nome ao campo %s", (path, label) => {
     expect(collectionFieldLabel(path)).toBe(label)
+  })
+})
+
+describe("descontos", () => {
+  const percent = (value: string): DiscountDraft => ({ type: "PERCENT", value })
+  const fixed = (value: string): DiscountDraft => ({ type: "FIXED", value })
+
+  it.each([
+    [percent("20"), { type: "PERCENT", value: 20 }],
+    [percent(" 90 "), { type: "PERCENT", value: 90 }],
+    [fixed("15,5"), { type: "FIXED", value: 15.5 }],
+    [fixed("15.50"), { type: "FIXED", value: 15.5 }],
+    [NO_DISCOUNT, null],
+  ])("%j é enviado como %j", (discount, input) => {
+    expect(discountProblem(discount)).toBeNull()
+    expect(discountInput(discount)).toEqual(input)
+  })
+
+  it.each([
+    percent(""), percent("0"), percent("91"), percent("12,5"), percent("-5"), percent("1e1"),
+    fixed(""), fixed("0"), fixed("0,00"), fixed("10,999"), fixed("abc"), fixed("1.000,00"),
+  ])("%j é recusado antes de enviar", (discount) => {
+    expect(discountProblem(discount)).not.toBeNull()
+    expect(discountInput(discount)).toBeNull()
+  })
+
+  it("o erro aponta a coleção ou o produto certo", () => {
+    expect(Object.keys(checkCollections([
+      draft(),
+      draft({ slug: "kits", products: ["p1", "p2"], discount: percent("95"), productDiscounts: { p2: fixed("") } }),
+    ]))).toEqual(["collections[1].discount.value", "collections[1].products[1].discount.value"])
+  })
+
+  it.each([
+    [199.9, percent("15"), 169.92], // 169,915: meio centavo para cima, como na API
+    [100, fixed("0,01"), 99.99],
+    [100, fixed("100"), null], // não sobra preço
+    [0.01, percent("1"), null], // não muda nada
+    [100, percent("95"), null],
+  ])("R$ %s com %j sai por %s", (price, discount, expected) => {
+    expect(discountedPrice(price, discount)).toBe(expected)
+  })
+
+  it("descreve o desconto da API", () => {
+    expect(describeDiscount({ type: "PERCENT", value: 20 })).toBe("20%")
+    expect(describeDiscount({ type: "FIXED", value: 10 })).toMatch(/^R\$\s10,00$/)
+    expect(describeDiscount(null)).toBeNull()
+    expect(describeDiscount({ type: "OUTRO", value: 1 })).toBeNull()
   })
 })
 

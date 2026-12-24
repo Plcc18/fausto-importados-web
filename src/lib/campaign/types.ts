@@ -125,6 +125,12 @@ export interface PublicCollection {
   productIds: string[]
 }
 
+/** Preço de um produto com o desconto da campanha, calculado pela API. Só vêm os que ficam mais baratos. */
+export interface CampaignPrice {
+  productId: string
+  price: number
+}
+
 export interface PublicCampaign {
   id: string
   type: CampaignType
@@ -134,6 +140,8 @@ export interface PublicCampaign {
   theme: CampaignTheme
   content: CampaignContent
   collections: PublicCollection[]
+  /** Ausente numa API anterior à T42: nenhum desconto. */
+  prices?: CampaignPrice[]
 }
 
 /**
@@ -146,6 +154,8 @@ export interface StoreCampaign {
   theme: CampaignTheme | null
   content: CampaignContent
   collections: PublicCollection[]
+  /** Ausente numa API anterior à T42: nenhum desconto. */
+  prices?: CampaignPrice[]
 }
 
 /** Corpo de `GET /api/campaigns/active`. */

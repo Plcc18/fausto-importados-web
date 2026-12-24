@@ -64,6 +64,31 @@ describe("parseDetails", () => {
     ])
   })
 
+  it("descontos: da coleção e próprios dos produtos (T43)", () => {
+    const percent = (value: number) => ({ type: "PERCENT", value })
+    const details = parseDetails(JSON.stringify({
+      changes: {
+        collections: {
+          added: [{ slug: "kits", title: "Kits", products: 3, discount: percent(10), productDiscounts: { count: 1, items: [] } }],
+          changed: [
+            { slug: "a", changes: { discount: { from: null, to: percent(20) } } },
+            { slug: "b", changes: { discount: { from: percent(20), to: percent(30) } } },
+            { slug: "c", changes: { discount: { from: percent(30), to: null } } },
+            { slug: "d", productDiscounts: { count: 2, items: [{ id: "p1", from: null, to: percent(5) }] } },
+          ],
+        },
+      },
+    }))!
+
+    expect(details.collections).toEqual([
+      "Coleção “Kits” adicionada (3 produtos), com desconto de 10% e desconto próprio em 1 produto",
+      "Coleção “a”: desconto de 20% adicionado",
+      "Coleção “b”: desconto de 20% para 30%",
+      "Coleção “c”: desconto de 30% retirado",
+      "Coleção “d”: desconto próprio alterado em 2 produtos",
+    ])
+  })
+
   it("tirar uma coleção não lista a mudança de posição das seguintes (efeito, não escolha)", () => {
     const details = parseDetails(JSON.stringify({
       changes: {

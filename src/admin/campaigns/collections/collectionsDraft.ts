@@ -2,6 +2,7 @@
  * As coleções de produtos (`collections`, contrato §4.3) como o painel as edita. A ordem das listas é a ordem de
  * exibição na loja.
  */
+import { discountFrom, discountInput, discountProblem, type DiscountDraft } from "@/admin/campaigns/collections/discountDraft"
 import { SLUG, asList, asObject, asText, nullable } from "@/admin/campaigns/content/fields"
 
 export const MAX_COLLECTIONS = 8
@@ -20,6 +21,10 @@ export interface CollectionDraft {
   slugEdited: boolean
   /** IDs dos produtos, na ordem. */
   products: string[]
+  /** Vale para os produtos sem desconto próprio. */
+  discount: DiscountDraft
+  /** Desconto próprio, por id de produto; só os que têm. */
+  productDiscounts: Record<string, DiscountDraft>
 }
 
 /** As `collections` recebidas da API → o que o editor mostra. */
@@ -35,18 +40,29 @@ export function collectionsFrom(collections: unknown): CollectionDraft[] {
       // o de uma coleção salva pode estar em links por aí: nunca muda sozinho
       slugEdited: true,
       products: asList(collection?.products).flatMap((item) => asText(asObject(item)?.productId) || []),
+      discount: discountFrom(collection?.discount),
+      productDiscounts: Object.fromEntries(asList(collection?.products).flatMap((item) => {
+        const product = asObject(item)
+        const discount = discountFrom(product?.discount)
+        return discount.type ? [[asText(product?.productId), discount] as const] : []
+      })),
     }
   })
 }
 
-/** O que o editor mostra → as `collections` a enviar. Desconto é da segunda etapa: sempre `null`. */
+/** O que o editor mostra → as `collections` a enviar. */
 export const collectionsInput = (collections: CollectionDraft[]) =>
-  collections.map(({ id, title, slug, products }, position) => ({
+  collections.map(({ id, title, slug, products, discount, productDiscounts }, position) => ({
     ...(id && { id }),
     title: nullable(title),
     slug: nullable(slug),
     position,
-    products: products.map((productId, index) => ({ productId, position: index, discount: null })),
+    discount: discountInput(discount),
+    products: products.map((productId, index) => ({
+      productId,
+      position: index,
+      discount: productDiscounts[productId] ? discountInput(productDiscounts[productId]) : null,
+    })),
   }))
 
 /** Identificador a partir de um título: `Ofertas Black Friday` → `ofertas-black-friday`. */
@@ -72,7 +88,7 @@ export function uniqueSlug(title: string, others: readonly string[]): string {
   return slug
 }
 
-/** O que a API exige mesmo num rascunho: título e um identificador válido e único. */
+/** O que a API exige mesmo num rascunho: título, um identificador válido e único, e descontos válidos. */
 export function checkCollections(collections: CollectionDraft[]): Record<string, string> {
   const errors: Record<string, string> = {}
   const seen = new Set<string>()
@@ -85,11 +101,21 @@ export function checkCollections(collections: CollectionDraft[]): Record<string,
       errors[`${path}.slug`] = `Use até ${MAX_SLUG} letras minúsculas sem acento, números e hífens (ex.: ofertas-natal).`
     } else if (seen.has(slug)) errors[`${path}.slug`] = "Já existe outra coleção com este identificador."
     seen.add(slug)
+    const problem = discountProblem(collection.discount)
+    if (problem) errors[`${path}.discount.value`] = problem
+    collection.products.forEach((id, position) => {
+      const own = collection.productDiscounts[id]
+      const ownProblem = own && discountProblem(own)
+      if (ownProblem) errors[`${path}.products[${position}].discount.value`] = ownProblem
+    })
   })
   return errors
 }
 
-const FIELD_NAMES: Record<string, string> = { title: "Título", slug: "Identificador", products: "Produtos" }
+const FIELD_NAMES: Record<string, string> = {
+  title: "Título", slug: "Identificador", products: "Produtos",
+  "discount.type": "Desconto", "discount.value": "Desconto",
+}
 
 /** O nome de um campo das coleções (`collections[0].products[2].productId`). */
 export function collectionFieldLabel(path: string): string | undefined {

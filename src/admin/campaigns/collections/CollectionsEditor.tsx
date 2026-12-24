@@ -17,6 +17,8 @@ import {
   uniqueSlug,
   type CollectionDraft,
 } from "@/admin/campaigns/collections/collectionsDraft"
+import { DiscountField } from "@/admin/campaigns/collections/DiscountField"
+import { NO_DISCOUNT, type DiscountDraft } from "@/admin/campaigns/collections/discountDraft"
 import { ProductPicker } from "@/admin/campaigns/collections/ProductPicker"
 import { useProductCatalog } from "@/admin/campaigns/collections/useProductCatalog"
 import { newKey } from "@/admin/campaigns/content/contentDraft"
@@ -25,6 +27,16 @@ import { TextField } from "@/admin/campaigns/content/TextField"
 import { useReturnFocus } from "@/admin/campaigns/useReturnFocus"
 
 const LIST = "collections"
+
+/** O desconto próprio só dos produtos que continuam na coleção. */
+const keepDiscounts = (discounts: Record<string, DiscountDraft>, ids: readonly string[]) =>
+  Object.fromEntries(Object.entries(discounts).filter(([id]) => ids.includes(id)))
+
+/** Troca (ou tira) o desconto próprio de um produto. */
+function withDiscount(discounts: Record<string, DiscountDraft>, id: string, discount: DiscountDraft) {
+  if (discount.type) return { ...discounts, [id]: discount }
+  return Object.fromEntries(Object.entries(discounts).filter(([other]) => other !== id))
+}
 
 /** Coleções de produtos da campanha: cada uma vira uma seção da loja. */
 export function CollectionsEditor({
@@ -56,7 +68,7 @@ export function CollectionsEditor({
   // os erros são por posição: mudar a lista de coleções invalida os de todas
   const add = () =>
     onChange(
-      (all) => [...all, { key: newKey(), id: null, title: "", slug: "", slugEdited: false, products: [] }],
+      (all) => [...all, { key: newKey(), id: null, title: "", slug: "", slugEdited: false, products: [], discount: NO_DISCOUNT, productDiscounts: {} }],
       [LIST],
     )
   const move = (index: number, step: -1 | 1) =>
@@ -71,7 +83,7 @@ export function CollectionsEditor({
   return (
     <Section
       title="Coleções de produtos"
-      description={`Cada coleção vira uma seção da loja, entre o banner e a vitrine, e pode ser aberta por um link. Até ${MAX_COLLECTIONS}, com até ${MAX_COLLECTION_PRODUCTS} produtos cada. Os preços dos produtos não mudam.`}
+      description={`Cada coleção vira uma seção da loja, entre o banner e a vitrine, e pode ser aberta por um link. Até ${MAX_COLLECTIONS}, com até ${MAX_COLLECTION_PRODUCTS} produtos cada. O desconto vale só enquanto a campanha está no ar; o preço cadastrado dos produtos não muda.`}
       error={errors[LIST]}
     >
       {collections.length === 0 ? (
@@ -126,6 +138,21 @@ export function CollectionsEditor({
                     </p>
                   )}
 
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">Desconto da coleção</p>
+                    <DiscountField
+                      label={`Desconto da coleção ${number}`}
+                      emptyLabel="Sem desconto"
+                      discount={collection.discount}
+                      error={errors[`${path}.discount.value`] ?? errors[`${path}.discount.type`]}
+                      onChange={(discount) => patch(collection.key, () => ({ discount }), [`${path}.discount`])}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Vale para os produtos sem desconto próprio. Descontos não se somam: se um produto estiver em mais de
+                      uma coleção, a loja usa o menor preço.
+                    </p>
+                  </div>
+
                   {errors[`${path}.products`] && <p className="text-sm text-destructive">{errors[`${path}.products`]}</p>}
                   {collection.products.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Coleção sem produtos não aparece na loja.</p>
@@ -135,7 +162,23 @@ export function CollectionsEditor({
                       byId={byId}
                       errors={errors}
                       path={`${path}.products`}
-                      onChange={(products) => patch(collection.key, () => ({ products }), [`${path}.products`])}
+                      collectionDiscount={collection.discount}
+                      discounts={collection.productDiscounts}
+                      onDiscountChange={(id, discount) =>
+                        patch(
+                          collection.key,
+                          (item) => ({ productDiscounts: withDiscount(item.productDiscounts, id, discount) }),
+                          // o da coleção em reais depende de quais produtos o usam
+                          [`${path}.products[${collection.products.indexOf(id)}].discount`, `${path}.discount`],
+                        )
+                      }
+                      onChange={(products) =>
+                        patch(
+                          collection.key,
+                          (item) => ({ products, productDiscounts: keepDiscounts(item.productDiscounts, products) }),
+                          [`${path}.products`, `${path}.discount`],
+                        )
+                      }
                     />
                   )}
 

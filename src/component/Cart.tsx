@@ -29,6 +29,10 @@ interface CartProps {
   onUpdateQuantity: (productId: string, quantity: number) => void
   onRemove: (productId: string) => void
   onClear: () => void
+  /** O pedido foi recusado porque o total mudou: hora de atualizar os preços. */
+  onPriceChanged?: () => void
+  /** Prévia de campanha: os preços mostrados não são os que a API cobra. */
+  previewing?: boolean
   /** IDs de produtos cujo estoque foi reduzido na última reconciliação */
   stockChangedIds?: string[]
   /** Chamado quando o usuário dispensa o aviso de estoque */
@@ -41,6 +45,10 @@ interface CheckoutModalProps {
   items: CartItem[]
   onCloseCart: () => void
   onClear: () => void
+  /** O pedido foi recusado porque o total mudou: hora de atualizar os preços. */
+  onPriceChanged?: () => void
+  /** Prévia de campanha: os preços mostrados não são os que a API cobra. */
+  previewing?: boolean
 }
 
 // ─── Máscara de telefone brasileiro ──────────────────────────────────────────
@@ -59,7 +67,7 @@ function isPhoneValid(masked: string): boolean {
 }
 
 // ─── Modal de Checkout ────────────────────────────────────────────────────────
-function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear }: CheckoutModalProps) {
+function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPriceChanged, previewing }: CheckoutModalProps) {
   const [name, setName] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [payment, setPayment] = useState<'pix' | 'cartao' | 'boleto'>('pix')
@@ -70,7 +78,7 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear }: Chec
   const phoneValid = isPhoneValid(whatsapp)
 
   const formatPrice = (value: number) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 }).format(value)
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
 
   const whatsappBusinessNumber = import.meta.env.VITE_WHATSAPP_NUMBER ?? '5585996375030'
 
@@ -97,6 +105,7 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear }: Chec
     if (!phoneValid) { alert('Por favor, insira um número de WhatsApp válido com DDD.'); return }
     setIsSending(true)
     let rejected = false
+    let priceChanged = false
     try {
       const res = await fetch(`${API_URL}/api/orders`, {
         method: 'POST',
@@ -106,6 +115,8 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear }: Chec
           customerWhatsapp: whatsapp.replace(/\D/g, ''),
           paymentMethod: payment,
           total,
+          // O que a pessoa está vendo: se a API calcular outro valor, ela recusa em vez de gravar diferente (T43)
+          expectedTotal: Math.round(total * 100) / 100,
           items: items.map((item) => ({
             productId: item.product.id,
             productName: item.product.name,
@@ -120,14 +131,26 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear }: Chec
       })
       // 400: a API recusou o conteúdo (ex.: produto que saiu do catálogo)
       rejected = res.status === 400
+      priceChanged = res.status === 409 && (await res.json().catch(() => null))?.code === 'price_changed'
       if (!res.ok) console.error('Pedido não registrado: HTTP', res.status)
     } catch (err) { console.error('Erro ao salvar pedido:', err) }
 
-    if (rejected) {
+    if (rejected || priceChanged) {
       // Mantém o carrinho. Ao reabri-lo, ele é conferido com o catálogo e os itens indisponíveis saem.
       setIsSending(false)
       onOpenChange(false)
       onCloseCart()
+      if (priceChanged) {
+        onPriceChanged?.()
+        notify({
+          icon: 'warning',
+          title: previewing ? 'Isto é uma prévia' : 'O preço mudou',
+          text: previewing
+            ? 'Os preços desta campanha só valem quando ela estiver no ar. Saia da prévia para fazer um pedido.'
+            : 'O valor de um dos produtos mudou enquanto você comprava. Abra o carrinho, confira o novo total e envie novamente.',
+        })
+        return
+      }
       notify({
         icon: 'warning',
         title: 'Pedido não enviado',
@@ -250,6 +273,8 @@ export function Cart({
   isOpen,
   onClose,
   items,
+  onPriceChanged,
+  previewing,
   onUpdateQuantity,
   onRemove,
   onClear,
@@ -265,7 +290,7 @@ export function Cart({
   }, [isOpen, stockChangedIds.length, onStockChangedAck])
 
   const formatPrice = (value: number) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 }).format(value)
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
 
   return (
     <>
@@ -416,7 +441,7 @@ export function Cart({
         </SheetContent>
       </Sheet>
 
-      <CheckoutModal open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen} items={items} onCloseCart={onClose} onClear={onClear} />
+      <CheckoutModal open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen} items={items} onCloseCart={onClose} onClear={onClear} onPriceChanged={onPriceChanged} previewing={previewing} />
     </>
   )
 }

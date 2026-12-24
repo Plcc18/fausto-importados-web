@@ -11,7 +11,11 @@ import type { PublicCampaign } from "@/lib/campaign/types"
 
 // O hook real busca na API; aqui o estado é controlado pelo teste
 const campaignState = vi.hoisted(() => ({ current: { status: "ready", campaign: null } as CampaignState }))
-vi.mock("@/lib/campaign/useActiveCampaign", () => ({ useActiveCampaign: () => campaignState.current }))
+vi.mock("@/lib/campaign/useActiveCampaign", () => ({
+  useActiveCampaign: () => campaignState.current,
+  usePreviewState: () => ({ id: null }),
+  activeCampaignStore: { refresh: () => {} },
+}))
 
 const { Store } = await import("./Store")
 

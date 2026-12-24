@@ -10,7 +10,11 @@ import { DECORATION_KINDS } from "@/lib/campaign/decorations"
 
 // O hook real busca na API; aqui o estado é controlado pelo teste
 const campaignState = vi.hoisted(() => ({ current: { status: "ready", campaign: null } as CampaignState }))
-vi.mock("@/lib/campaign/useActiveCampaign", () => ({ useActiveCampaign: () => campaignState.current }))
+vi.mock("@/lib/campaign/useActiveCampaign", () => ({
+  useActiveCampaign: () => campaignState.current,
+  usePreviewState: () => ({ id: null }),
+  activeCampaignStore: { refresh: () => {} },
+}))
 
 const { CampaignDecorations } = await import("./CampaignDecorations")
 const { Store } = await import("./Store")

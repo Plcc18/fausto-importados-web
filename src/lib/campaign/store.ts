@@ -13,7 +13,7 @@ import { RequestTimeoutError } from "@/lib/httpErrors"
 import { isRetryableError } from "@/lib/useProducts"
 import { fetchActiveCampaign } from "./client"
 import { parseActiveCampaignResponse } from "./parse"
-import type { ActiveCampaignResponse, PublicCampaign } from "./types"
+import type { ActiveCampaignResponse, CampaignPrice, PublicCampaign } from "./types"
 
 // ─── Configuração ─────────────────────────────────────────────────────────────
 
@@ -150,9 +150,15 @@ async function fetchWithRetry(signal: AbortSignal, retryDelaysMs: number[], time
 
 // ─── Store ────────────────────────────────────────────────────────────────────
 
+function samePrices(a: CampaignPrice[] = [], b: CampaignPrice[] = []): boolean {
+  return a.length === b.length
+    && a.every((item, index) => item.productId === b[index].productId && item.price === b[index].price)
+}
+
 function isSameCampaign(a: PublicCampaign | null, b: PublicCampaign | null): boolean {
   if (a === null || b === null) return a === b
-  return a.id === b.id && a.updatedAt === b.updatedAt
+  // Os preços mudam sem a campanha ser editada (o preço cadastrado do produto mudou): não dá para manter os antigos
+  return a.id === b.id && a.updatedAt === b.updatedAt && samePrices(a.prices, b.prices)
 }
 
 export interface CampaignStoreOptions {
@@ -169,6 +175,8 @@ export interface CampaignStore {
    * timers param (o estado fica guardado para a próxima). Devolve a função para cancelar.
    */
   subscribe(listener: () => void): () => void
+  /** Busca agora (ex.: a API avisou que um preço mudou). Sem assinantes, nada acontece. */
+  refresh(): void
   /** Para tudo (requisição, timers e eventos) e volta ao estado inicial. Usado nos testes. */
   stop(): void
 }
@@ -338,6 +346,9 @@ export function createCampaignStore({
         listeners.delete(listener)
         if (listeners.size === 0) pause()
       }
+    },
+    refresh() {
+      if (started) void load()
     },
     stop() {
       pause()

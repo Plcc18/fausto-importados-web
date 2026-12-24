@@ -9,7 +9,11 @@ import type { QuickFilter } from "./storeTypes"
 
 // O hook real busca na API; aqui o estado é controlado pelo teste
 const campaignState = vi.hoisted(() => ({ current: { status: "ready", campaign: null } as CampaignState }))
-vi.mock("@/lib/campaign/useActiveCampaign", () => ({ useActiveCampaign: () => campaignState.current }))
+vi.mock("@/lib/campaign/useActiveCampaign", () => ({
+  useActiveCampaign: () => campaignState.current,
+  usePreviewState: () => ({ id: null }),
+  activeCampaignStore: { refresh: () => {} },
+}))
 
 const { StoreHero } = await import("./StoreHero")
 const { Store } = await import("./Store")
