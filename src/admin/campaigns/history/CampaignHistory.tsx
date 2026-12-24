@@ -158,7 +158,7 @@ function HistoryRow({ item, onOpenHistory }: { item: HistoryItem; onOpenHistory:
       )}
       {changes && (collapsed ? (
         <details className="mt-2">
-          <summary className="cursor-pointer text-sm text-primary">
+          <summary className="cursor-pointer text-sm text-accent-foreground underline underline-offset-4">
             {count === 1 ? "Ver 1 campo" : `Ver ${count} campos`}
           </summary>
           {changes}

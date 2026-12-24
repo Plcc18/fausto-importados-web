@@ -24,6 +24,7 @@ import { CampaignsHeader } from "@/admin/campaigns/CampaignsHeader"
 import { PAGE_SIZE, hasFilters, pageQuery } from "@/admin/campaigns/listQuery"
 import type { CampaignPage, CampaignSummary } from "@/admin/campaigns/types"
 import type { ListState } from "@/admin/campaigns/useListState"
+import { useReturnFocus } from "@/admin/campaigns/useReturnFocus"
 
 /** Resposta da consulta identificada por `key`. */
 type Result = { key: string; data: CampaignPage } | { key: string; error: ErrorCode }
@@ -54,6 +55,7 @@ export function CampaignListView({
 
   const [confirming, setConfirming] = useState<{ action: CampaignAction; campaign: CampaignSummary } | null>(null)
   const [acting, setActing] = useState(false)
+  const dialogFocus = useReturnFocus()
   const idempotency = useIdempotencyKeys()
 
   useEffect(() => {
@@ -166,7 +168,7 @@ export function CampaignListView({
       </main>
 
       <Dialog open={confirming !== null} onOpenChange={(open) => { if (!open) setConfirming(null) }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm" {...dialogFocus}>
           {confirming && (
             <>
               <DialogHeader>

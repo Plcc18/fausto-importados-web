@@ -1484,6 +1484,20 @@ describe("coleções no formulário", () => {
     expect(field("Título da coleção 2").value).toBe("Primeira")
   })
 
+  it("ao fechar a escolha de produtos, o foco volta para o botão que a abriu", async () => {
+    await openForm()
+    const opener = button("Adicionar produtos à coleção 1")
+    await waitFor(() => expect(opener.disabled).toBe(false))
+    opener.focus()
+    await openPicker(1)
+    const dialog = screen.getByRole("dialog")
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+
+    fireEvent.keyDown(dialog, { key: "Escape" })
+
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+  })
+
   it("na escolha, filtra por família e promoção; desmarcar ou fechar com Esc não muda a coleção", async () => {
     await openForm()
     const picker = await openPicker(1) // a coleção já tem o p1

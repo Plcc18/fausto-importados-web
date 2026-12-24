@@ -41,7 +41,8 @@ export function StoreHeader({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
+    // com campanha, quase opaco: o banner e as imagens passam por trás e podiam apagar o texto do cabeçalho
+    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur-xl supports-backdrop-filter:bg-background/60 [[data-campaign-theme]_&]:supports-backdrop-filter:bg-background/90">
       <StoreTopBar />
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="flex h-16 items-center justify-between gap-4 md:h-20">
@@ -108,8 +109,11 @@ export function StoreHeader({
             <AuthMenu />
             <button onClick={onToggleWishlist}
               className={cn('relative flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-all duration-200', showWishlist ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:border-primary/50 hover:bg-muted')}
-              title="Minha lista de favoritos">
-              <Heart className={cn('h-4 w-4', showWishlist && 'fill-current')} />
+              title="Minha lista de favoritos"
+              // o número visível entra no nome, para quem usa leitor de tela ouvir quantos são
+              aria-label={favoritesCount > 0 ? `Minha lista de favoritos (${favoritesCount})` : 'Minha lista de favoritos'}
+              aria-pressed={showWishlist}>
+              <Heart className={cn('h-4 w-4', showWishlist && 'fill-current')} aria-hidden="true" />
               {favoritesCount > 0 && <span className="text-xs">{favoritesCount}</span>}
             </button>
             <button onClick={onOpenCart}

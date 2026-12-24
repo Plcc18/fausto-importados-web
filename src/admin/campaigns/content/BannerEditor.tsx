@@ -24,6 +24,7 @@ import { ImageSlot } from "@/admin/campaigns/content/ImageSlot"
 import { EmptyPart, Section } from "@/admin/campaigns/content/Section"
 import { selectClass } from "@/admin/campaigns/content/selectClass"
 import { LinkField, TextField } from "@/admin/campaigns/content/TextField"
+import { useReturnFocus } from "@/admin/campaigns/useReturnFocus"
 
 /** Tamanhos recomendados: as mesmas proporções que a loja reserva para o banner (`lib/campaign/image.ts`). */
 const SLOTS = [
@@ -65,6 +66,7 @@ export function BannerEditor({
   onChange: (update: (current: BannerDraft | null) => BannerDraft | null, changed: string[]) => void
   onUploadingChange: (uploading: boolean) => void
 }) {
+  const dialogFocus = useReturnFocus()
   const [removing, setRemoving] = useState(false)
   const patch = (change: (current: BannerDraft) => Partial<BannerDraft>, changed: string) =>
     onChange((current) => current && { ...current, ...change(current) }, [changed])
@@ -124,7 +126,7 @@ export function BannerEditor({
             {banner.buttons.map((button, index) => {
               const path = `content.hero.buttons[${index}]`
               return (
-                <fieldset key={button.key} className="space-y-3 rounded-lg border border-border p-3">
+                <fieldset key={button.key} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
                   <legend className="px-1 text-sm font-medium">Botão {index + 1}</legend>
                   <div className="grid items-start gap-3 sm:grid-cols-2">
                     <TextField
@@ -203,7 +205,7 @@ export function BannerEditor({
       )}
 
       <Dialog open={removing} onOpenChange={setRemoving}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm" {...dialogFocus}>
           <DialogHeader>
             <DialogTitle>Remover o banner?</DialogTitle>
             <DialogDescription>
