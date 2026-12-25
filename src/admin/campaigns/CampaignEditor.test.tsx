@@ -21,7 +21,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const theme = { dark: { background: "#000000", foreground: "#FFFFFF", primary: "#C1121F", primaryForeground: "#FFFFFF", accent: "#111111" }, light: null }
 const content = { topBar: { text: "Ofertas", link: null }, hero: null, promoImages: [], decorations: ["SNOW"] }
-const collections = [{ id: "col-1", title: "Ofertas", slug: "ofertas", position: 0, products: [{ productId: "p1", position: 0, discount: null }] }]
+const collections = [{ id: "col-1", title: "Ofertas", slug: "ofertas", position: 0, discount: null, products: [{ productId: "p1", position: 0, discount: null }] }]
 
 const imageUrl = (name: string) => `https://res.cloudinary.com/fausto/image/upload/v1/campaigns/${name}`
 
@@ -1248,7 +1248,7 @@ describe("coleções no formulário", () => {
     category: "FEMININO" as Product["category"], ...extra,
   }) as Product
   const saved = (id: string, title: string, slug: string, ...products: string[]) => ({
-    id, title, slug, position: 0,
+    id, title, slug, position: 0, discount: null,
     products: products.map((productId, position) => ({ productId, position, discount: null })),
   })
   const withCollections = (...list: ReturnType<typeof saved>[]) => {
@@ -1320,11 +1320,11 @@ describe("coleções no formulário", () => {
     const sent = await saveCollections()
     expect(sent).toEqual([
       {
-        title: "Ofertas Black Friday", slug: "ofertas-black-friday", position: 0,
+        title: "Ofertas Black Friday", slug: "ofertas-black-friday", position: 0, discount: null,
         products: [{ productId: "p3", position: 0, discount: null }, { productId: "p2", position: 1, discount: null }],
       },
       {
-        title: "Mais vendidos da campanha", slug: "mais-vendidos-da-campanha", position: 1,
+        title: "Mais vendidos da campanha", slug: "mais-vendidos-da-campanha", position: 1, discount: null,
         products: [{ productId: "p1", position: 0, discount: null }, { productId: "p2", position: 1, discount: null }],
       },
     ])
@@ -1396,6 +1396,53 @@ describe("coleções no formulário", () => {
     fireEvent.click(section(1).getByRole("button", { name: /^Tirar da coleção: Produto desativado/ }))
 
     expect(await saveCollections()).toEqual([saved("col-1", "Ofertas", "ofertas", "p3", "p1", "p2")])
+  })
+
+  it("desconto da coleção e de um produto: mostra o preço na campanha, confere e envia (T43)", async () => {
+    withCollections(saved("col-1", "Ofertas", "ofertas", "p1", "p2"))
+    await openForm()
+    await catalogReady()
+    const row = (id: string) => section(1).getByTestId(`collection-product-${id}`)
+
+    type("Desconto da coleção 1", "PERCENT")
+    type("Desconto da coleção 1: porcentagem", "95")
+    click("Salvar rascunho")
+    expect(await section(1).findByText("Use uma porcentagem inteira de 1 a 90.")).toBeTruthy()
+    expect(writes()).toHaveLength(0)
+
+    type("Desconto da coleção 1: porcentagem", "20")
+    expect(section(1).queryByText("Use uma porcentagem inteira de 1 a 90.")).toBeNull()
+    fireEvent.change(within(row("p2")).getByRole("combobox"), { target: { value: "FIXED" } })
+    fireEvent.change(within(row("p2")).getByRole("textbox"), { target: { value: "50,50" } })
+    expect(row("p1").textContent).toMatch(/R\$\s100,00.*Na campanha: R\$\s80,00/)
+    expect(row("p2").textContent).toMatch(/R\$\s250,00.*Na campanha: R\$\s199,50/)
+
+    const [sent] = await saveCollections()
+    expect(sent.discount).toEqual({ type: "PERCENT", value: 20 })
+    expect(sent.products).toEqual([
+      { productId: "p1", position: 0, discount: null },
+      { productId: "p2", position: 1, discount: { type: "FIXED", value: 50.5 } },
+    ])
+  })
+
+  it("tirar um produto da coleção tira o desconto dele", async () => {
+    const collection = saved("col-1", "Ofertas", "ofertas", "p1", "p2")
+    server = detail({
+      collections: [{ ...collection, products: collection.products.map((p) => ({ ...p, discount: { type: "PERCENT", value: 30 } })) }],
+    })
+    await openForm()
+    await catalogReady()
+
+    fireEvent.click(section(1).getByRole("button", { name: /^Tirar da coleção: Asad/ }))
+    const picker = await openPicker(1)
+    check(picker, /^Asad/)
+    confirmPicker(picker)
+
+    const [sent] = await saveCollections()
+    expect(sent.products).toEqual([
+      { productId: "p2", position: 0, discount: { type: "PERCENT", value: 30 } },
+      { productId: "p1", position: 1, discount: null },
+    ])
   })
 
   it("um produto desativado que fica na coleção continua sendo enviado", async () => {

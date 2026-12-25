@@ -2,7 +2,8 @@
  * Regra única de preço promocional da loja (T35). O "preço original" é o valor riscado ao lado do preço: só faz
  * sentido quando é maior que ele. Selo "Oferta", filtro "Promoções", carrinho e painel usam esta mesma conta.
  *
- * Campanhas nunca mudam `price` nem `originalPrice` (CLAUDE.md): elas só destacam produtos.
+ * Campanhas nunca mudam o `price` nem o `originalPrice` cadastrados (CLAUDE.md). O preço promocional de uma campanha
+ * é posto por cima só na exibição (`src/lib/campaign/prices.ts`), com o preço cadastrado como "original".
  */
 interface Priced {
   price: number

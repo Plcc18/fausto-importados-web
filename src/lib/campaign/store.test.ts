@@ -104,6 +104,33 @@ describe("carregamento", () => {
   })
 })
 
+describe("preços promocionais (T43)", () => {
+  const priced = (price: number) => active({ campaign: campaign({ prices: [{ productId: "p1", price }] }) })
+
+  it("preço novo com a mesma campanha (o cadastro do produto mudou) chega à loja", async () => {
+    fetchMock.mockImplementation(async () => apiResponse(priced(80)))
+    const { store } = startStore()
+    await flush()
+    const first = store.getState().campaign
+
+    store.refresh()
+    await flush()
+    expect(store.getState().campaign).toBe(first) // nada mudou: mesma referência
+
+    fetchMock.mockImplementation(async () => apiResponse(priced(72)))
+    store.refresh()
+    await flush()
+    expect(store.getState().campaign?.prices).toEqual([{ productId: "p1", price: 72 }])
+  })
+
+  it("sem ninguém assinando (prévia), refresh não busca", async () => {
+    store = createCampaignStore({ retryDelaysMs: [] })
+    store.refresh()
+    await flush()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
 describe("falhas", () => {
   it("API fora do ar → tema padrão, sem lançar erro", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))

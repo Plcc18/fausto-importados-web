@@ -44,7 +44,7 @@ O mesmo de hoje (`GlobalExceptionHandler`), com um campo novo, `fields`, só nos
 |---|---|---|
 | `validation_failed` | 400 | Algum campo inválido (ver `fields`). |
 | `invalid_data` | 400 | O corpo não é um JSON válido. |
-| `discount_not_supported` | 400 | Desconto enviado antes da segunda etapa (ver §4.5). `fields` aponta cada um; as demais validações não são feitas. |
+| `price_changed` | 409 | Só em `POST /api/orders`: o total que o cliente viu não é o calculado agora (ver §7.6). |
 | `not_found` | 404 | Campanha inexistente (ou arquivada, nas rotas que não as aceitam). |
 | `version_required` | 428 | Faltou `version`. |
 | `version_conflict` | 409 | Outra pessoa alterou a campanha. O painel recarrega; nunca sobrescreve. |
@@ -168,9 +168,10 @@ Correspondência com as CSS Variables de `src/index.css` (aplicadas pelo módulo
     "title": "Ofertas Black Friday",
     "slug": "ofertas",
     "position": 0,
+    "discount": { "type": "PERCENT", "value": 20 },
     "products": [
       { "productId": "3f2a…", "position": 0, "discount": null },
-      { "productId": "9b7e…", "position": 1, "discount": null }
+      { "productId": "9b7e…", "position": 1, "discount": { "type": "FIXED", "value": 15.5 } }
     ]
   }
 ]
@@ -183,7 +184,7 @@ Correspondência com as CSS Variables de `src/index.css` (aplicadas pelo módulo
 | `slug` | Identificador do link `/?colecao=<slug>`. 1 a 40, regex `^[a-z0-9]+(-[a-z0-9]+)*$`, único dentro da campanha. Pode ser trocado entre coleções na mesma edição. |
 | `position` | Ordem de exibição, 0 em diante. A API ordena pelo valor enviado (ausente vale o índice na lista; empate mantém a ordem da lista) e renumera em sequência ao salvar. Vale para coleções e para produtos. |
 | `products` | 0 a 60 itens. `productId` precisa existir e não pode repetir na mesma coleção (pode estar em mais de uma). Produto desativado é aceito, mas a resposta pública o omite. A coleção pública pode ficar sem produtos. |
-| `discount` | Reservado para a segunda etapa (§4.5). Na primeira versão, sempre `null`. |
+| `discount` | Na coleção e em cada produto dela: `Discount` (§4.5) ou `null`. Ausente = `null`. |
 
 Produtos aparecem só como ID: a loja cruza com o catálogo que já carregou (T24), sem requisição por produto.
 
@@ -196,14 +197,18 @@ Produtos aparecem só como ID: a loja cruza com o catálogo que já carregou (T2
 | `priority` | Inteiro de 0 a 100. Padrão 0. Maior vence (T02). |
 | `startsAt`, `endsAt` | Datas (§1), entre os anos 2000 e 2100. `endsAt` > `startsAt`; duração máxima de 120 dias. Podem ser `null` em rascunho. |
 
-### 4.5 Desconto (reservado: segunda etapa, T42/T43)
+### 4.5 `Discount` (T42)
 ```json
 { "type": "PERCENT", "value": 20 }
 ```
-- `type`: `PERCENT` (`value` inteiro de 1 a 90) ou `FIXED` (`value` em reais, com 2 casas, maior que zero e menor que o preço).
-- Vale por produto (`collections[].products[].discount`). Desconto por coleção inteira e as regras de acúmulo ficam para a T42.
-- **Primeira versão:** a API recusa qualquer `discount` diferente de `null` com `400 discount_not_supported`. Recusar em vez de ignorar evita que o admin ache que o desconto foi aplicado.
-- O preço promocional nunca altera `price` nem `originalPrice` do produto; na segunda etapa a resposta pública ganha o preço calculado pela API.
+- `type`: `PERCENT` (`value` inteiro de 1 a 90) ou `FIXED` (`value` em reais, **quanto sai do preço**, com até 2 casas, maior que zero e menor que o preço).
+- Parte do `price` cadastrado, não do `originalPrice`. Nunca altera nenhum dos dois.
+- Numa coleção, o desconto próprio do produto **substitui** o da coleção. Um `FIXED` na coleção precisa ser menor que o preço de cada produto dela sem desconto próprio.
+- **Sem acúmulo:** produto em mais de uma coleção fica com o menor preço entre elas.
+- Arredondado para centavos, com meio centavo para cima.
+- Se o preço cadastrado mudar depois e o desconto não couber mais (preço zero, negativo ou igual), ele é ignorado e vale o preço normal.
+- Erros em `fields`: `collections[i].discount.type`, `collections[i].discount.value` e os mesmos em `collections[i].products[j].discount`.
+- Só vale enquanto a campanha é a que está no ar (§7.1). `duplicate` copia os descontos.
 
 ## 5. Representações
 
@@ -263,10 +268,13 @@ Só o necessário para exibir. Nunca leva `name`, `description`, `priority`, aut
   "content": { … },
   "collections": [
     { "title": "Ofertas Black Friday", "slug": "ofertas", "position": 0, "productIds": ["3f2a…", "9b7e…"] }
-  ]
+  ],
+  "prices": [ { "productId": "3f2a…", "price": 79.9 } ]
 }
 ```
 `productIds` já vem na ordem certa e sem produtos desativados; pode vir vazio.
+
+`prices` traz o preço promocional já calculado, só dos produtos ativos que ficam mais baratos (`[]` se nenhum). Pode mudar sem o `updatedAt` mudar, porque depende do preço cadastrado. O front mostra o `price` cadastrado como preço riscado e nunca guarda o promocional no catálogo em cache nem no carrinho.
 
 Em `/api/campaigns/active`, `type`, `startsAt`, `endsAt` e `theme` sempre vêm preenchidos. Na prévia de um rascunho, os quatro podem ser `null`. `content` pode ser `null` nos dois casos, e `theme.light` também.
 
@@ -299,7 +307,7 @@ Sem autenticação. Responde sempre `200`:
 - `nextChangeAt`: próximo instante em que a resposta muda sozinha (fim da ativa ou início da próxima agendada que passaria a vencer); `null` se nada estiver previsto. O front agenda a nova consulta para esse instante.
 - Cabeçalhos: `Cache-Control: public, max-age=N`, com `N` = 60, ou menos quando `nextChangeAt` está a menos de 60 s. `ETag` fraco, que ignora `serverTime`; `If-None-Match` igual → `304`.
 - Relógio: numa resposta que o navegador reaproveita (inclusive depois de um `304`) o corpo é o antigo, com o `serverTime` antigo. O front busca com `cache: "no-cache"` (sempre revalida) e usa o cabeçalho `Date`, exposto no CORS, como hora do servidor.
-- Prazo: uma alteração pelo painel (campanha, ou produto desativado ou reativado) vale no servidor na hora e chega a quem guardou a resposta em até 60 s. Uma alteração que não passe por esta instância da API chega em até 2 min.
+- Prazo: uma alteração pelo painel (campanha, ou produto editado, desativado ou reativado) vale no servidor na hora e chega a quem guardou a resposta em até 60 s. Uma alteração que não passe por esta instância da API chega em até 2 min.
 - Limite: 120 requisições por minuto por IP (`429` com `Retry-After`), separado do limite geral da API.
 
 ### 7.2 Painel (`/api/admin/campaigns`, só `ADMIN`)
@@ -376,7 +384,9 @@ O upload de produtos continua igual (sem `folder`, campo `image`, resposta `{ "u
       "removed": [ { "slug": "sobra", "title": "Sobra", "products": 1 } ],
       "changed": [ {
         "slug": "ofertas",
-        "changes": { "title": { "from": "Ofertas", "to": "Ofertas Black Friday" } },
+        "changes": { "title": { "from": "Ofertas", "to": "Ofertas Black Friday" },
+          "discount": { "from": null, "to": { "type": "PERCENT", "value": 20 } } },
+        "productDiscounts": { "count": 1, "items": [ { "id": "3f2a…", "from": null, "to": { "type": "FIXED", "value": 15.5 } } ] },
         "productsAdded": { "count": 25, "ids": [ "3f2a…" ] },
         "productsRemoved": { "count": 1, "ids": [ "9b7e…" ] },
         "productsReordered": true
@@ -386,10 +396,16 @@ O upload de produtos continua igual (sem `folder`, campo `image`, resposta `{ "u
 }
 ```
 - `changes` usa o caminho do campo no JSON da campanha e traz só o que mudou; `null` = sem valor. Criação e cópia partem do vazio; exclusão termina no vazio. `sourceId` aparece em `CAMPAIGN_DUPLICATED`.
-- Em `collections`, cada chave só aparece se houver algo. `ids` cita até 20 produtos; `count` é o total.
+- Em `collections`, cada chave só aparece se houver algo. `ids` e `items` citam até 20 produtos; `count` é o total. `added` e `removed` também levam `discount` e `productDiscounts`, quando houver.
 - Textos com mais de 500 caracteres são cortados. Se o registro passar do limite, os maiores valores viram `"[omitted]"` e vem `"truncated": true`.
 - Um rascunho excluído continua com histórico. `404 not_found` só quando não há campanha nem registro.
 - Os registros seguem a retenção da auditoria (`security.audit.retention`, padrão 1 ano).
+
+### 7.6 Pedido (T42)
+`POST /api/orders` continua público e ignora nomes, preços e `total` enviados. O preço de cada item é o cadastrado ou, se menor, o promocional da campanha no ar naquele instante, lida do banco. O item com desconto é gravado com `onSale: true`.
+
+- `expectedTotal` (opcional): o total que a pessoa está vendo. Diferente do calculado → `409 price_changed` e nada é gravado. O front mantém o carrinho, não abre o WhatsApp, busca os preços de novo e pede nova confirmação.
+- Ausente (site antigo): não há conferência; o pedido é gravado com o total calculado.
 
 ## 8. Impacto no front
 - `/api/admin/campaigns` entra em `ADMIN_ONLY_MARKERS` (`src/build.test.ts`): nenhuma dessas chamadas pode ir no bundle público, nem a da prévia.
@@ -397,5 +413,5 @@ O upload de produtos continua igual (sem `folder`, campo `image`, resposta `{ "u
 
 ## 9. Decisões e observações
 - **Limites** (tamanhos de texto, 8 coleções, 60 produtos por coleção, 120 dias, 5 MB): aprovados como estão.
-- **`discount` na primeira versão:** recusado com `400 discount_not_supported`, em vez de ignorado.
+- **Desconto:** nas versões anteriores à T42, qualquer `discount` era recusado com `400 discount_not_supported`. Esse código não existe mais.
 - **Para a T09:** o `PUT` exige 🔐 só quando a campanha está `PUBLISHED`. Como `@RequiresReauth` é fixo por rota, a API precisa fazer essa verificação dentro do serviço.

@@ -333,6 +333,7 @@
   - Testar o preview da Vercel e só então levar para a `main`.
   - Registrar como reverter.
   - *Pronto quando:* uma campanha de teste é agendada, ativada e encerrada em produção.
+  - *Preparado (24/12/2026):* roteiro completo, com backup, conferências, ordem dos PRs, campanha de teste e reversão, em [`campanhas-publicacao.md`](campanhas-publicacao.md). **Nada foi executado em produção.**
 
 - [ ] **T41. Documentar a entrega** · `API` `WEB`
   - Arquivos criados e modificados, arquitetura e modelagem do banco.
@@ -340,6 +341,7 @@
   - Resultado dos testes e limitações (atraso do cache, imagens órfãs no Cloudinary, prévia ao compartilhar links em redes sociais, demora da API para acordar).
   - Atualizar os READMEs.
   - *Pronto quando:* outra pessoa consegue criar uma campanha seguindo apenas o guia.
+  - *Escrito (24/12/2026):* [guia do painel](campanhas-guia.md), [documento de entrega](campanhas-entrega.md) (arquitetura, banco, arquivos, testes e limitações) e READMEs dos dois repositórios. **Falta** uma pessoa que não participou criar uma campanha só com o guia; por isso a task continua aberta.
 
 ---
 
@@ -347,12 +349,15 @@
 
 *Aprovado em T02. Execute depois da primeira versão publicada (T40 e T41), com testes próprios e nova publicação.*
 
-- [ ] **T42. Calcular o preço promocional no servidor** · `API`
+- [x] **T42. Calcular o preço promocional no servidor** · `API`
   - Desconto por produto ou coleção, sem alterar o preço cadastrado, válido só no período ativo.
   - Mesma regra no catálogo e na criação do pedido, com limites e sem acumular descontos indevidamente.
   - *Pronto quando:* testes mostram o preço voltando ao normal no encerramento e o pedido ignorando valores enviados pelo cliente.
+  - *Resultado (24/12/2026):* `V12__campaign_discounts.sql` (colunas opcionais) e `CampaignPricing`, a regra única usada na resposta pública (`prices`), na prévia e no pedido. Desconto em porcentagem (1 a 90) ou valor em reais que sai do preço, na coleção ou no produto; o do produto substitui o da coleção, vale o menor preço entre coleções e nada se soma. O pedido lê a campanha do banco, ignora os preços enviados e, com `expectedTotal`, recusa um total diferente (`409 price_changed`) sem gravar. Editar o preço de um produto renova a campanha em cache; o histórico registra os descontos. API com 756 testes passando, nenhum pulado (PostgreSQL 16 e Redis temporários).
 
-- [ ] **T43. Exibir e configurar o preço promocional** · `WEB`
+- [x] **T43. Exibir e configurar o preço promocional** · `WEB`
   - Campos no painel; preço correto em cards, carrinho e mensagem do WhatsApp.
   - Cache de produtos e carrinho não podem manter preço de campanha encerrada.
   - *Pronto quando:* o valor visto pelo cliente é igual ao gravado no pedido.
+  - *Resultado (24/12/2026):* no painel, desconto por coleção e por produto, com o preço final ao lado de cada produto. Na loja, o preço promocional é posto por cima só na exibição (`src/lib/campaign/prices.ts`): vale nos cards, detalhes, filtro "Promoções", ordenação, carrinho e mensagem do WhatsApp, com o preço cadastrado riscado; cache e carrinho guardam só o cadastrado. Carrinho e mensagem passam a mostrar sempre os centavos ("R$ 79,90"). Se o preço mudar durante a compra, o pedido não é enviado, os preços são atualizados e a pessoa confirma o novo total. Front com 1061 testes, lint e build passando.
+  - *Conferência no Chrome (24/12/2026):* API, PostgreSQL 16 e site (`vite dev`) rodando juntos, com o admin entrando com 2FA. Coleção com 15% e um produto com R$ 50,50 a menos, criados pelo painel: R$ 689,42 no carrinho, na mensagem do WhatsApp e no banco. Campanha desativada com o carrinho aberto: pedido recusado, nada gravado, WhatsApp não aberto, carrinho em R$ 769,90 e o novo pedido gravado com esse valor. Preços cadastrados intactos.

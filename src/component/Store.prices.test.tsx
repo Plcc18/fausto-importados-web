@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * T35: campanha nunca mexe em preço. Com e sem campanha no ar, a loja mostra os mesmos preços, os mesmos selos
+ * T35: campanha sem desconto não mexe em preço. Com e sem ela no ar, a loja mostra os mesmos preços, os mesmos selos
  * "Oferta", o mesmo resultado no filtro "Promoções" e o mesmo total no carrinho. A campanha só destaca produtos.
+ * T43: com desconto, o preço promocional vale em toda a loja e só enquanto a campanha está no ar.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
@@ -10,7 +11,12 @@ import type { ActiveCampaignView } from "@/lib/campaign/useActiveCampaign"
 import type { StoreCampaign } from "@/lib/campaign/types"
 
 const campaignState = vi.hoisted(() => ({ current: { status: "ready", campaign: null } as ActiveCampaignView }))
-vi.mock("@/lib/campaign/useActiveCampaign", () => ({ useActiveCampaign: () => campaignState.current }))
+const refreshCampaign = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/campaign/useActiveCampaign", () => ({
+  useActiveCampaign: () => campaignState.current,
+  usePreviewState: () => ({ id: null }),
+  activeCampaignStore: { refresh: refreshCampaign },
+}))
 
 const { Store } = await import("./Store")
 
@@ -46,11 +52,12 @@ function cardsOf(name: string, root: HTMLElement = document.body): HTMLElement[]
 const pricesIn = (card: HTMLElement) => card.textContent!.match(/R\$\s?[\d.]+,\d{2}/g) ?? []
 const hasOfferBadge = (card: HTMLElement) => within(card).queryAllByText("Oferta").length > 0
 
-async function renderStore(withCampaign: boolean) {
-  campaignState.current = { status: "ready", campaign: withCampaign ? campaign : null }
-  render(<MemoryRouter><Store /></MemoryRouter>)
+async function renderStore(withCampaign: boolean | StoreCampaign) {
+  campaignState.current = { status: "ready", campaign: withCampaign === true ? campaign : withCampaign || null }
+  const view = render(<MemoryRouter><Store /></MemoryRouter>)
   await act(async () => {})
   await screen.findAllByText("Sauvage")
+  return view
 }
 
 /** O que importa para o cliente, produto a produto, na vitrine e nas seções da campanha. */
@@ -134,5 +141,96 @@ describe("preços com e sem campanha (T35)", () => {
 
     expect(without).toMatch(/R\$\s?600(,00)?$/)
     expect(withCampaign).toBe(without)
+  })
+})
+
+describe("preço promocional da campanha (T43)", () => {
+  // Aventus: 100 → 79,90. Sauvage: 200 → 150. Baccarat fica fora
+  const promo: StoreCampaign = { ...campaign, prices: [{ productId: "p2", price: 79.9 }, { productId: "p1", price: 150 }] }
+
+  const orderBody = () => {
+    const call = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/api/orders"))!
+    return JSON.parse((call[1] as RequestInit).body as string)
+  }
+  const endCampaign = (view: Awaited<ReturnType<typeof renderStore>>) => {
+    campaignState.current = { status: "ready", campaign: null }
+    view.rerender(<MemoryRouter><Store /></MemoryRouter>)
+  }
+  const send = () => {
+    fireEvent.click(screen.getByRole("button", { name: /finalizar compra/i }))
+    fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Maria" } })
+    fireEvent.change(screen.getByLabelText(/^WhatsApp/), { target: { value: "85999999999" } })
+    fireEvent.click(screen.getByRole("button", { name: "Enviar Pedido pelo WhatsApp" }))
+  }
+
+  it("vale em todo card, com o preço cadastrado riscado, o selo e o filtro \"Promoções\"", async () => {
+    await renderStore(promo)
+
+    for (const card of cardsOf("Aventus")) {
+      expect(pricesIn(card)).toEqual(["R$ 79,90", "R$ 100,00"])
+      expect(hasOfferBadge(card)).toBe(true)
+    }
+    for (const card of cardsOf("Sauvage")) expect(pricesIn(card)).toEqual(["R$ 150,00", "R$ 200,00"])
+    for (const card of cardsOf("Baccarat")) expect(pricesIn(card)).toEqual(["R$ 300,00"])
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Promoções" }).at(-1)!)
+    expect(within(vitrine()).getAllByText("Aventus").length).toBeGreaterThan(0)
+  })
+
+  it("carrinho e pedido usam o preço promocional; o navegador só guarda o cadastrado", async () => {
+    const openWindow = vi.fn()
+    vi.stubGlobal("open", openWindow)
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    await renderStore(promo)
+
+    expect(await cartTotal()).toMatch(/R\$\s?529,90$/) // 150 + 79,90 + 300
+    for (const key of Object.keys(localStorage)) expect(localStorage.getItem(key)).not.toContain("79.9")
+
+    send()
+    await vi.waitFor(() => expect(openWindow).toHaveBeenCalled())
+    expect(orderBody().expectedTotal).toBe(529.9)
+    expect(decodeURIComponent(openWindow.mock.calls[0][0] as string)).toMatch(/R\$\s529,90/)
+  })
+
+  it("quando a campanha sai do ar, cards e carrinho aberto voltam ao preço normal", async () => {
+    const view = await renderStore(promo)
+    await cartTotal()
+
+    endCampaign(view)
+
+    expect(screen.getAllByText("Total").at(-1)!.parentElement!.textContent).toMatch(/R\$\s?600,00$/)
+    // O carrinho aberto esconde a vitrine das buscas por papel, então confere o texto dela inteira
+    expect(vitrine().textContent).toMatch(/R\$\s?100,00/)
+    expect(vitrine().textContent).not.toMatch(/79,90|150,00/)
+  })
+
+  it("reabrir a loja depois do fim: o carrinho guardado não traz o preço da campanha", async () => {
+    await renderStore(promo)
+    await cartTotal()
+    cleanup()
+
+    await renderStore(false)
+    fireEvent.click(screen.getByRole("button", { name: /3\s*itens/ }))
+    expect((await screen.findAllByText("Total")).at(-1)!.parentElement!.textContent).toMatch(/R\$\s?600,00$/)
+  })
+
+  it("409 price_changed: busca de novo a campanha e o catálogo, e mantém o carrinho", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    await renderStore(promo)
+    await cartTotal()
+    const catalogReads = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("/api/product")).length
+    await vi.waitFor(() => expect(catalogReads()).toBeGreaterThan(1)) // a conferência ao abrir o carrinho
+    await act(async () => {})
+    const before = catalogReads()
+    refreshCampaign.mockClear()
+    vi.mocked(fetch).mockImplementation(async (url) => String(url).endsWith("/api/orders")
+      ? new Response(JSON.stringify({ code: "price_changed" }), { status: 409 })
+      : new Response(JSON.stringify({ content: products })))
+
+    send()
+
+    await vi.waitFor(() => expect(refreshCampaign).toHaveBeenCalledTimes(1))
+    expect(catalogReads()).toBeGreaterThan(before)
+    expect(screen.getByRole("button", { name: /3\s*itens/, hidden: true })).toBeTruthy()
   })
 })

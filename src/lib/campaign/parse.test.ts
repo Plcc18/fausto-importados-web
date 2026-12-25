@@ -63,6 +63,19 @@ describe("parsePublicCampaign", () => {
     expect(campaign?.collections.map((c) => c.slug)).toEqual(["ofertas", "mais-vendidos"])
   })
 
+  it("lê os preços promocionais; sem eles (API anterior à T42), nenhum desconto", () => {
+    const prices = [{ productId: "p1", price: 79.9 }]
+
+    expect(parsePublicCampaign({ ...validCampaign(), prices })?.prices).toEqual(prices)
+    expect(parsePublicCampaign(validCampaign())?.prices).toEqual([])
+    expect(parsePublicCampaign({ ...validCampaign(), prices: null })?.prices).toEqual([])
+  })
+
+  it.each([0, -1, "79.9", null, Number.NaN])("recusa preço promocional inválido (%j)", (price) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    expect(parsePublicCampaign({ ...validCampaign(), prices: [{ productId: "p1", price }] })).toBeNull()
+  })
+
   it("descarta o que estiver fora do contrato", () => {
     const data = { ...validCampaign(), name: "interno", priority: 10 }
     data.theme.dark = { ...data.theme.dark, extra: "url(https://evil.example)" } as typeof data.theme.dark

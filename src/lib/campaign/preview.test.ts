@@ -305,6 +305,7 @@ describe("parseCampaignPreview", () => {
           { title: "A", slug: "a", position: 0, productIds: ["p1"] },
           { title: "B", slug: "b", position: 1, productIds: [] },
         ],
+        prices: [],
       },
     })
   })

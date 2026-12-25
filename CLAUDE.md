@@ -47,7 +47,7 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 ### Interface
 - Paleta da marca em CSS Variables no `src/index.css` (`:root` claro, `.dark` escuro, tokens `--gold-*`). O tema claro/escuro é aplicado antes do primeiro paint por um script em `index.html`, que precisa seguir o mesmo critério de `useTheme`.
 - Componentes shadcn ficam em `src/Shadcn-Components/ui`. O `components.json` ainda aponta para `@/components/ui`: ao adicionar um componente pela CLI, mova o arquivo e ajuste os imports.
-- Avisos em diálogo usam `notify()` (`src/lib/notice.ts`); toasts usam Sonner. SweetAlert2 foi removido e o teste de build impede a volta (o README ainda o cita).
+- Avisos em diálogo usam `notify()` (`src/lib/notice.ts`); toasts usam Sonner. SweetAlert2 foi removido e o teste de build impede a volta.
 - `notice.ts` e `reauthBridge.ts` guardam estado em `globalThis` de propósito (módulos duplicados no hot reload).
 - Falhas de comunicação são classificadas por `src/lib/httpErrors.ts` e exibidas pelas telas de `src/component/errors`.
 
@@ -64,4 +64,5 @@ O ambiente padrão do Vitest é Node. Testes de DOM declaram `// @vitest-environ
 ## Campanhas sazonais
 - Tasks em `docs/campanhas-sazonais-tasks.md`. Faça uma por vez e marque `[x]` só quando atender ao "Pronto quando".
 - Ativar, encerrar ou editar uma campanha nunca altera os preços cadastrados dos produtos.
+- O preço promocional vem calculado da API e é aplicado só na exibição (`src/lib/campaign/prices.ts`). Nunca o grave no cache do catálogo nem no carrinho: eles guardam o preço cadastrado. O pedido envia `expectedTotal` e trata `409 price_changed`.
 - Sem campanha ativa, ou se a consulta falhar e não houver campanha ainda válida no cache local (`src/lib/campaign/store.ts`), a loja usa o tema padrão. Uma campanha em cache sai do ar no fim dela mesmo com a API fora.

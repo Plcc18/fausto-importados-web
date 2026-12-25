@@ -35,7 +35,8 @@ import { CampaignCollections } from "./CampaignCollections"
 import { CampaignPromoImages } from "./CampaignPromoImages"
 import { CampaignDecorations } from "./CampaignDecorations"
 import { useSearchParams } from "react-router-dom"
-import { useActiveCampaign } from "@/lib/campaign/useActiveCampaign"
+import { activeCampaignStore, useActiveCampaign, usePreviewState } from "@/lib/campaign/useActiveCampaign"
+import { applyCampaignPrices, applyCampaignPricesToCart } from "@/lib/campaign/prices"
 import { campaignBadgeLabel, campaignProductIds, resolveCollections } from "@/lib/campaign/collections"
 
 import type { Filters, GenderFilter, OlfativeFamily, QuickFilter, SortKey } from './storeTypes'
@@ -60,12 +61,17 @@ function buildShareUrl(productId: string): string {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 export function Store() {
-  const { products, status: productsStatus, isFromCache, refreshFailed, errorCode, retry: retryProducts } = useProducts()
+  const { products: catalog, status: productsStatus, isFromCache, refreshFailed, errorCode, retry: retryProducts } = useProducts()
   const [cart, setCart] = useState<CartItem[]>(getCart)
 
   // ── Campanha: coleções, selo e ?colecao= (T24) ──────────────────────────────
   // Os produtos das coleções vêm do catálogo já carregado (só os IDs vêm da campanha): nenhuma requisição a mais
   const { campaign } = useActiveCampaign()
+  const previewing = usePreviewState().id !== null
+  // Preço promocional (T43): só na exibição. `catalog` e `cart` guardam sempre o preço cadastrado, então o preço
+  // normal volta sozinho quando a campanha sai do ar
+  const products = useMemo(() => applyCampaignPrices(catalog, campaign), [catalog, campaign])
+  const cartItems = useMemo(() => applyCampaignPricesToCart(cart, campaign), [cart, campaign])
   const [searchParams, setSearchParams] = useSearchParams()
   const collectionSlug = searchParams.get('colecao')
   const collections = useMemo(() => resolveCollections(campaign, products), [campaign, products])
@@ -271,7 +277,12 @@ export function Store() {
   }, [])
 
   // ── Cart handlers ────────────────────────────────────────────────────────────
-  const handleAddToCart = (product: Product) => { addToCart(product); setCart(getCart()) }
+  const handleAddToCart = (product: Product) => {
+    addToCart(catalog.find((p) => p.id === product.id) ?? product) // com o preço cadastrado, não o da campanha
+    setCart(getCart())
+  }
+  /** A API recusou o pedido porque o total mudou: busca de novo a campanha e o catálogo (o carrinho, ao fechar). */
+  const handlePriceChanged = () => { activeCampaignStore.refresh(); retryProducts() }
   const handleUpdateQuantity = (productId: string, quantity: number) => {
     updateCartQuantity(productId, quantity); setCart(getCart())
   }
@@ -689,10 +700,12 @@ export function Store() {
       <Cart
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
-        items={cart}
+        items={cartItems}
         onUpdateQuantity={handleUpdateQuantity}
         onRemove={handleRemoveFromCart}
         onClear={handleClearCart}
+        onPriceChanged={handlePriceChanged}
+        previewing={previewing}
         stockChangedIds={stockChangedIds}
         onStockChangedAck={ackStockChanged}
       />

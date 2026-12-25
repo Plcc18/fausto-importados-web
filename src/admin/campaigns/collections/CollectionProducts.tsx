@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp, ArrowUpToLine, X } from "lucide-react"
 import { Button } from "@/Shadcn-Components/ui/button"
 import type { Product } from "@/lib/types"
+import { DiscountField } from "@/admin/campaigns/collections/DiscountField"
+import { NO_DISCOUNT, discountedPrice, type DiscountDraft } from "@/admin/campaigns/collections/discountDraft"
 import { formatPrice, isAvailable } from "@/admin/campaigns/collections/productFilters"
 import { ProductThumb } from "@/admin/campaigns/collections/ProductThumb"
 
@@ -11,12 +13,15 @@ const move = (ids: readonly string[], from: number, to: number) => {
   return next
 }
 
-/** Os produtos de uma coleção, na ordem da loja, com reordenar e tirar. */
+/** Os produtos de uma coleção, na ordem da loja, com desconto próprio, reordenar e tirar. */
 export function CollectionProducts({
   ids,
   byId,
   errors,
   path,
+  collectionDiscount,
+  discounts,
+  onDiscountChange,
   onChange,
 }: {
   ids: string[]
@@ -25,6 +30,10 @@ export function CollectionProducts({
   errors: Partial<Record<string, string>>
   /** Caminho dos produtos desta coleção nos erros da API (`collections[0].products`). */
   path: string
+  collectionDiscount: DiscountDraft
+  /** Desconto próprio, por id. */
+  discounts: Record<string, DiscountDraft>
+  onDiscountChange: (id: string, discount: DiscountDraft) => void
   onChange: (ids: string[]) => void
 }) {
   return (
@@ -34,6 +43,8 @@ export function CollectionProducts({
         // sem o catálogo ainda não dá para saber se o produto existe
         const name = product?.name ?? (byId ? "Produto desativado ou removido" : "Carregando...")
         const error = errors[`${path}[${index}].productId`] ?? errors[`${path}[${index}]`]
+        const own = discounts[id]
+        const promotional = product ? discountedPrice(product.price, own ?? collectionDiscount) : null
         const label = (action: string) => `${action}: ${name} (posição ${index + 1})`
         return (
           <li key={id} data-testid={`collection-product-${id}`} className="flex flex-wrap items-center gap-3 p-2">
@@ -46,8 +57,18 @@ export function CollectionProducts({
                   ? `${product.brand} · ${formatPrice(product.price)}${isAvailable(product) ? "" : " · esgotado"}`
                   : byId && "Não aparece na loja."}
               </span>
+              {promotional !== null && (
+                <span className="block text-xs font-medium">{`Na campanha: ${formatPrice(promotional)}`}</span>
+              )}
               {error && <span className="block text-xs text-destructive">{error}</span>}
             </span>
+            <DiscountField
+              label={`Desconto de ${name} (posição ${index + 1})`}
+              emptyLabel={collectionDiscount.type ? "Desconto da coleção" : "Sem desconto"}
+              discount={own ?? NO_DISCOUNT}
+              error={errors[`${path}[${index}].discount.value`] ?? errors[`${path}[${index}].discount.type`]}
+              onChange={(discount) => onDiscountChange(id, discount)}
+            />
             <span className="flex w-full shrink-0 justify-end gap-1 sm:w-auto">
               <Button type="button" variant="ghost" size="icon-sm" disabled={index === 0} aria-label={label("Levar ao início")} title="Levar ao início" onClick={() => onChange(move(ids, index, 0))}>
                 <ArrowUpToLine className="h-4 w-4" aria-hidden="true" />

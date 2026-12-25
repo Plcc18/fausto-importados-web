@@ -2,6 +2,7 @@
  * Histórico de uma campanha (T34): transforma os registros da API (contrato §7.5) em texto para o painel.
  * Tudo aqui é puro (sem tela), para os testes cobrirem cada formato.
  */
+import { describeDiscount } from "@/admin/campaigns/collections/discountDraft"
 import { BUTTON_STYLES, CAMPAIGN_TYPES, DECORATION_TYPES } from "@/lib/campaign/types"
 import { FIELD_LABELS } from "@/admin/campaigns/actions"
 import { collectionFieldLabel } from "@/admin/campaigns/collections/collectionsDraft"
@@ -153,10 +154,20 @@ function collectionSentences(value: unknown): string[] {
   const name = (item: JsonObject) => `“${asString(item.title) ?? asString(item.slug) ?? "sem título"}”`
   const products = (item: JsonObject) =>
     typeof item.products === "number" ? ` (${plural(item.products, "produto", "produtos")})` : ""
+  const ownDiscounts = (item: JsonObject) => {
+    const entry = asObject(item.productDiscounts)
+    return entry && typeof entry.count === "number" ? entry.count : 0
+  }
+  const discounts = (item: JsonObject) => {
+    const own = ownDiscounts(item)
+    const all = describeDiscount(item.discount)
+    const parts = [all && `desconto de ${all}`, own && `desconto próprio em ${plural(own, "produto", "produtos")}`].filter(Boolean)
+    return parts.length ? `, com ${parts.join(" e ")}` : ""
+  }
   const list = (key: string) => (Array.isArray(collections[key]) ? (collections[key] as unknown[]).map(asObject).filter((x) => x !== null) : [])
 
   const sentences = [
-    ...list("added").map((item) => `Coleção ${name(item)} adicionada${products(item)}`),
+    ...list("added").map((item) => `Coleção ${name(item)} adicionada${products(item)}${discounts(item)}`),
     ...list("removed").map((item) => `Coleção ${name(item)} removida${products(item)}`),
   ]
   // Tirar ou pôr uma coleção muda a posição das seguintes: isso não foi uma escolha do admin, então não aparece
@@ -174,6 +185,12 @@ function collectionSentences(value: unknown): string[] {
         parts.push(`posição de ${describeValue(place(fromTo.from))} para ${describeValue(place(fromTo.to))}`)
         continue
       }
+      if (field === "discount") {
+        const from = describeDiscount(fromTo.from)
+        const to = describeDiscount(fromTo.to)
+        parts.push(from && to ? `desconto de ${from} para ${to}` : to ? `desconto de ${to} adicionado` : `desconto${from ? ` de ${from}` : ""} retirado`)
+        continue
+      }
       parts.push(`${COLLECTION_FIELDS[field] ?? field} de ${describeValue(fromTo.from)} para ${describeValue(fromTo.to)}`)
     }
     const count = (key: string) => {
@@ -184,6 +201,8 @@ function collectionSentences(value: unknown): string[] {
     const removed = count("productsRemoved")
     if (added) parts.push(`${plural(added, "produto adicionado", "produtos adicionados")}`)
     if (removed) parts.push(`${plural(removed, "produto removido", "produtos removidos")}`)
+    const own = ownDiscounts(item)
+    if (own) parts.push(`desconto próprio alterado em ${plural(own, "produto", "produtos")}`)
     if (item.productsReordered === true) parts.push("ordem dos produtos alterada")
     if (parts.length === 0 && listChanged) continue
     // A API só manda o identificador das alteradas; com o título trocado, vale o novo
