@@ -21,6 +21,7 @@ const SalesReport = lazy(() => import('@/admin/SalesReport').then((m) => ({ defa
 const ReauthPromptHost = lazy(() => import('@/admin/ReauthPromptHost').then((m) => ({ default: m.ReauthPromptHost })))
 const AdminUsers = lazy(() => import('@/admin/AdminUsers').then((m) => ({ default: m.AdminUsers })))
 const Campaigns = lazy(() => import('@/admin/campaigns/Campaigns').then((m) => ({ default: m.Campaigns })))
+const Launches = lazy(() => import('@/admin/launches/Launches').then((m) => ({ default: m.Launches })))
 const Login = lazy(() => import('@/component/Login').then((m) => ({ default: m.Login })))
 
 // Resultado da verificação com o backend:
@@ -152,6 +153,14 @@ export function App() {
           element={
             <RequireAdmin>
               <Campaigns />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path={ROUTES.adminLaunches}
+          element={
+            <RequireAdmin>
+              <Launches />
             </RequireAdmin>
           }
         />

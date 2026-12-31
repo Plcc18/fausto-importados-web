@@ -18,6 +18,7 @@ vi.mock("@/admin/Admin", () => ({ Admin: () => <div data-testid="screen">painel<
 vi.mock("@/admin/SalesReport", () => ({ SalesReport: () => <div data-testid="screen">relatório</div> }))
 vi.mock("@/admin/AdminUsers", () => ({ AdminUsers: () => <div data-testid="screen">administradores</div> }))
 vi.mock("@/admin/campaigns/Campaigns", () => ({ Campaigns: () => <div data-testid="screen">campanhas</div> }))
+vi.mock("@/admin/launches/Launches", () => ({ Launches: () => <div data-testid="screen">novidades</div> }))
 vi.mock("@/component/Login", () => ({ Login: () => <div data-testid="screen">entrar</div> }))
 
 const NOT_FOUND = "Esta fragrância não está por aqui."
@@ -33,6 +34,7 @@ const SCREENS: Record<keyof typeof ROUTES, { shows: { heading: string | RegExp }
   adminReport: { shows: { screen: "relatório" }, themed: false },
   adminUsers: { shows: { screen: "administradores" }, themed: false },
   adminCampaigns: { shows: { screen: "campanhas" }, themed: false },
+  adminLaunches: { shows: { screen: "novidades" }, themed: false },
 }
 
 const names = Object.keys(ROUTES) as (keyof typeof ROUTES)[]

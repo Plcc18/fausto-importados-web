@@ -34,10 +34,13 @@ export function CampaignCollections({ collections, sections = [], renderProduct,
               <h2 id={headingId} className="font-serif text-2xl font-medium tracking-tight md:text-3xl">
                 {collection.title}
               </h2>
-              <Button variant="ghost" className="shrink-0" onClick={() => onShowAll(collection.slug)}>
-                Ver todos ({collection.products.length})
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+              {/* Seção fixa que já mostra tudo não tem botão (ex.: novidade de um produto só). Com 4, tem: o tablet esconde o 4º */}
+              {(!collection.slides || collection.products.length > Math.min(collection.preview.length, SECTION_PREVIEW_SIZE - 1)) && (
+                <Button variant="ghost" className="shrink-0" onClick={() => onShowAll(collection.slug)}>
+                  Ver todos ({collection.products.length})
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              )}
             </div>
             {/* `relative`: sem ele, os textos só para leitor de tela (absolutos) escapam da fileira e alargam a página */}
             <div

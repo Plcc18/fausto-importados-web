@@ -13,14 +13,14 @@ const move = (ids: readonly string[], from: number, to: number) => {
   return next
 }
 
-/** Os produtos de uma coleção, na ordem da loja, com desconto próprio, reordenar e tirar. */
+/** Os produtos de uma coleção (ou novidade), na ordem da loja, com reordenar, tirar e, nas campanhas, desconto. */
 export function CollectionProducts({
   ids,
   byId,
   errors,
   path,
-  collectionDiscount,
-  discounts,
+  collectionDiscount = NO_DISCOUNT,
+  discounts = {},
   onDiscountChange,
   onChange,
 }: {
@@ -30,10 +30,11 @@ export function CollectionProducts({
   errors: Partial<Record<string, string>>
   /** Caminho dos produtos desta coleção nos erros da API (`collections[0].products`). */
   path: string
-  collectionDiscount: DiscountDraft
+  collectionDiscount?: DiscountDraft
   /** Desconto próprio, por id. */
-  discounts: Record<string, DiscountDraft>
-  onDiscountChange: (id: string, discount: DiscountDraft) => void
+  discounts?: Record<string, DiscountDraft>
+  /** Ausente: a lista não trabalha com desconto. */
+  onDiscountChange?: (id: string, discount: DiscountDraft) => void
   onChange: (ids: string[]) => void
 }) {
   return (
@@ -62,13 +63,15 @@ export function CollectionProducts({
               )}
               {error && <span className="block text-xs text-destructive">{error}</span>}
             </span>
-            <DiscountField
-              label={`Desconto de ${name} (posição ${index + 1})`}
-              emptyLabel={collectionDiscount.type ? "Desconto da coleção" : "Sem desconto"}
-              discount={own ?? NO_DISCOUNT}
-              error={errors[`${path}[${index}].discount.value`] ?? errors[`${path}[${index}].discount.type`]}
-              onChange={(discount) => onDiscountChange(id, discount)}
-            />
+            {onDiscountChange && (
+              <DiscountField
+                label={`Desconto de ${name} (posição ${index + 1})`}
+                emptyLabel={collectionDiscount.type ? "Desconto da coleção" : "Sem desconto"}
+                discount={own ?? NO_DISCOUNT}
+                error={errors[`${path}[${index}].discount.value`] ?? errors[`${path}[${index}].discount.type`]}
+                onChange={(discount) => onDiscountChange(id, discount)}
+              />
+            )}
             <span className="flex w-full shrink-0 justify-end gap-1 sm:w-auto">
               <Button type="button" variant="ghost" size="icon-sm" disabled={index === 0} aria-label={label("Levar ao início")} title="Levar ao início" onClick={() => onChange(move(ids, index, 0))}>
                 <ArrowUpToLine className="h-4 w-4" aria-hidden="true" />

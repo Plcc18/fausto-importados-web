@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Product } from "./types"
-import { bestSellersSection, compareNewest, defaultOrder, featuredSection, shownInCollections, sortByRanking } from "./showcase"
+import { allLaunches, bestSellersSection, compareNewest, defaultOrder, featuredSection, launchSection, shownInCollections, sortByRanking } from "./showcase"
 
 const product = (id: string, day: number, extra: Partial<Product> = {}) =>
   ({ id, name: id, price: 10, inStock: true, featured: false, createdAt: `2026-08-0${day}T10:00:00.123`, ...extra }) as Product
@@ -49,6 +49,23 @@ describe("mais vendidos", () => {
 
   it("a ordenação põe os classificados na frente e mantém a ordem dos demais", () => {
     expect(ids(sortByRanking(list, ["p5", "p2"]))).toEqual(["p5", "p2", "p1", "p3", "p4", "p6"])
+  })
+})
+
+describe("novidades", () => {
+  const list = [product("a", 1), product("b", 2, { inStock: false }), product("c", 3)]
+  const launch = (id: string, productIds: string[]) => ({ id, title: `Novidade ${id}`, productIds })
+
+  it("usa o nome e a ordem do painel, sem esgotados nem produtos fora do catálogo", () => {
+    const section = launchSection(list, launch("x", ["c", "b", "fora", "a"]), NONE)!
+    expect(section).toMatchObject({ title: "Novidade x", slug: "novidade-x" })
+    expect(ids(section.preview)).toEqual(["c", "a"])
+    expect(launchSection(list, launch("x", ["b"]), NONE)).toBeNull()
+  })
+
+  it("juntas, não repetem produto; sem nenhum disponível, null", () => {
+    expect(ids(allLaunches(list, [launch("x", ["c"]), launch("y", ["a", "c"])])!.products)).toEqual(["c", "a"])
+    expect(allLaunches(list, [])).toBeNull()
   })
 })
 
