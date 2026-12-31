@@ -311,20 +311,19 @@ describe("?colecao= e o histórico", () => {
 })
 
 describe("selo no card", () => {
-  it("fica no canto de cima (embaixo ficam favorito e compartilhar), usa a largura do card e é cortado se for longo", async () => {
+  it("é uma faixa no topo da foto (embaixo ficam favorito e compartilhar), com a largura do card, cortada se for longa", async () => {
     withCampaign({ type: "VALENTINES_DAY" } as Partial<PublicCampaign>)
     await renderStore()
 
     const badge = within(document.getElementById("colecao")!).getAllByTitle("Dia dos Namorados")[0]
-    expect(badge.className).toContain("top-3")
-    expect(badge.className).toContain("max-w-[calc(100%-1.5rem)]")
+    expect(badge.className.split(" ")).toEqual(expect.arrayContaining(["absolute", "top-0", "inset-x-0", "w-full"]))
     expect(badge.querySelector(".truncate")?.textContent).toBe("Dia dos Namorados")
   })
 
   it.each([
     ["Destaque", { featured: true }],
     ["Oferta", { originalPrice: 999 }],
-  ])("com \"%s\" no card, vai para a linha de baixo", async (label, change) => {
+  ])("com \"%s\" no card, a faixa continua no topo e ele desce abaixo dela", async (label, change) => {
     // O "p3" é o primeiro da coleção; a troca vale só para este teste
     const original = CATALOG[2]
     CATALOG[2] = { ...original, ...change }
@@ -334,7 +333,8 @@ describe("selo no card", () => {
 
       const tag = within(document.getElementById("colecao")!).getByText(label)
       const badge = within(tag.parentElement!).getByTitle("Black Friday")
-      expect(badge.className).toContain("top-11")
+      expect(badge.className).toContain("top-0")
+      expect(tag.className.split(" ")).toContain("top-10")
     } finally {
       CATALOG[2] = original
     }

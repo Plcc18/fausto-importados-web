@@ -69,7 +69,7 @@ describe("componentes da loja usam os tokens de cor", () => {
 
   it("as etiquetas \"Oferta\" usam o token da campanha", () => {
     const source = readFileSync(join(COMPONENTS_DIR, "ProductCard.tsx"), "utf-8")
-    const offers = [...source.matchAll(/<Badge className="([^"]*)">Oferta<\/Badge>/g)].map((m) => m[1])
+    const offers = [...source.matchAll(/<Badge className=(?:"([^"]*)"|\{`([^`]*)`\})>Oferta<\/Badge>/g)].map((m) => m[1] ?? m[2])
 
     expect(offers).toHaveLength(2)
     for (const classes of offers) expect(classes).toContain("bg-campaign-badge text-campaign-badge-foreground")

@@ -126,19 +126,20 @@ export function ProductCard({
             className="w-full h-full object-contain p-3 transition-transform duration-500 group-hover:scale-105"
           />
 
+          {/* "Oferta"/"Destaque" ficam no canto de cima; com o selo da campanha, descem para abrir espaço para a faixa. */}
           {hasDiscount && (
-            <Badge className="absolute top-3 right-3 bg-campaign-badge text-campaign-badge-foreground">Oferta</Badge>
+            <Badge className={`absolute right-3 bg-campaign-badge text-campaign-badge-foreground ${campaignBadge ? "top-10" : "top-3"}`}>Oferta</Badge>
           )}
           {isFeatured && !hasDiscount && (
-            <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">Destaque</Badge>
+            <Badge className={`absolute left-3 bg-primary text-primary-foreground ${campaignBadge ? "top-10" : "top-3"}`}>Destaque</Badge>
           )}
           {campaignBadge && (
-            // Canto superior esquerdo (embaixo ficam favorito e compartilhar). Se já houver "Destaque" ou "Oferta" em
-            // cima, vai para a linha de baixo: assim usa a largura toda do card, que no celular é estreito, e só é
-            // cortado com reticências se nem assim couber. O nome inteiro está nos detalhes.
+            // Faixa no topo da foto, com a largura toda do card (no celular ele é estreito) e sempre no mesmo lugar,
+            // com ou sem "Oferta"/"Destaque". Só é cortada com reticências se nem assim couber; o nome inteiro está
+            // nos detalhes. Embaixo ficam favorito e compartilhar.
             <Badge
               title={campaignBadge}
-              className={`absolute left-3 max-w-[calc(100%-1.5rem)] bg-campaign-badge text-campaign-badge-foreground ${isFeatured || hasDiscount ? "top-11" : "top-3"}`}
+              className="absolute inset-x-0 top-0 w-full rounded-none border-0 bg-campaign-badge py-1 text-campaign-badge-foreground"
             >
               <span className="truncate">{campaignBadge}</span>
             </Badge>
