@@ -13,6 +13,8 @@ export interface Product {
   featured?: boolean
   inStock: boolean
   stockQuantity?: number
+  /** Data do cadastro (ISO, sem fuso). Ausente em cache antigo. */
+  createdAt?: string
   /** Enviada de volta ao editar; a API só a informa a administradores. */
   version?: number
 }

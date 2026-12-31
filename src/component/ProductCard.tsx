@@ -49,7 +49,8 @@ export function ProductCard({
   onHighlightAck,
   campaignBadge = null,
 }: ProductCardProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  // Link compartilhado: o card costuma ser montado (catálogo chegou) já com o highlight ligado
+  const [isModalOpen, setIsModalOpen] = useState(highlight)
   const [quantity, setQuantity] = useState(1)
   // Confirmação no próprio botão do card: vale também onde o aviso flutuante pode ficar escondido
   const [justAdded, setJustAdded] = useState(false)
