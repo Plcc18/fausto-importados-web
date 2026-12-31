@@ -69,10 +69,10 @@ describe("componentes da loja usam os tokens de cor", () => {
 
   it("as etiquetas \"Oferta\" usam o token da campanha", () => {
     const source = readFileSync(join(COMPONENTS_DIR, "ProductCard.tsx"), "utf-8")
-    const offers = [...source.matchAll(/<Badge className=(?:"([^"]*)"|\{`([^`]*)`\})>Oferta<\/Badge>/g)].map((m) => m[1] ?? m[2])
-
-    expect(offers).toHaveLength(2)
-    for (const classes of offers) expect(classes).toContain("bg-campaign-badge text-campaign-badge-foreground")
+    // As duas etiquetas (card e detalhes) vêm do mesmo componente, que carrega as cores da campanha
+    expect(source.match(/<OfferBadge /g)).toHaveLength(2)
+    const component = source.match(/function OfferBadge[\s\S]*?\r?\n}\r?\n/)?.[0] ?? ""
+    expect(component).toContain("bg-campaign-badge text-campaign-badge-foreground")
   })
 
   it("o token tem valor padrão (sem campanha, a etiqueta segue o destaque da paleta)", () => {

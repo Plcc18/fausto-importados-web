@@ -1,7 +1,7 @@
 "use client"
 
-import { isOnSale } from "@/lib/pricing"
-import { useState, useEffect } from "react"
+import { discountPercent, isOnSale } from "@/lib/pricing"
+import { useState, useEffect, useRef } from "react"
 import type { Product } from "@/lib/types"
 import { Card, CardContent } from "@/Shadcn-Components/ui/card"
 import { Button } from "@/Shadcn-Components/ui/button"
@@ -9,11 +9,25 @@ import { Badge } from "@/Shadcn-Components/ui/badge"
 import { Dialog, DialogContent, DialogTitle } from "@/Shadcn-Components/ui/dialog"
 import { Separator } from "@/Shadcn-Components/ui/separator"
 import { ShoppingBag, Plus, Minus, Heart, Share2, Check } from "lucide-react"
-import { toast } from "sonner"
+
+/** Selo da promoção: "-15%" (arredondado para baixo) ou só "Oferta" se o desconto for menor que 1%. */
+function OfferBadge({ percent, className = "" }: { percent: number | null; className?: string }) {
+  return (
+    <Badge className={`bg-campaign-badge text-campaign-badge-foreground ${className}`}>
+      {percent === null ? "Oferta" : (
+        <>
+          <span className="sr-only">Oferta, {percent}% de desconto</span>
+          <span aria-hidden="true">-{percent}%</span>
+        </>
+      )}
+    </Badge>
+  )
+}
 
 interface ProductCardProps {
   product: Product
-  onAddToCart: (product: Product) => void
+  /** Quem recebe avisa o cliente (aviso na tela); o card só mostra "Adicionado" no próprio botão. */
+  onAddToCart: (product: Product, quantity?: number) => void
   isFavorite?: boolean
   onToggleFavorite?: (id: string) => void
   onShare?: (id: string) => void
@@ -37,8 +51,13 @@ export function ProductCard({
 }: ProductCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [quantity, setQuantity] = useState(1)
+  // Confirmação no próprio botão do card: vale também onde o aviso flutuante pode ficar escondido
+  const [justAdded, setJustAdded] = useState(false)
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(addedTimer.current), [])
 
   const hasDiscount = isOnSale(product)
+  const percentOff = discountPercent(product)
   const isFeatured = product.featured === true
   const isOutOfStock =
     !product.inStock ||
@@ -80,7 +99,7 @@ export function ProductCard({
 
 
   const handleAddToCart = () => {
-    for (let i = 0; i < quantity; i++) onAddToCart(product)
+    onAddToCart(product, quantity)
     setQuantity(1)
     setIsModalOpen(false)
   }
@@ -128,7 +147,7 @@ export function ProductCard({
 
           {/* "Oferta"/"Destaque" ficam no canto de cima; com o selo da campanha, descem para abrir espaço para a faixa. */}
           {hasDiscount && (
-            <Badge className={`absolute right-3 bg-campaign-badge text-campaign-badge-foreground ${campaignBadge ? "top-10" : "top-3"}`}>Oferta</Badge>
+            <OfferBadge percent={percentOff} className={`absolute right-3 ${campaignBadge ? "top-10" : "top-3"}`} />
           )}
           {isFeatured && !hasDiscount && (
             <Badge className={`absolute left-3 bg-primary text-primary-foreground ${campaignBadge ? "top-10" : "top-3"}`}>Destaque</Badge>
@@ -204,15 +223,16 @@ export function ProductCard({
             className="mt-3 w-full gap-2"
             onClick={(e) => {
               e.stopPropagation()
-              onAddToCart(product)
-              toast.success("Produto adicionado ao carrinho", {
-                style: { backgroundColor: "#3CB371", color: "#ffffff" },
-              })
+              onAddToCart(product, 1)
+              setJustAdded(true)
+              clearTimeout(addedTimer.current)
+              addedTimer.current = setTimeout(() => setJustAdded(false), 1800)
             }}
             disabled={isOutOfStock}
           >
-            <ShoppingBag className="h-4 w-4" />
-            Adicionar
+            {justAdded ? <Check className="h-4 w-4" aria-hidden="true" /> : <ShoppingBag className="h-4 w-4" />}
+            {justAdded ? "Adicionado" : "Adicionar"}
+            <span role="status" aria-live="polite" className="sr-only">{justAdded ? "Produto adicionado ao carrinho" : ""}</span>
           </Button>
         </CardContent>
       </Card>
@@ -249,7 +269,7 @@ export function ProductCard({
                     {f.trim().charAt(0).toUpperCase() + f.trim().slice(1).toLowerCase()}
                   </Badge>
                 ))}
-                {hasDiscount && <Badge className="bg-campaign-badge text-campaign-badge-foreground">Oferta</Badge>}
+                {hasDiscount && <OfferBadge percent={percentOff} />}
                 {campaignBadge && <Badge className="bg-campaign-badge text-campaign-badge-foreground">{campaignBadge}</Badge>}
               </div>
 

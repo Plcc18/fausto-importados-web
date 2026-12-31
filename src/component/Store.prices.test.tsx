@@ -50,7 +50,7 @@ function cardsOf(name: string, root: HTMLElement = document.body): HTMLElement[]
   })
 }
 const pricesIn = (card: HTMLElement) => card.textContent!.match(/R\$\s?[\d.]+,\d{2}/g) ?? []
-const hasOfferBadge = (card: HTMLElement) => within(card).queryAllByText("Oferta").length > 0
+const hasOfferBadge = (card: HTMLElement) => within(card).queryAllByText(/^Oferta/).length > 0
 
 async function renderStore(withCampaign: boolean | StoreCampaign) {
   campaignState.current = { status: "ready", campaign: withCampaign === true ? campaign : withCampaign || null }
@@ -99,6 +99,8 @@ describe("preços com e sem campanha (T35)", () => {
 
     expect(pricesIn(sauvage)).toEqual(["R$ 200,00", "R$ 260,00"])
     expect(hasOfferBadge(sauvage)).toBe(true)
+    expect(within(sauvage).getByText("-23%")).toBeTruthy() // 200 de 260: 23,07%, arredondado para baixo
+    expect(within(sauvage).getByText("Oferta, 23% de desconto")).toBeTruthy() // o leitor de tela lê por extenso
     expect(pricesIn(aventus)).toEqual(["R$ 100,00"])
     expect(hasOfferBadge(aventus)).toBe(false)
     expect(pricesIn(baccarat)).toEqual(["R$ 300,00"]) // 250 < 300: não é promoção, nada riscado

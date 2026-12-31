@@ -18,6 +18,18 @@ export function isOnSale<T extends Priced>(product: T): product is T & { origina
 }
 
 /**
+ * Percentual de desconto mostrado no selo do card ("-15%"): quanto o preço está abaixo do original, **arredondado
+ * para baixo**, para nunca prometer mais do que a conta dá (R$ 15,50 de R$ 100 vira 15%, não 16%). Menos de 1%
+ * (ou sem promoção) devolve `null`: o selo fica só "Oferta". Vale para qualquer promoção, de campanha ou cadastrada,
+ * porque sai da mesma conta de `isOnSale`.
+ */
+export function discountPercent<T extends Priced>(product: T): number | null {
+  if (!isOnSale(product)) return null
+  const percent = Math.floor(((product.originalPrice - product.price) / product.originalPrice) * 100 + 1e-9)
+  return percent >= 1 ? percent : null
+}
+
+/**
  * Confere o preço original digitado no painel. Vazio é válido (produto sem promoção). Mesma regra que a API valida
  * (contrato da T35): sem este aviso, a recusa chegaria só como erro genérico.
  */

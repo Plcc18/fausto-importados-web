@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from "sonner"
 import { isOnSale } from "@/lib/pricing"
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
@@ -277,9 +278,14 @@ export function Store() {
   }, [])
 
   // ── Cart handlers ────────────────────────────────────────────────────────────
-  const handleAddToCart = (product: Product) => {
-    addToCart(catalog.find((p) => p.id === product.id) ?? product) // com o preço cadastrado, não o da campanha
+  const handleAddToCart = (product: Product, quantity = 1) => {
+    const registered = catalog.find((p) => p.id === product.id) ?? product // com o preço cadastrado, não o da campanha
+    for (let i = 0; i < quantity; i++) addToCart(registered)
     setCart(getCart())
+    toast.success(quantity > 1 ? `${quantity}× ${product.name} adicionados ao carrinho` : `${product.name} adicionado ao carrinho`, {
+      id: "cart-add", // vários toques seguidos atualizam o mesmo aviso, sem empilhar
+      action: { label: "Ver carrinho", onClick: () => setIsCartOpen(true) },
+    })
   }
   /** A API recusou o pedido porque o total mudou: busca de novo a campanha e o catálogo (o carrinho, ao fechar). */
   const handlePriceChanged = () => { activeCampaignStore.refresh(); retryProducts() }

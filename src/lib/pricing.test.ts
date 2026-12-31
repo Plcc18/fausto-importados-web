@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isOnSale, originalPriceProblem } from "./pricing"
+import { discountPercent, isOnSale, originalPriceProblem } from "./pricing"
 
 describe("isOnSale", () => {
   it.each([
@@ -32,5 +32,23 @@ describe("originalPriceProblem", () => {
 
   it("sem preço ainda, não acusa o preço original (o campo de preço é obrigatório por conta própria)", () => {
     expect(originalPriceProblem("", 150)).toBeNull()
+  })
+})
+
+describe("discountPercent", () => {
+  it("arredonda para baixo, para nunca prometer mais do que o desconto real", () => {
+    expect(discountPercent({ price: 85, originalPrice: 100 })).toBe(15)
+    expect(discountPercent({ price: 84.5, originalPrice: 100 })).toBe(15) // 15,5% → 15
+    expect(discountPercent({ price: 90, originalPrice: 100 })).toBe(10)
+    expect(discountPercent({ price: 80, originalPrice: 100 })).toBe(20) // sem erro de ponto flutuante
+    expect(discountPercent({ price: 70.1, originalPrice: 100 })).toBe(29)
+  })
+
+  it("menos de 1%, sem promoção ou preço original inválido: null (o selo fica só \"Oferta\")", () => {
+    expect(discountPercent({ price: 99.5, originalPrice: 100 })).toBeNull()
+    expect(discountPercent({ price: 100, originalPrice: 100 })).toBeNull()
+    expect(discountPercent({ price: 100 })).toBeNull()
+    expect(discountPercent({ price: 100, originalPrice: "" })).toBeNull()
+    expect(discountPercent({ price: 100, originalPrice: 80 })).toBeNull()
   })
 })
