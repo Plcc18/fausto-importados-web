@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Página inicial: seção "Destaques", ordem padrão da vitrine e link compartilhado. */
+/** Página inicial: seções "Destaques" e "Mais vendidos", ordem padrão da vitrine e link compartilhado. */
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
@@ -18,8 +18,12 @@ const catalog = (featured: number[]) => Array.from({ length: 15 }, (_, i) => i +
   size: "100ml", inStock: true, olfactiveFamily: "floral", featured: featured.includes(n), createdAt: `2026-08-${String(n).padStart(2, "0")}T10:00:00`,
 }))
 
-async function renderStore(featured: number[]) {
-  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ content: catalog(featured) }) }) as Response))
+/** `ranking` ausente: a API falha nos mais vendidos (ou ainda não tem a rota). */
+async function renderStore(featured: number[], ranking?: number[]) {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (!url.endsWith("/best-sellers")) return { ok: true, status: 200, json: async () => ({ content: catalog(featured) }) } as Response
+    return { ok: ranking !== undefined, status: ranking ? 200 : 500, json: async () => ({ productIds: ranking?.map(name) }) } as Response
+  }))
   render(<MemoryRouter><Store /></MemoryRouter>)
   await act(async () => {})
 }
@@ -61,4 +65,23 @@ it("link compartilhado de um destaque abre os detalhes", async () => {
   window.history.replaceState(null, "", "/?produto=P02")
   await renderStore([2, 15])
   expect(within(await screen.findByRole("dialog")).getAllByText("P02").length).toBeGreaterThan(0)
+})
+
+it("mais vendidos vêm depois dos destaques, sem repetir produto", async () => {
+  await renderStore([2, 15], [2, 7, 5, 9, 1])
+  expect(screen.getAllByRole("region").map((r) => within(r).getByRole("heading", { level: 2 }).textContent)).toEqual(["Destaques", "Mais vendidos"])
+  expect(names(screen.getByRole("region", { name: "Mais vendidos" }))).toEqual(["P07", "P05", "P09", "P01"])
+  expect(names(grid()).slice(0, 9)).not.toContain("P07") // os 9 ainda não mostrados vêm antes
+})
+
+it("sem resposta dos mais vendidos, a loja segue sem a seção; com a última guardada, usa ela", async () => {
+  await renderStore([])
+  expect(screen.queryByRole("region", { name: "Mais vendidos" })).toBeNull()
+  expect(names(grid())).toHaveLength(12)
+  cleanup()
+
+  await renderStore([], [1, 2, 3, 4])
+  cleanup()
+  await renderStore([])
+  expect(names(screen.getByRole("region", { name: "Mais vendidos" }))).toEqual(["P01", "P02", "P03", "P04"])
 })
