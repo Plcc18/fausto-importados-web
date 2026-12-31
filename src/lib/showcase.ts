@@ -22,6 +22,8 @@ export const MIN_BEST_SELLERS = 4
 export interface ShowcaseSection extends ResolvedCollection {
   /** Os que aparecem na página inicial: sem os que uma seção acima já mostra. `products` é a lista do "Ver todos". */
   preview: Product[]
+  /** Card largo, com descrição: um produto sozinho num card comum deixaria a fileira vazia. */
+  wide?: boolean
 }
 
 /** Do cadastro mais novo para o mais antigo; sem data (cache antigo), vai para o fim. */
@@ -58,11 +60,13 @@ function available(products: readonly Product[], ids: readonly string[]): Produc
 /**
  * Seção de uma novidade, com o nome e a ordem escolhidos no painel. Esgotado não entra. Se tudo dela já aparece acima
  * (comum numa novidade de um produto só, que também é destaque), repete: a novidade não pode sumir da loja.
+ * Com um produto só, o card é largo.
  */
 export function launchSection(products: readonly Product[], launch: Launch, shownAbove: ReadonlySet<string>): ShowcaseSection | null {
   const own = available(products, launch.productIds)
   const build = (shown: ReadonlySet<string>) => section(launch.title, launchSlug(launch.id), own, shown)
-  return build(shownAbove) ?? build(new Set())
+  const result = build(shownAbove) ?? build(new Set())
+  return result && { ...result, wide: own.length === 1 }
 }
 
 /** Todas as novidades juntas, sem repetir produto: o que o filtro rápido "Novidades" abre. */

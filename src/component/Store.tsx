@@ -456,9 +456,10 @@ export function Store() {
         sections={sections}
         // "Ver todos (N)" mostra exatamente a coleção: os outros filtros e a busca saem
         onShowAll={(slug) => { resetFilters(); setCollection(slug); scrollToCollection() }}
-        renderProduct={(product) => (
+        renderProduct={(product, wide) => (
           <ProductCard
             product={product}
+            wide={wide}
             onAddToCart={handleAddToCart}
             isFavorite={favorites.includes(product.id)}
             onToggleFavorite={toggleFavorite}

@@ -77,6 +77,15 @@ it("novidade de um produto só aparece mesmo se ele já é destaque", async () =
   expect(names(screen.getByRole("region", { name: "Body Splash" }))).toEqual(["P15"])
 })
 
+it("só a novidade de um produto usa o card largo, com a descrição, e ele também põe no carrinho", async () => {
+  await renderStore([15], undefined, { "Body Splash": [3], "Verão": [4, 5] })
+  const single = screen.getByRole("region", { name: "Body Splash" })
+  expect(within(single).getByText("d")).toBeTruthy() // descrição
+  for (const other of ["Destaques", "Verão"]) expect(within(screen.getByRole("region", { name: other })).queryByText("d")).toBeNull()
+  fireEvent.click(within(single).getByRole("button", { name: /Adicionar/ }))
+  expect(within(single).getByText("Adicionado")).toBeTruthy()
+})
+
 it("link compartilhado de um destaque abre os detalhes", async () => {
   window.history.replaceState(null, "", "/?produto=P02")
   await renderStore([2, 15])
