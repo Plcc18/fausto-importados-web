@@ -45,58 +45,47 @@ afterEach(() => {
   window.history.replaceState(null, "", "/")
 })
 
-it("sem destaque marcado, não há seção e a vitrine começa pelos mais novos", async () => {
+const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+const region = (name: string) => screen.getByRole("region", { name })
+const titles = () => screen.getAllByRole("region").map((r) => within(r).getByRole("heading", { level: 2 }).textContent)
+
+it("sem destaque marcado, não há seção e a vitrine vai de A a Z", async () => {
   await renderStore([])
   expect(screen.queryByRole("region", { name: "Destaques" })).toBeNull()
-  expect(names(grid()).slice(0, 3)).toEqual(["P15", "P14", "P13"])
+  expect(names(grid()).slice(0, 3)).toEqual(["P01", "P02", "P03"])
 })
 
-it("destaques aparecem na seção e vão para o fim da vitrine", async () => {
-  await renderStore([2, 15])
-  expect(names(screen.getByRole("region", { name: "Destaques" }))).toEqual(["P15", "P02"])
-  expect(names(grid())[0]).toBe("P14")
-  expect(names(grid())).not.toContain("P15") // ficou na página 2
+it("\"Ver todos\" abre a seção no lugar, sem mexer na vitrine", async () => {
+  await renderStore([2, 4, 6, 8, 15])
+  expect(names(region("Destaques"))).toEqual(["P15", "P08", "P06", "P04"])
+  fireEvent.click(within(region("Destaques")).getByRole("button", { name: /Ver todos \(5\)/ }))
+  expect(names(region("Destaques"))).toEqual(["P15", "P08", "P06", "P04", "P02"])
   expect(within(grid()).getByText(/15 fragrâncias/)).toBeTruthy()
 })
 
-it("\"Ver todos\" filtra a vitrine pelos destaques", async () => {
-  await renderStore([2, 4, 6, 8, 15])
-  fireEvent.click(screen.getByRole("button", { name: /Ver todos \(5\)/ }))
-  expect(names(grid())).toEqual(["P15", "P08", "P06", "P04", "P02"])
-})
-
-it("\"Ver todos\" só aparece quando a seção não mostra tudo; com 4 aparece, porque o tablet esconde o último", async () => {
+it("\"Ver todos\" só aparece quando há o que abrir; com 4, some no computador, que já mostra todos", async () => {
   await renderStore([], undefined, { "Três": [1, 2, 3], "Quatro": [4, 5, 6, 7] })
-  expect(within(screen.getByRole("region", { name: "Três" })).queryByRole("button", { name: /Ver todos/ })).toBeNull()
-  expect(within(screen.getByRole("region", { name: "Quatro" })).getByRole("button", { name: /Ver todos \(4\)/ })).toBeTruthy()
-})
-
-it("novidade de um produto só aparece mesmo se ele já é destaque", async () => {
-  await renderStore([2, 15], undefined, { "Body Splash": [15] })
-  expect(names(screen.getByRole("region", { name: "Destaques" }))).toEqual(["P15", "P02"])
-  expect(names(screen.getByRole("region", { name: "Body Splash" }))).toEqual(["P15"])
+  expect(within(region("Três")).queryByRole("button", { name: /Ver todos/ })).toBeNull()
+  expect(within(region("Quatro")).getByRole("button", { name: /Ver todos \(4\)/ }).className).toContain("lg:hidden")
 })
 
 it("só a novidade de um produto usa o card largo, com a descrição, e ele também põe no carrinho", async () => {
   await renderStore([15], undefined, { "Body Splash": [3], "Verão": [4, 5] })
-  const single = screen.getByRole("region", { name: "Body Splash" })
+  const single = region("Body Splash")
   expect(within(single).getByText("d")).toBeTruthy() // descrição
-  for (const other of ["Destaques", "Verão"]) expect(within(screen.getByRole("region", { name: other })).queryByText("d")).toBeNull()
+  for (const other of ["Destaques", "Verão"]) expect(within(region(other)).queryByText("d")).toBeNull()
   fireEvent.click(within(single).getByRole("button", { name: /Adicionar/ }))
   expect(within(single).getByText("Adicionado")).toBeTruthy()
 })
 
-it("link compartilhado de um destaque abre os detalhes", async () => {
-  window.history.replaceState(null, "", "/?produto=P02")
+it("link compartilhado abre os detalhes, mesmo de um produto da página 2", async () => {
+  window.history.replaceState(null, "", "/?produto=P14")
   await renderStore([2, 15])
-  expect(within(await screen.findByRole("dialog")).getAllByText("P02").length).toBeGreaterThan(0)
-})
-
-it("mais vendidos vêm depois dos destaques, sem repetir produto", async () => {
-  await renderStore([2, 15], [2, 7, 5, 9, 1])
-  expect(screen.getAllByRole("region").map((r) => within(r).getByRole("heading", { level: 2 }).textContent)).toEqual(["Destaques", "Mais vendidos"])
-  expect(names(screen.getByRole("region", { name: "Mais vendidos" }))).toEqual(["P07", "P05", "P09", "P01"])
-  expect(names(grid()).slice(0, 9)).not.toContain("P07") // os 9 ainda não mostrados vêm antes
+  expect(within(await screen.findByRole("dialog")).getAllByText("P14").length).toBeGreaterThan(0)
+  // ao sair, os detalhes chamam `history.back()`: espera, para não devolver o endereço ao teste seguinte
+  const wentBack = new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }))
+  cleanup()
+  await wentBack
 })
 
 it("sem resposta dos mais vendidos, a loja segue sem a seção; com a última guardada, usa ela", async () => {
@@ -108,31 +97,64 @@ it("sem resposta dos mais vendidos, a loja segue sem a seção; com a última gu
   await renderStore([], [1, 2, 3, 4])
   cleanup()
   await renderStore([])
-  expect(names(screen.getByRole("region", { name: "Mais vendidos" }))).toEqual(["P01", "P02", "P03", "P04"])
+  expect(names(region("Mais vendidos"))).toEqual(["P01", "P02", "P03", "P04"])
 })
 
-it("cada novidade vira uma seção com o nome dela, depois dos mais vendidos, e abre pelo \"Ver todos\"", async () => {
-  await renderStore([15], [1, 2, 3, 4], { "Coleção Verão": [8, 15], "Body Splash": [6] })
-  const titles = screen.getAllByRole("region").map((r) => within(r).getByRole("heading", { level: 2 }).textContent)
-  expect(titles).toEqual(["Destaques", "Mais vendidos", "Coleção Verão", "Body Splash"])
-  const verao = screen.getByRole("region", { name: "Coleção Verão" })
-  expect(names(verao)).toEqual(["P08"]) // P15 já está nos destaques
-  fireEvent.click(within(verao).getByRole("button", { name: /Ver todos \(2\)/ }))
-  expect(names(grid())).toEqual(["P08", "P15"])
+it("a ordem é destaques, mais vendidos e novidades; cada uma mostra o que foi escolhido, mesmo repetindo", async () => {
+  await renderStore([15], [15, 1, 2, 3], { "Coleção Verão": [8, 15], "Novidade Árabe": [6, 1] })
+  expect(titles()).toEqual(["Destaques", "Mais vendidos", "Coleção Verão", "Novidade Árabe"])
+  expect(names(region("Mais vendidos"))[0]).toBe("P15")
+  expect(names(region("Coleção Verão"))).toEqual(["P08", "P15"])
+  // a etiqueta não repete o que o nome já diz
+  expect(within(region("Coleção Verão")).getByText("Novidade")).toBeTruthy()
+  expect(within(region("Novidade Árabe")).queryByText("Novidade")).toBeNull()
 })
 
-it("o filtro rápido \"Novidades\" abre todas as novidades; clicar de novo desfaz", async () => {
+it("os produtos das novidades levam o selo \"Novo\", também na vitrine, no lugar do \"Destaque\"", async () => {
+  await renderStore([3, 4], undefined, { "Body Splash": [3, 5] })
+  expect(within(grid()).getAllByText("Novo")).toHaveLength(2)
+  expect(within(grid()).getAllByText("Destaque")).toHaveLength(1)
+})
+
+it("o botão \"Novidades\" tira os filtros e leva até a primeira novidade, sem filtrar", async () => {
   await renderStore([], undefined, { "Coleção Verão": [8], "Body Splash": [6] })
-  const button = screen.getByRole("button", { name: /Novidades/ })
-  fireEvent.click(button)
-  expect(names(grid())).toEqual(["P08", "P06"])
-  fireEvent.click(button)
+  fireEvent.click(screen.getAllByRole("button", { name: "Promoções" })[0])
+  await nextFrame()
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+
+  fireEvent.click(screen.getByRole("button", { name: /Novidades/ }))
+  await nextFrame()
+
+  expect((scroll.mock.contexts as Element[]).map((e) => e.id)).toEqual(["secao-novidade-coleção-verão"])
   expect(names(grid())).toHaveLength(12)
+  expect(screen.getByRole("button", { name: /Novidades/ }).className).not.toContain("bg-primary ")
 })
 
-it("sem nenhuma novidade, o filtro rápido mostra os últimos cadastrados", async () => {
+it("sem nenhuma novidade, não há o botão \"Novidades\"", async () => {
   await renderStore([15])
-  expect(names(grid())[0]).toBe("P14")
-  fireEvent.click(screen.getByRole("button", { name: /Novidades/ }))
-  expect(names(grid())[0]).toBe("P15")
+  expect(screen.getByRole("button", { name: /Presente/ })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /Novidades/ })).toBeNull()
+})
+
+it("favoritos abrem numa lateral, do último ao primeiro, sem filtrar a vitrine; dá para comprar e tirar", async () => {
+  await renderStore([])
+  const cards = within(grid()).getAllByTitle("Salvar nos favoritos")
+  fireEvent.click(cards[0])
+  fireEvent.click(cards[1])
+  fireEvent.click(screen.getByRole("button", { name: "Meus favoritos (2)" }))
+
+  const panel = within(await screen.findByRole("dialog"))
+  const items = () => panel.queryAllByRole("listitem").map((li) => li.querySelector(".font-medium")?.textContent)
+  expect(items()).toEqual(["P02", "P01"])
+  expect(grid().querySelectorAll("h3")).toHaveLength(12)
+
+  fireEvent.click(panel.getAllByRole("button", { name: "Adicionar" })[0])
+  expect(panel.getByRole("button", { name: /^Adicionado/ })).toBeTruthy()
+  fireEvent.click(panel.getByRole("button", { name: "Tirar P02 dos favoritos" }))
+  expect(items()).toEqual(["P01"])
+  expect(JSON.parse(localStorage.getItem("fausto_favorites")!)).toEqual(["P01"])
+
+  fireEvent.click(panel.getByRole("button", { name: /Ver carrinho \(1\)/ }))
+  expect(within(await screen.findByRole("dialog")).getByText("Seu Carrinho")).toBeTruthy()
 })

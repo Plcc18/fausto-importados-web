@@ -26,6 +26,7 @@ const SEMANTIC_FAMILIES: Record<string, string> = {
 
 /** Exceções de um arquivo só. */
 const FILE_EXCEPTIONS: Record<string, { families?: string[]; raw?: string[]; reason: string }> = {
+  "StoreHeader.tsx": { families: ["red"], reason: "coração de favorito" },
   "ProductCard.tsx": { families: ["red"], raw: ["#3CB371", "#ffffff"], reason: "coração de favorito e toast de sucesso" },
   "StoreHero.tsx": { raw: ["rgba(0,0,0,0.18)"], reason: "sombra neutra do logo" },
 }

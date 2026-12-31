@@ -112,12 +112,7 @@ describe("prévia da campanha na loja (T33)", () => {
     expect(localStorage.getItem(CAMPAIGN_CACHE_KEY)).toBeNull()
     expect(sessionStorage.getItem(PREVIEW_SESSION_KEY)).toBe(ID)
 
-    // Abrir uma coleção mantém a prévia
-    fireEvent.click(screen.getByRole("button", { name: /Ver todos/ }))
-    expect(screen.getByTestId("search").textContent).toContain("colecao=previa-colecao")
-    expect(screen.getByText("Faixa da prévia")).toBeTruthy()
-
-    // Sair: volta para a loja no ar, sem o ?previa= (e mantendo a coleção aberta)
+    // Sair: volta para a loja no ar, sem o ?previa=
     fireEvent.click(screen.getByRole("button", { name: "Sair da prévia" }))
     await act(async () => {})
     await act(async () => {})

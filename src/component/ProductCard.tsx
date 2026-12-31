@@ -36,6 +36,8 @@ interface ProductCardProps {
   onHighlightAck?: () => void
   /** Selo do produto participante da campanha ("Black Friday", "Natal"...), T24. Sem campanha: nada. */
   campaignBadge?: string | null
+  /** Selo "Novo": o produto está numa novidade da loja. */
+  isNew?: boolean
   /** Card largo, com a descrição: foto ao lado do texto (no celular, em cima). */
   wide?: boolean
 }
@@ -50,6 +52,7 @@ export function ProductCard({
   highlight = false,
   onHighlightAck,
   campaignBadge = null,
+  isNew = false,
   wide = false,
 }: ProductCardProps) {
   // Link compartilhado: o card costuma ser montado (catálogo chegou) já com o highlight ligado
@@ -154,7 +157,10 @@ export function ProductCard({
           {hasDiscount && (
             <OfferBadge percent={percentOff} className={`absolute right-3 ${campaignBadge ? "top-10" : "top-3"}`} />
           )}
-          {isFeatured && !hasDiscount && (
+          {isNew && (
+            <Badge className={`absolute left-3 bg-primary text-primary-foreground ${campaignBadge ? "top-10" : "top-3"}`}>Novo</Badge>
+          )}
+          {isFeatured && !hasDiscount && !isNew && (
             <Badge className={`absolute left-3 bg-primary text-primary-foreground ${campaignBadge ? "top-10" : "top-3"}`}>Destaque</Badge>
           )}
           {campaignBadge && (
@@ -184,8 +190,9 @@ export function ProductCard({
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-background/90 shadow-sm backdrop-blur-sm transition-colors hover:bg-background active:scale-95"
                 >
                   <Heart
+                    key={String(isFavorite)}
                     className={`h-3.5 w-3.5 transition-colors ${
-                      isFavorite ? "fill-red-500 text-red-500" : "text-muted-foreground"
+                      isFavorite ? "animate-in zoom-in-50 fill-red-500 text-red-500 duration-300" : "text-muted-foreground"
                     }`}
                   />
                 </button>
