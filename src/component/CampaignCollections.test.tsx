@@ -465,7 +465,7 @@ describe("imagens de divulgação", () => {
     } as Partial<PublicCampaign>)
     await renderStore()
 
-    const quickFilter = screen.getByRole("button", { name: /Novidades/ })
+    const quickFilter = screen.getByRole("button", { name: /Presente/ })
     const promos = screen.getByTestId("campaign-promo-images")
     const collections = screen.getByTestId("campaign-collections")
     expect(quickFilter.compareDocumentPosition(promos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

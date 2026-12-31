@@ -131,11 +131,10 @@ it("o botão \"Novidades\" tira os filtros e leva até a primeira novidade, sem 
   expect(screen.getByRole("button", { name: /Novidades/ }).className).not.toContain("bg-primary ")
 })
 
-it("sem nenhuma novidade, o botão mostra os últimos cadastrados", async () => {
+it("sem nenhuma novidade, não há o botão \"Novidades\"", async () => {
   await renderStore([15])
-  expect(names(grid())[0]).toBe("P01")
-  fireEvent.click(screen.getByRole("button", { name: /Novidades/ }))
-  expect(names(grid())[0]).toBe("P15")
+  expect(screen.getByRole("button", { name: /Presente/ })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /Novidades/ })).toBeNull()
 })
 
 it("favoritos abrem numa lateral, do último ao primeiro, sem filtrar a vitrine; dá para comprar e tirar", async () => {

@@ -145,12 +145,14 @@ export function Store() {
   }
 
   // ── Quick filters ────────────────────────────────────────────────────────────
+  const firstLaunch = sections.find((s) => s.isLaunch)
   const quickFilters: QuickFilter[] = useMemo(() => [
-    {
+    // Leva até a primeira novidade, sem filtrar (ver `handleQuickFilter`); sem nenhuma, não há aonde levar
+    ...(firstLaunch ? [{
       id: 'lancamentos', label: 'Novidades', icon: Sparkles, description: 'Lançamentos recentes',
-      apply: (f) => f, // não é um filtro de campos: ver `handleQuickFilter`
-      isActive: () => activeQuickFilter === 'lancamentos',
-    },
+      apply: (f: Filters) => f,
+      isActive: () => false,
+    }] : []),
     {
       id: 'presentes', label: 'Presente', icon: Gift, description: 'Seleção especial',
       apply: (f) => ({ ...f, minPrice: '20', maxPrice: '100' }),
@@ -161,7 +163,7 @@ export function Store() {
       apply: (f) => ({ ...f, minPrice: '200', maxPrice: '' }),
       isActive: () => activeQuickFilter === 'premium',
     },
-  ], [activeQuickFilter])
+  ], [activeQuickFilter, firstLaunch])
 
   const familyFilters = [
     { value: 'floral', label: 'Floral', icon: Flower2 },
@@ -303,14 +305,13 @@ export function Store() {
     setSortKey('default')
   }, [])
 
-  // Botão "Novidades": leva até a primeira novidade, sem filtrar. Sem nenhuma, mostra os últimos cadastrados
-  const firstLaunch = sections.find((s) => s.isLaunch)
   const handleQuickFilter = (filter: QuickFilter) => {
     if (filter.id === 'lancamentos') {
       resetFilters() // com filtro ligado as seções somem
-      if (firstLaunch) { scrollToSection(firstLaunch.slug); return }
-      if (activeQuickFilter !== filter.id) { setActiveQuickFilter(filter.id); setSortKey('newest') }
-    } else if (activeQuickFilter === filter.id) { resetFilters() }
+      if (firstLaunch) scrollToSection(firstLaunch.slug)
+      return
+    }
+    if (activeQuickFilter === filter.id) { resetFilters() }
     else { setActiveQuickFilter(filter.id); setFilters((prev) => filter.apply(prev)) }
     scrollToCollection()
   }
@@ -501,8 +502,8 @@ export function Store() {
 
             {/* Search + Sort + Filters */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-48 pl-9 pr-8 rounded-2xl sm:w-64" />
+              <div className="relative w-full sm:w-80">
+                <Input type="text" placeholder="Buscar por marca, nome ou família" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9 pr-8 rounded-2xl text-ellipsis" />
                 <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none"><Search className="h-4 w-4 text-muted-foreground" /></div>
                 {searchTerm && (
                   <button type="button" onClick={() => setSearchTerm('')} className="absolute inset-y-1 right-1 flex items-center justify-center w-7 h-7 rounded-full bg-muted hover:bg-muted/80">
