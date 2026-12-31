@@ -331,7 +331,8 @@ describe("selo no card", () => {
       withCampaign()
       await renderStore("/?colecao=ofertas")
 
-      const tag = within(document.getElementById("colecao")!).getByText(label)
+      const text = within(document.getElementById("colecao")!).getByText(new RegExp(`^${label}`))
+      const tag = text.closest("[data-slot=badge]") as HTMLElement
       const badge = within(tag.parentElement!).getByTitle("Black Friday")
       expect(badge.className).toContain("top-0")
       expect(tag.className.split(" ")).toContain("top-10")
