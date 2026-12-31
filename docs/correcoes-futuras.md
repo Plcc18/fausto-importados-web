@@ -286,3 +286,12 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Como reproduzir:* abrir a loja sem cache com a rede limitada a 1,6 Mbps.
   - *Confirmado no Chrome (28/11/2026),* nas duas versões. A causa do deslocamento não foi isolada.
   - *Sugestão:* gerar uma versão WebP no tamanho usado (com `srcset`) e informar `width` e `height`.
+
+- [x] **C34. Ícone da aba não aparece nas páginas do painel** · Menor (anterior às campanhas)
+  - *Corrigido:* 31/12/2026, com o endereço do ícone a partir da raiz do site.
+  - *Origem:* conferência da loja em produção (31/12/2026).
+  - *Onde:* [index.html](../index.html), `<link rel="icon">`.
+  - *Problema:* o endereço do ícone é relativo (`coroa.png`). Em `/admin/novidades` e nas demais páginas dentro de `/admin/`, o navegador pede `/admin/coroa.png`, que não existe (404).
+  - *Como reproduzir:* abrir `/admin/novidades` direto pelo endereço e ver a aba ou a rede.
+  - *Confirmado no Chrome (31/12/2026).*
+  - *Sugestão:* usar `/coroa.png` e `type="image/png"`.
