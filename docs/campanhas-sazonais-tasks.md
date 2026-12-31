@@ -333,7 +333,8 @@
   - Testar o preview da Vercel e só então levar para a `main`.
   - Registrar como reverter.
   - *Pronto quando:* uma campanha de teste é agendada, ativada e encerrada em produção.
-  - *Preparado (24/12/2026):* roteiro completo, com backup, conferências, ordem dos PRs, campanha de teste e reversão, em [`campanhas-publicacao.md`](campanhas-publicacao.md). **Nada foi executado em produção.**
+  - *Preparado (24/12/2026):* roteiro completo, com backup, conferências, ordem dos PRs, campanha de teste e reversão, em [`campanhas-publicacao.md`](campanhas-publicacao.md).
+  - *Andamento (31/12/2026):* publicado de uma vez, as duas etapas juntas. **API** no ar desde 25/12 (13:57 UTC): backups feitos antes, migrations V10, V11 e V12 aplicadas na Neon (de v9 para v12), sem erro. **Site** no ar desde 31/12 (16:17 UTC, PR #55), com as conferências sem login passando. **Falta** entrar no painel em produção com 2FA, conferir a lista vazia e fazer a campanha de teste; só então marcar a task.
 
 - [ ] **T41. Documentar a entrega** · `API` `WEB`
   - Arquivos criados e modificados, arquitetura e modelagem do banco.
