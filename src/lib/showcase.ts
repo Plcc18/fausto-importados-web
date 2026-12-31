@@ -55,9 +55,15 @@ function available(products: readonly Product[], ids: readonly string[]): Produc
   return ids.flatMap((id) => byId.get(id) ?? []).filter((p) => p.inStock)
 }
 
-/** Seção de uma novidade, com o nome e a ordem escolhidos no painel. Esgotado não entra. */
-export const launchSection = (products: readonly Product[], launch: Launch, shownAbove: ReadonlySet<string>): ShowcaseSection | null =>
-  section(launch.title, launchSlug(launch.id), available(products, launch.productIds), shownAbove)
+/**
+ * Seção de uma novidade, com o nome e a ordem escolhidos no painel. Esgotado não entra. Se tudo dela já aparece acima
+ * (comum numa novidade de um produto só, que também é destaque), repete: a novidade não pode sumir da loja.
+ */
+export function launchSection(products: readonly Product[], launch: Launch, shownAbove: ReadonlySet<string>): ShowcaseSection | null {
+  const own = available(products, launch.productIds)
+  const build = (shown: ReadonlySet<string>) => section(launch.title, launchSlug(launch.id), own, shown)
+  return build(shownAbove) ?? build(new Set())
+}
 
 /** Todas as novidades juntas, sem repetir produto: o que o filtro rápido "Novidades" abre. */
 export function allLaunches(products: readonly Product[], launches: readonly Launch[]): ResolvedCollection | null {

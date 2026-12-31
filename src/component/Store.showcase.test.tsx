@@ -60,9 +60,21 @@ it("destaques aparecem na seção e vão para o fim da vitrine", async () => {
 })
 
 it("\"Ver todos\" filtra a vitrine pelos destaques", async () => {
-  await renderStore([2, 15])
-  fireEvent.click(screen.getByRole("button", { name: /Ver todos \(2\)/ }))
-  expect(names(grid())).toEqual(["P15", "P02"])
+  await renderStore([2, 4, 6, 8, 15])
+  fireEvent.click(screen.getByRole("button", { name: /Ver todos \(5\)/ }))
+  expect(names(grid())).toEqual(["P15", "P08", "P06", "P04", "P02"])
+})
+
+it("\"Ver todos\" só aparece quando a seção não mostra tudo; com 4 aparece, porque o tablet esconde o último", async () => {
+  await renderStore([], undefined, { "Três": [1, 2, 3], "Quatro": [4, 5, 6, 7] })
+  expect(within(screen.getByRole("region", { name: "Três" })).queryByRole("button", { name: /Ver todos/ })).toBeNull()
+  expect(within(screen.getByRole("region", { name: "Quatro" })).getByRole("button", { name: /Ver todos \(4\)/ })).toBeTruthy()
+})
+
+it("novidade de um produto só aparece mesmo se ele já é destaque", async () => {
+  await renderStore([2, 15], undefined, { "Body Splash": [15] })
+  expect(names(screen.getByRole("region", { name: "Destaques" }))).toEqual(["P15", "P02"])
+  expect(names(screen.getByRole("region", { name: "Body Splash" }))).toEqual(["P15"])
 })
 
 it("link compartilhado de um destaque abre os detalhes", async () => {
