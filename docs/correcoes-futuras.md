@@ -47,7 +47,8 @@ Os itens C01 a C09 vieram do `/code-review` de 27/11/2026, no PR #35; os itens C
   - *Confirmado no código (27/11/2026):* na API, desativar ou reativar um produto (`ProductService`) invalida o cache da campanha, mas não muda o `updatedAt` dela. A resposta nova é gravada no cache local, então recarregar a página resolve.
   - *Sugestão:* comparar também as coleções e os IDs, ou a campanha inteira.
 
-- [ ] **C02. Link para a coleção já aberta não faz nada** · Importante
+- [x] **C02. Link para a coleção já aberta não faz nada** · Importante
+  - *Corrigido:* 31/12/2026, com as seções que abrem no lugar: o link abre a seção e rola até ela a cada clique.
   - *Onde:* [Store.tsx](../src/component/Store.tsx), efeito de rolagem que depende de `activeCollectionSlug`.
   - *Problema:* botão do banner, faixa superior ou imagem de divulgação não rolam até a vitrine se a coleção já está aberta; só o "Ver todos" rola diretamente.
   - *Como reproduzir:* clicar em um botão para `/?colecao=ofertas`, subir a página e clicar de novo. O mesmo ao entrar direto por essa URL.

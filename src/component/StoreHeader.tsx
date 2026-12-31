@@ -12,13 +12,12 @@ const GENDERS: GenderFilter[] = ["feminino", "masculino", "unissex"]
 interface StoreHeaderProps {
   gender: GenderFilter
   onSale: boolean
-  showWishlist: boolean
   favoritesCount: number
   cartCount: number
   /** O cabeçalho só avisa o clique; a loja decide o que filtrar e se rola a página até a vitrine. */
   onSelectGender: (gender: GenderFilter) => void
   onToggleSale: () => void
-  onToggleWishlist: () => void
+  onOpenFavorites: () => void
   onOpenCart: () => void
 }
 
@@ -29,16 +28,22 @@ interface StoreHeaderProps {
 export function StoreHeader({
   gender,
   onSale,
-  showWishlist,
   favoritesCount,
   cartCount,
   onSelectGender,
   onToggleSale,
-  onToggleWishlist,
+  onOpenFavorites,
   onOpenCart,
 }: StoreHeaderProps) {
   // Só o cabeçalho usa: o menu do celular fecha depois de qualquer escolha
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  // Só ao aumentar: abrir a loja com favoritos guardados, ou tirar um, não comemora nada
+  const [previousFavorites, setPreviousFavorites] = useState(favoritesCount)
+  const [favoriteAdded, setFavoriteAdded] = useState(false)
+  if (favoritesCount !== previousFavorites) {
+    setPreviousFavorites(favoritesCount)
+    setFavoriteAdded(favoritesCount > previousFavorites)
+  }
 
   return (
     // com campanha, quase opaco: o banner e as imagens passam por trás e podiam apagar o texto do cabeçalho
@@ -72,12 +77,6 @@ export function StoreHeader({
                     className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', onSale ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
                     Promoções
                   </button>
-                  <button onClick={() => { onToggleWishlist(); setIsMobileMenuOpen(false) }}
-                    className={cn('flex items-center gap-2 rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', showWishlist ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                    <Heart className="h-4 w-4" />
-                    Favoritos
-                    {favoritesCount > 0 && <span className="ml-auto text-xs opacity-70">{favoritesCount}</span>}
-                  </button>
                 </nav>
               </div>
             </SheetContent>
@@ -107,13 +106,17 @@ export function StoreHeader({
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <AuthMenu />
-            <button onClick={onToggleWishlist}
-              className={cn('relative flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-all duration-200', showWishlist ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:border-primary/50 hover:bg-muted')}
-              title="Minha lista de favoritos"
+            <button onClick={onOpenFavorites}
+              className="relative flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-sm font-medium text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted"
+              title="Meus favoritos"
               // o número visível entra no nome, para quem usa leitor de tela ouvir quantos são
-              aria-label={favoritesCount > 0 ? `Minha lista de favoritos (${favoritesCount})` : 'Minha lista de favoritos'}
-              aria-pressed={showWishlist}>
-              <Heart className={cn('h-4 w-4', showWishlist && 'fill-current')} aria-hidden="true" />
+              aria-label={favoritesCount > 0 ? `Meus favoritos (${favoritesCount})` : 'Meus favoritos'}
+              aria-haspopup="dialog">
+              {/* A `key` refaz o coração a cada mudança: o pulso (e o anel, ao adicionar) mostra que o produto chegou aqui */}
+              <span key={favoritesCount} className="relative flex">
+                {favoriteAdded && <span data-testid="favorite-added" className="absolute -inset-1 animate-ping rounded-full bg-red-500/60 [animation-iteration-count:1] fill-mode-forwards motion-reduce:hidden" />}
+                <Heart className={cn('relative h-4 w-4', favoritesCount > 0 && 'fill-red-500 text-red-500', favoriteAdded && 'animate-in zoom-in-50 duration-500')} aria-hidden="true" />
+              </span>
               {favoritesCount > 0 && <span className="text-xs">{favoritesCount}</span>}
             </button>
             <button onClick={onOpenCart}
