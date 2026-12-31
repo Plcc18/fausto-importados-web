@@ -12,7 +12,7 @@ interface CampaignCollectionsProps {
   /** Seções fixas da loja, depois das da campanha. No celular, uma fileira que desliza, para não alongar a página. */
   sections?: ShowcaseSection[]
   /** O card de cada produto vem da loja, com o mesmo carrinho e favoritos da vitrine. */
-  renderProduct: (product: Product) => ReactNode
+  renderProduct: (product: Product, wide: boolean) => ReactNode
   /** "Ver todos": a loja filtra a vitrine pela coleção (`?colecao=`). */
   onShowAll: (slug: string) => void
 }
@@ -20,8 +20,8 @@ interface CampaignCollectionsProps {
 /** Seções entre o banner e a vitrine: coleções da campanha (T24) e as fixas da loja. Sem nenhuma, não aparece nada. */
 export function CampaignCollections({ collections, sections = [], renderProduct, onShowAll }: CampaignCollectionsProps) {
   const rows = [
-    ...collections.map((c) => ({ ...c, preview: c.products.slice(0, SECTION_PREVIEW_SIZE), slides: false })),
-    ...sections.map((s) => ({ ...s, slides: true })),
+    ...collections.map((c) => ({ ...c, preview: c.products.slice(0, SECTION_PREVIEW_SIZE), slides: false, wide: false })),
+    ...sections.map((s) => ({ ...s, slides: true, wide: s.wide === true })),
   ]
   if (rows.length === 0) return null
   return (
@@ -46,14 +46,14 @@ export function CampaignCollections({ collections, sections = [], renderProduct,
             <div
               className={cn(
                 "grid gap-3 md:grid-cols-3 lg:grid-cols-4",
-                collection.slides
+                collection.wide ? "grid-cols-1 md:grid-cols-1 lg:grid-cols-1" : collection.slides
                   ? "relative -mx-4 snap-x scroll-px-4 auto-cols-[44%] overflow-x-auto px-4 pb-2 max-md:grid-flow-col md:mx-0 md:overflow-visible md:px-0 md:pb-0"
                   : "grid-cols-2",
               )}
             >
               {collection.preview.map((product) => (
                 // com 3 colunas (tablet), o 4º ficaria sozinho numa linha; "Ver todos" continua mostrando a coleção
-                <div key={product.id} className="min-w-0 snap-start md:max-lg:[&:nth-child(4)]:hidden">{renderProduct(product)}</div>
+                <div key={product.id} className="min-w-0 snap-start md:max-lg:[&:nth-child(4)]:hidden">{renderProduct(product, collection.wide)}</div>
               ))}
             </div>
           </section>
