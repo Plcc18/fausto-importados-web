@@ -3,7 +3,8 @@
 import { toast } from "sonner"
 import { isOnSale } from "@/lib/pricing"
 import { bestSellersSection, compareNewest, defaultOrder, featuredSection, launchSection, sectionElementId, sortByRanking } from "@/lib/showcase"
-import { BEST_SELLERS, LAUNCHES, useHomeExtra } from "@/lib/homeExtras"
+import { BEST_SELLERS, LAUNCHES, PRICE_RANGES, useHomeExtra } from "@/lib/homeExtras"
+import { hasProductInRange, type PriceRange } from "@/lib/priceRanges"
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -47,6 +48,10 @@ import type { Filters, GenderFilter, OlfativeFamily, QuickFilter, SortKey } from
 
 const PRODUCTS_PER_PAGE = 12
 const FAVORITES_KEY = 'fausto_favorites'
+const NO_FILTERS: Filters = {
+  gender: 'todos', family: 'todos', concentration: 'todos',
+  minPrice: '', maxPrice: '', onSale: false, bodySplash: false,
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getFavorites(): string[] {
@@ -81,6 +86,7 @@ export function Store() {
   const catalogReady = productsStatus === 'success' && !isFromCache
   const bestSellerIds = useHomeExtra(BEST_SELLERS, catalogReady)
   const launches = useHomeExtra(LAUNCHES, catalogReady)
+  const priceRanges = useHomeExtra(PRICE_RANGES, catalogReady)
   const sections = useMemo(() => [
     featuredSection(products),
     bestSellersSection(products, bestSellerIds),
@@ -97,10 +103,7 @@ export function Store() {
 
   useCartReconciliation(cart, setCart, isCartOpen, setStockChangedIds)
 
-  const [filters, setFilters] = useState<Filters>({
-    gender: 'todos', family: 'todos', concentration: 'todos',
-    minPrice: '', maxPrice: '', onSale: false,
-  })
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [activeQuickFilter, setActiveQuickFilter] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const debouncedSearch = useDebounce(searchTerm, 300)
@@ -146,24 +149,28 @@ export function Store() {
 
   // ── Quick filters ────────────────────────────────────────────────────────────
   const firstLaunch = sections.find((s) => s.isLaunch)
-  const quickFilters: QuickFilter[] = useMemo(() => [
-    // Leva até a primeira novidade, sem filtrar (ver `handleQuickFilter`); sem nenhuma, não há aonde levar
-    ...(firstLaunch ? [{
-      id: 'lancamentos', label: 'Novidades', icon: Sparkles, description: 'Lançamentos recentes',
-      apply: (f: Filters) => f,
-      isActive: () => false,
-    }] : []),
-    {
-      id: 'presentes', label: 'Presente', icon: Gift, description: 'Seleção especial',
-      apply: (f) => ({ ...f, minPrice: '20', maxPrice: '100' }),
-      isActive: () => activeQuickFilter === 'presentes',
-    },
-    {
-      id: 'premium', label: 'Luxo', icon: Star, description: 'Exclusivos',
-      apply: (f) => ({ ...f, minPrice: '200', maxPrice: '' }),
-      isActive: () => activeQuickFilter === 'premium',
-    },
-  ], [activeQuickFilter, firstLaunch])
+  const quickFilters: QuickFilter[] = useMemo(() => {
+    const byPrice = (id: string, label: string, icon: QuickFilter['icon'], description: string, range: PriceRange): QuickFilter[] => {
+      const isActive = activeQuickFilter === id
+      // Sem produto na faixa, o botão levaria a uma vitrine vazia. Com o catálogo carregando, fica
+      if (!isActive && products.length > 0 && !hasProductInRange(products, range)) return []
+      return [{
+        id, label, icon, description,
+        apply: (f) => ({ ...f, minPrice: String(range.min ?? ''), maxPrice: String(range.max ?? '') }),
+        isActive: () => isActive,
+      }]
+    }
+    return [
+      // Leva até a primeira novidade, sem filtrar (ver `handleQuickFilter`); sem nenhuma, não há aonde levar
+      ...(firstLaunch ? [{
+        id: 'lancamentos', label: 'Novidades', icon: Sparkles, description: 'Lançamentos recentes',
+        apply: (f: Filters) => f,
+        isActive: () => false,
+      }] : []),
+      ...byPrice('presentes', 'Presente', Gift, 'Seleção especial', priceRanges.gift),
+      ...byPrice('premium', 'Luxo', Star, 'Exclusivos', priceRanges.luxury),
+    ]
+  }, [activeQuickFilter, firstLaunch, products, priceRanges])
 
   const familyFilters = [
     { value: 'floral', label: 'Floral', icon: Flower2 },
@@ -194,7 +201,7 @@ export function Store() {
     if (debouncedSearch.trim()) {
       const term = debouncedSearch.toLowerCase().trim()
       result = result.filter((p) =>
-        [p.name, p.brand, p.olfactiveFamily].join(' ').toLowerCase().includes(term)
+        [p.name, p.brand, p.olfactiveFamily, p.bodySplash ? 'body splash' : ''].join(' ').toLowerCase().includes(term)
       )
     }
     if (filters.gender !== 'todos') result = result.filter((p) => p.category.toLowerCase() === filters.gender)
@@ -208,6 +215,7 @@ export function Store() {
     const max = filters.maxPrice !== '' ? Number(filters.maxPrice) : Infinity
     result = result.filter((p) => p.price >= min && p.price <= max)
     if (filters.onSale) result = result.filter(isOnSale)
+    if (filters.bodySplash) result = result.filter((p) => p.bodySplash)
     result = defaultOrder(result, sharedProductId)
     if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
     else if (sortKey === 'price_desc') result.sort((a, b) => b.price - a.price)
@@ -299,7 +307,7 @@ export function Store() {
 
   // ── Misc ────────────────────────────────────────────────────────────────────
   const resetFilters = useCallback(() => {
-    setFilters({ gender: 'todos', family: 'todos', concentration: 'todos', minPrice: '', maxPrice: '', onSale: false })
+    setFilters(NO_FILTERS)
     setActiveQuickFilter(null)
     setSearchTerm('')
     setSortKey('default')
@@ -316,9 +324,14 @@ export function Store() {
     scrollToCollection()
   }
 
+  // Menu e vitrine só oferecem "Body Splash" quando há algum (ou para desligar o filtro, se o último saiu do catálogo)
+  const showBodySplash = filters.bodySplash || products.some((p) => p.bodySplash)
+  const toggleBodySplash = () => { setFilters((prev) => ({ ...prev, bodySplash: !prev.bodySplash })); setActiveQuickFilter(null) }
+  const priceLabel = `R$ ${filters.minPrice || '0'} — R$ ${filters.maxPrice || '∞'}`.replaceAll('.', ',')
+
   const hasActiveFilters = useMemo(() =>
     filters.gender !== 'todos' || filters.family !== 'todos' || filters.concentration !== 'todos'
-    || filters.minPrice !== '' || filters.maxPrice !== '' || filters.onSale,
+    || filters.minPrice !== '' || filters.maxPrice !== '' || filters.onSale || filters.bodySplash,
     [filters])
 
   const activeFiltersCount = useMemo(() => {
@@ -328,6 +341,7 @@ export function Store() {
     if (filters.concentration !== 'todos') count++
     if (filters.minPrice !== '' || filters.maxPrice !== '') count++
     if (filters.onSale) count++
+    if (filters.bodySplash) count++
     return count
   }, [filters])
 
@@ -435,10 +449,12 @@ export function Store() {
       <StoreHeader
         gender={filters.gender}
         onSale={filters.onSale}
+        bodySplash={showBodySplash ? filters.bodySplash : null}
         favoritesCount={productsStatus === 'success' ? favoriteProducts.length : favorites.length}
         cartCount={cartCount}
         onSelectGender={(g) => { setFilters((prev) => ({ ...prev, gender: g })); setActiveQuickFilter(null); scrollToCollection() }}
         onToggleSale={() => { setFilters((prev) => ({ ...prev, onSale: !prev.onSale })); setActiveQuickFilter(null); scrollToCollection() }}
+        onToggleBodySplash={() => { toggleBodySplash(); scrollToCollection() }}
         onOpenFavorites={() => setIsFavoritesOpen(true)}
         onOpenCart={() => setIsCartOpen(true)}
       />
@@ -530,6 +546,13 @@ export function Store() {
                 </PopoverContent>
               </Popover>
 
+              {showBodySplash && (
+                <button aria-pressed={filters.bodySplash} onClick={toggleBodySplash}
+                  className={cn('rounded-full border px-4 py-2 text-sm transition-all', filters.bodySplash ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-transparent text-foreground hover:border-primary/50')}>
+                  Body Splash
+                </button>
+              )}
+
               <Popover>
                 <PopoverTrigger asChild>
                   <button className={cn('flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all', filters.gender !== 'todos' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-transparent text-foreground hover:border-primary/50')}>
@@ -586,7 +609,7 @@ export function Store() {
               <Popover>
                 <PopoverTrigger asChild>
                   <button className={cn('flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all', filters.minPrice !== '' || filters.maxPrice !== '' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-transparent text-foreground hover:border-primary/50')}>
-                    {filters.minPrice === '' && filters.maxPrice === '' ? 'Preço' : `R$ ${filters.minPrice || '0'} — R$ ${filters.maxPrice || '∞'}`}
+                    {filters.minPrice === '' && filters.maxPrice === '' ? 'Preço' : priceLabel}
                     <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                   </button>
                 </PopoverTrigger>
@@ -615,10 +638,11 @@ export function Store() {
             {/* Active Filter Tags */}
             {hasActiveFilters && (
               <div className="flex flex-wrap items-center gap-2">
+                {filters.bodySplash && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">Body Splash<button aria-label="Tirar o filtro Body Splash" onClick={() => setFilters((prev) => ({ ...prev, bodySplash: false }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {filters.gender !== 'todos' && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">{filters.gender.charAt(0).toUpperCase() + filters.gender.slice(1)}<button onClick={() => setFilters((prev) => ({ ...prev, gender: 'todos' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {filters.family !== 'todos' && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">{familyFilters.find((f) => f.value === filters.family)?.label}<button onClick={() => setFilters((prev) => ({ ...prev, family: 'todos' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {filters.onSale && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">Promoções<button onClick={() => setFilters((prev) => ({ ...prev, onSale: false }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
-                {(filters.minPrice !== '' || filters.maxPrice !== '') && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">R$ {filters.minPrice || '0'} — R$ {filters.maxPrice || '∞'}<button onClick={() => setFilters((prev) => ({ ...prev, minPrice: '', maxPrice: '' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
+                {(filters.minPrice !== '' || filters.maxPrice !== '') && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">{priceLabel}<button onClick={() => setFilters((prev) => ({ ...prev, minPrice: '', maxPrice: '' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
               </div>
             )}
           </div>

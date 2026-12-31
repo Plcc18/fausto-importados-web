@@ -12,11 +12,14 @@ const GENDERS: GenderFilter[] = ["feminino", "masculino", "unissex"]
 interface StoreHeaderProps {
   gender: GenderFilter
   onSale: boolean
+  /** `null` = nenhum body splash no catálogo: o item não aparece. */
+  bodySplash: boolean | null
   favoritesCount: number
   cartCount: number
   /** O cabeçalho só avisa o clique; a loja decide o que filtrar e se rola a página até a vitrine. */
   onSelectGender: (gender: GenderFilter) => void
   onToggleSale: () => void
+  onToggleBodySplash: () => void
   onOpenFavorites: () => void
   onOpenCart: () => void
 }
@@ -28,10 +31,12 @@ interface StoreHeaderProps {
 export function StoreHeader({
   gender,
   onSale,
+  bodySplash,
   favoritesCount,
   cartCount,
   onSelectGender,
   onToggleSale,
+  onToggleBodySplash,
   onOpenFavorites,
   onOpenCart,
 }: StoreHeaderProps) {
@@ -67,6 +72,12 @@ export function StoreHeader({
                   <span className="block text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Importados</span>
                 </div>
                 <nav className="flex flex-col p-4">
+                  {bodySplash !== null && (
+                    <button onClick={() => { onToggleBodySplash(); setIsMobileMenuOpen(false) }}
+                      className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', bodySplash ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+                      Body Splash
+                    </button>
+                  )}
                   {GENDERS.map((g) => (
                     <button key={g} onClick={() => { onSelectGender(g); setIsMobileMenuOpen(false) }}
                       className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors capitalize', gender === g ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
@@ -89,6 +100,12 @@ export function StoreHeader({
               <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Importados</span>
             </a>
             <nav className="hidden items-center gap-1 lg:flex">
+              {bodySplash !== null && (
+                <button onClick={onToggleBodySplash}
+                  className={cn('whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-all duration-200', bodySplash ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                  Body Splash
+                </button>
+              )}
               {GENDERS.map((g) => (
                 <button key={g} onClick={() => onSelectGender(g)}
                   className={cn('rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 capitalize', gender === g ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>

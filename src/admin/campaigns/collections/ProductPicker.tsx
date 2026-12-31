@@ -95,6 +95,10 @@ export function ProductPicker({
               Em promoção
             </label>
             <label className="flex items-center gap-1.5">
+              <input type="checkbox" className="h-4 w-4 accent-primary" checked={filters.bodySplash} onChange={(e) => set({ bodySplash: e.target.checked })} />
+              Body Splash
+            </label>
+            <label className="flex items-center gap-1.5">
               <input type="checkbox" className="h-4 w-4 accent-primary" checked={filters.available} onChange={(e) => set({ available: e.target.checked })} />
               Disponíveis
             </label>

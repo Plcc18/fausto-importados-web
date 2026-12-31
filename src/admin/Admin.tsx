@@ -65,6 +65,7 @@ import {
 import { emptyForm, type ProductFormData } from "@/types"
 import { ImageUploader } from "@/admin/images/ImageUploader"
 import { NotificationsPanel } from "@/admin/NotificationsPanel"
+import { PriceRangesDialog } from "@/admin/PriceRangesDialog"
 import { ThemeToggle } from "@/component/ThemeToggle"
 import { Pagination } from "@/component/Pagination"
 import { usePagination } from "@/lib/usePagination"
@@ -207,6 +208,7 @@ export function Admin() {
       concentration: product.concentration || "",
       olfactiveFamily: product.olfactiveFamily || "",
       featured: product.featured || false,
+      bodySplash: product.bodySplash || false,
       inStock: product.inStock ?? true,
       // Sem o valor na resposta o campo fica vazio: presumir 0 zeraria o estoque ao salvar.
       stockQuantity: product.stockQuantity,
@@ -241,6 +243,7 @@ export function Admin() {
       category: formData.category, size: formData.size,
       olfactiveFamily: formData.olfactiveFamily,
       featured: formData.featured ?? false,
+      bodySplash: formData.bodySplash,
       inStock: formData.inStock ?? true,
       image: formData.image,
       stockQuantity: formData.stockQuantity,
@@ -677,7 +680,10 @@ export function Admin() {
 
         {/* Tabela de Produtos */}
         <Card>
-          <CardHeader><CardTitle>Produtos</CardTitle></CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <CardTitle>Produtos</CardTitle>
+            <PriceRangesDialog />
+          </CardHeader>
           <CardContent>
             <div className="hidden md:block">
               <Table>
@@ -723,7 +729,10 @@ export function Admin() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline">{categoryLabels[product.category as keyof typeof categoryLabels]}</Badge>
+                          <div className="flex flex-wrap gap-1">
+                            <Badge variant="outline">{categoryLabels[product.category as keyof typeof categoryLabels]}</Badge>
+                            {product.bodySplash && <Badge variant="outline">Body Splash</Badge>}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <div>
@@ -772,6 +781,7 @@ export function Admin() {
                       <div className="flex flex-wrap items-center gap-1">
                         <Badge variant={product.inStock ? "success" : "destructive"}>{product.inStock ? "Disponível" : "Esgotado"}</Badge>
                         {product.featured && <Badge variant="default">Destaque</Badge>}
+                        {product.bodySplash && <Badge variant="outline">Body Splash</Badge>}
                         <span className={`text-xs font-medium tabular-nums ${product.stockQuantity === 0 ? "text-destructive" : (product.stockQuantity ?? Infinity) <= 3 ? "text-yellow-600" : "text-muted-foreground"}`}>
                           {product.stockQuantity == null ? "Estoque: —" : `${product.stockQuantity} un.`}
                         </span>
@@ -932,6 +942,10 @@ export function Admin() {
                 <Separator />
 
                 <div className="flex flex-col gap-4">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="bodySplash" checked={formData.bodySplash} onCheckedChange={(checked) => setFormData({ ...formData, bodySplash: !!checked })} />
+                    <Label htmlFor="bodySplash" className="cursor-pointer">Body Splash</Label>
+                  </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox id="inStock" checked={formData.inStock} onCheckedChange={(checked) => setFormData({ ...formData, inStock: !!checked })} />
                     <Label htmlFor="inStock" className="cursor-pointer">Disponível em estoque</Label>
