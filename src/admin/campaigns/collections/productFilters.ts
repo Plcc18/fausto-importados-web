@@ -16,12 +16,13 @@ export interface PickerFilters {
   gender: keyof typeof GENDERS | ""
   family: string
   onSale: boolean
+  bodySplash: boolean
   available: boolean
   sort: keyof typeof SORTS
 }
 
 export const NO_PICKER_FILTERS: PickerFilters = {
-  search: "", gender: "", family: "", onSale: false, available: false, sort: "name",
+  search: "", gender: "", family: "", onSale: false, bodySplash: false, available: false, sort: "name",
 }
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
@@ -41,6 +42,7 @@ export function filterProducts(products: readonly Product[], filters: PickerFilt
       if (!families.includes(filters.family)) return false
     }
     if (filters.onSale && !isOnSale(product)) return false
+    if (filters.bodySplash && !product.bodySplash) return false
     return !filters.available || isAvailable(product)
   })
   return found.sort((a, b) => {

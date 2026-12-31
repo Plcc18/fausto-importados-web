@@ -21,10 +21,12 @@ function renderHeader(overrides: Partial<Parameters<typeof StoreHeader>[0]> = {}
   const props = {
     gender: "todos" as const,
     onSale: false,
+    bodySplash: null,
     favoritesCount: 0,
     cartCount: 0,
     onSelectGender: vi.fn(),
     onToggleSale: vi.fn(),
+    onToggleBodySplash: vi.fn(),
     onOpenFavorites: vi.fn(),
     onOpenCart: vi.fn(),
     ...overrides,
@@ -67,6 +69,25 @@ describe("StoreHeader", () => {
     expect(screen.getByText("itens")).toBeTruthy()
   })
 
+  it("Body Splash vem antes de Feminino, no computador e no celular, e só quando há algum", () => {
+    renderHeader()
+    expect(screen.queryByRole("button", { name: "Body Splash" })).toBeNull()
+    cleanup()
+
+    const props = renderHeader({ bodySplash: true })
+    const labels = (nav: HTMLElement) => within(nav).getAllByRole("button").map((b) => b.textContent)
+    const order = ["Body Splash", "feminino", "masculino", "unissex", "Promoções"]
+    expect(labels(screen.getByRole("navigation"))).toEqual(order)
+    expect(screen.getByRole("button", { name: "Body Splash" }).className).toContain("bg-primary")
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+    const menu = within(screen.getByRole("dialog"))
+    expect(labels(menu.getByRole("navigation"))).toEqual(order)
+    fireEvent.click(menu.getByRole("button", { name: "Body Splash" }))
+    expect(props.onToggleBodySplash).toHaveBeenCalledOnce()
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
   it("no celular, o menu fecha depois de uma escolha", () => {
     const props = renderHeader()
 
@@ -99,7 +120,7 @@ describe("StoreHeader", () => {
   })
 
   it("o coração reage quando um favorito entra, e não ao abrir a loja nem ao tirar", () => {
-    const props = { gender: "todos" as const, onSale: false, cartCount: 0, onSelectGender: vi.fn(), onToggleSale: vi.fn(), onOpenFavorites: vi.fn(), onOpenCart: vi.fn() }
+    const props = { gender: "todos" as const, onSale: false, bodySplash: null, cartCount: 0, onSelectGender: vi.fn(), onToggleSale: vi.fn(), onToggleBodySplash: vi.fn(), onOpenFavorites: vi.fn(), onOpenCart: vi.fn() }
     const tree = (favoritesCount: number) => <MemoryRouter><StoreHeader {...props} favoritesCount={favoritesCount} /></MemoryRouter>
     const view = render(tree(2))
     expect(screen.queryByTestId("favorite-added")).toBeNull()

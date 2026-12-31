@@ -11,6 +11,8 @@ export interface Product {
   category: "masculino" | "feminino" | "unissex"
   size: string
   featured?: boolean
+  /** Body splash, e não perfume. O gênero continua em `category`. Ausente em cache antigo. */
+  bodySplash?: boolean
   inStock: boolean
   stockQuantity?: number
   /** Data do cadastro (ISO, sem fuso). Ausente em cache antigo. */

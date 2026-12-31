@@ -220,7 +220,7 @@ export function ProductCard({
             {product.name}
           </h3>
           <p className="mt-1 text-xs text-muted-foreground truncate leading-none">
-            {product.size}ml · {categoryLabels[product.category]} · {formattedFamilies}
+            {product.bodySplash && "Body Splash · "}{product.size}ml · {categoryLabels[product.category]} · {formattedFamilies}
           </p>
           {wide && product.description && (
             <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground line-clamp-3 md:text-base">{product.description}</p>
@@ -278,6 +278,7 @@ export function ProductCard({
             {/* Detalhes */}
             <div className="flex flex-col p-6 md:flex-1">
               <div className="flex items-center gap-2 flex-wrap">
+                {product.bodySplash && <Badge variant="outline">Body Splash</Badge>}
                 <Badge variant="outline">{categoryLabelsFull[product.category]}</Badge>
                 {product.olfactiveFamily && product.olfactiveFamily.split(",").map((f) => (
                   <Badge key={f} variant="secondary">

@@ -161,7 +161,7 @@ describe("filtros da escolha de produtos", () => {
   // a API manda a categoria em maiúsculas e as famílias separadas por vírgula
   const products = [
     product("1", { name: "Âmbar Noite", brand: "Lattafa", price: 300, category: "MASCULINO" as Product["category"], olfactiveFamily: "ORIENTAL,AMADEIRADO" }),
-    product("2", { name: "Brisa", brand: "Armaf", price: 150, originalPrice: 200 }),
+    product("2", { name: "Brisa", brand: "Armaf", price: 150, originalPrice: 200, bodySplash: true }),
     product("3", { name: "Cedro", brand: "Lattafa", price: 90, originalPrice: 90, stockQuantity: 0 }),
     product("4", { name: "Dália", brand: "Afnan", price: 120, inStock: false, category: "UNISSEX" as Product["category"] }),
   ]
@@ -184,6 +184,7 @@ describe("filtros da escolha de produtos", () => {
     expect(ids({ gender: "FEMININO" })).toEqual(["2", "3"])
     expect(ids({ family: "AMADEIRADO" })).toEqual(["1"])
     expect(ids({ onSale: true })).toEqual(["2"])
+    expect(ids({ bodySplash: true })).toEqual(["2"])
     expect(ids({ available: true })).toEqual(["1", "2"])
     expect(ids({ gender: "FEMININO", available: true })).toEqual(["2"])
   })
