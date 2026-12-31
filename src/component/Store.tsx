@@ -2,8 +2,8 @@
 
 import { toast } from "sonner"
 import { isOnSale } from "@/lib/pricing"
-import { bestSellersSection, compareNewest, defaultOrder, featuredSection, shownInCollections, sortByRanking, type ShowcaseSection } from "@/lib/showcase"
-import { useBestSellers } from "@/lib/useBestSellers"
+import { ALL_LAUNCHES_SLUG, allLaunches, bestSellersSection, compareNewest, defaultOrder, featuredSection, launchSection, shownInCollections, sortByRanking, type ShowcaseSection } from "@/lib/showcase"
+import { BEST_SELLERS, LAUNCHES, useHomeExtra } from "@/lib/homeExtras"
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -79,7 +79,10 @@ export function Store() {
   const collectionSlug = searchParams.get('colecao')
   const collections = useMemo(() => resolveCollections(campaign, products), [campaign, products])
   // Seções fixas da loja, abaixo das da campanha. `shownAbove`: o que a página já mostra antes da vitrine
-  const bestSellerIds = useBestSellers(productsStatus === 'success' && !isFromCache)
+  const catalogReady = productsStatus === 'success' && !isFromCache
+  const bestSellerIds = useHomeExtra(BEST_SELLERS, catalogReady)
+  const launches = useHomeExtra(LAUNCHES, catalogReady)
+  const launchProducts = useMemo(() => allLaunches(products, launches), [products, launches])
   const { sections, shownAbove } = useMemo(() => {
     const shownAbove = shownInCollections(collections)
     const sections: ShowcaseSection[] = []
@@ -90,12 +93,13 @@ export function Store() {
     }
     add(featuredSection(products, shownAbove))
     add(bestSellersSection(products, bestSellerIds, shownAbove))
+    launches.forEach((launch) => add(launchSection(products, launch, shownAbove)))
     return { sections, shownAbove }
-  }, [collections, products, bestSellerIds])
+  }, [collections, products, bestSellerIds, launches])
   // Coleção que não existe (ou de uma campanha que já terminou) não filtra nada
   const activeCollection = useMemo(
-    () => (collectionSlug ? [...collections, ...sections].find((c) => c.slug === collectionSlug) ?? null : null),
-    [collections, sections, collectionSlug]
+    () => (collectionSlug ? [...collections, ...sections, ...(launchProducts ? [launchProducts] : [])].find((c) => c.slug === collectionSlug) ?? null : null),
+    [collections, sections, launchProducts, collectionSlug]
   )
   // Selo só nos produtos das coleções que estão de fato na tela
   const participantIds = useMemo(() => campaignProductIds(collections), [collections])
@@ -171,7 +175,7 @@ export function Store() {
   const quickFilters: QuickFilter[] = useMemo(() => [
     {
       id: 'lancamentos', label: 'Novidades', icon: Sparkles, description: 'Lançamentos recentes',
-      apply: (f) => ({ ...f, gender: 'todos' as const, family: 'todos' as const }),
+      apply: (f) => f, // não é um filtro de campos: ver `handleQuickFilter`
       isActive: () => activeQuickFilter === 'lancamentos',
     },
     {
@@ -332,10 +336,16 @@ export function Store() {
     setCollection(null)
   }, [resetFilters, setCollection])
 
+  const showingLaunches = activeCollection?.slug === ALL_LAUNCHES_SLUG
   const handleQuickFilter = useCallback((filter: QuickFilter) => {
-    if (activeQuickFilter === filter.id) { resetFilters() }
+    if (filter.id === 'lancamentos') {
+      resetFilters()
+      // As novidades montadas no painel; sem nenhuma, os últimos cadastrados
+      if (launchProducts) setCollection(showingLaunches ? null : ALL_LAUNCHES_SLUG)
+      else if (activeQuickFilter !== filter.id) { setActiveQuickFilter(filter.id); setSortKey('newest') }
+    } else if (activeQuickFilter === filter.id) { resetFilters() }
     else { setActiveQuickFilter(filter.id); setFilters((prev) => filter.apply(prev)) }
-  }, [activeQuickFilter, resetFilters])
+  }, [activeQuickFilter, resetFilters, launchProducts, showingLaunches, setCollection])
 
   const hasActiveFilters = useMemo(() =>
     filters.gender !== 'todos' || filters.family !== 'todos' || filters.concentration !== 'todos'
@@ -435,7 +445,7 @@ export function Store() {
 
       <StoreHero
         quickFilters={quickFilters}
-        activeQuickFilterId={activeQuickFilter}
+        activeQuickFilterId={showingLaunches ? 'lancamentos' : activeQuickFilter}
         onQuickFilter={(filter) => { handleQuickFilter(filter); scrollToCollection() }}
       />
 

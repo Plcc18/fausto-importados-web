@@ -54,7 +54,8 @@ import {
   LogOut,
   ArrowUpDown,
   Check,
-  Megaphone
+  Megaphone,
+  Sparkles
 } from "lucide-react"
 import {
   Popover,
@@ -392,6 +393,17 @@ export function Admin() {
               aria-label="Campanhas"
             >
               <Megaphone className="h-4 w-4" />
+            </Button>
+
+            {/* Novidades */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => navigate(ROUTES.adminLaunches)}
+              title="Novidades"
+              aria-label="Novidades"
+            >
+              <Sparkles className="h-4 w-4" />
             </Button>
 
             {/* Administradores */}
@@ -735,6 +747,7 @@ export function Admin() {
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
                             <Button variant="ghost" size="icon" onClick={() => openEditDialog(product)}><Pencil className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" title="Marcar como novidade" aria-label={`Marcar ${product.name} como novidade`} onClick={() => navigate(`${ROUTES.adminLaunches}?produto=${product.id}`)}><Sparkles className="h-4 w-4" /></Button>
                             <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeleteConfirm(product.id)}><Trash2 className="h-4 w-4" /></Button>
                           </div>
                         </TableCell>
@@ -770,6 +783,7 @@ export function Admin() {
                         </div>
                         <div className="flex gap-2">
                           <Button variant="ghost" size="icon" onClick={() => openEditDialog(product)}><Pencil className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" title="Marcar como novidade" aria-label={`Marcar ${product.name} como novidade`} onClick={() => navigate(`${ROUTES.adminLaunches}?produto=${product.id}`)}><Sparkles className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteConfirm(product.id)}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       </div>

@@ -3,15 +3,17 @@ import { ArrowLeft } from "lucide-react"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { ThemeToggle } from "@/component/ThemeToggle"
 
-/** Cabeçalho das telas de campanhas: voltar, título e ações. */
+/** Cabeçalho das telas de campanhas e de novidades: voltar, título e ações. */
 export function CampaignsHeader({
   title,
+  subtitle = "Datas no horário de Fortaleza",
   backLabel,
   onBack,
   backDisabled,
   children,
 }: {
   title: string
+  subtitle?: string
   backLabel: string
   onBack: () => void
   backDisabled?: boolean
@@ -26,7 +28,7 @@ export function CampaignsHeader({
           </Button>
           <div className="min-w-0">
             <h1 className="truncate text-sm font-semibold sm:text-lg">{title}</h1>
-            <p className="hidden truncate text-xs text-muted-foreground sm:block">Datas no horário de Fortaleza</p>
+            <p className="hidden truncate text-xs text-muted-foreground sm:block">{subtitle}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
