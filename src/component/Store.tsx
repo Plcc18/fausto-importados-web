@@ -2,6 +2,7 @@
 
 import { toast } from "sonner"
 import { isOnSale } from "@/lib/pricing"
+import { compareNewest, defaultOrder, featuredSection, shownInCollections } from "@/lib/showcase"
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -76,10 +77,17 @@ export function Store() {
   const [searchParams, setSearchParams] = useSearchParams()
   const collectionSlug = searchParams.get('colecao')
   const collections = useMemo(() => resolveCollections(campaign, products), [campaign, products])
+  // Seções fixas da loja, abaixo das da campanha. `shownAbove`: o que a página já mostra antes da vitrine
+  const { sections, shownAbove } = useMemo(() => {
+    const shownAbove = shownInCollections(collections)
+    const featured = featuredSection(products, shownAbove)
+    featured?.preview.forEach((p) => shownAbove.add(p.id))
+    return { sections: featured ? [featured] : [], shownAbove }
+  }, [collections, products])
   // Coleção que não existe (ou de uma campanha que já terminou) não filtra nada
   const activeCollection = useMemo(
-    () => (collectionSlug ? collections.find((c) => c.slug === collectionSlug) ?? null : null),
-    [collections, collectionSlug]
+    () => (collectionSlug ? [...collections, ...sections].find((c) => c.slug === collectionSlug) ?? null : null),
+    [collections, sections, collectionSlug]
   )
   // Selo só nos produtos das coleções que estão de fato na tela
   const participantIds = useMemo(() => campaignProductIds(collections), [collections])
@@ -122,6 +130,8 @@ export function Store() {
     if (typeof window === 'undefined') return null
     return new URLSearchParams(window.location.search).get('produto')
   })
+  // Continua valendo depois que os detalhes abrem: se a ordem mudasse aí, o card sairia da página e os fecharia
+  const [sharedProductId] = useState(highlightProductId)
   const ackHighlight = useCallback(() => setHighlightProductId(null), [])
 
   // Destino de "Explorar fragrâncias" (página 404): /#colecao rola até a vitrine
@@ -214,15 +224,17 @@ export function Store() {
     // ?colecao=: só os produtos da coleção, combinável com a busca e os demais filtros
     const collectionOrder = activeCollection ? new Map(activeCollection.products.map((p, i) => [p.id, i])) : null
     if (collectionOrder) result = result.filter((p) => collectionOrder.has(p.id))
-    result = [...result]
+    // Buscando ou filtrando, o que já apareceu acima não vai para o fim: ali a pessoa quer o melhor resultado
+    const browsing = !showWishlist && !debouncedSearch.trim() && Object.values(filters).every((v) => v === 'todos' || v === '' || v === false)
+    result = defaultOrder(result, browsing ? shownAbove : new Set(), sharedProductId)
     // Sem outra ordenação escolhida, vale a ordem definida na campanha
     if (sortKey === 'default' && collectionOrder) result.sort((a, b) => collectionOrder.get(a.id)! - collectionOrder.get(b.id)!)
     else if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
     else if (sortKey === 'price_desc') result.sort((a, b) => b.price - a.price)
-    else if (sortKey === 'newest') result.sort((a, b) => b.id.localeCompare(a.id))
+    else if (sortKey === 'newest') result.sort(compareNewest)
     else if (sortKey === 'best_sellers') result.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     return result
-  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites, activeCollection])
+  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites, activeCollection, shownAbove, sharedProductId])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
   const safePage = Math.min(currentPage, totalPages)
@@ -422,6 +434,7 @@ export function Store() {
       <CampaignPromoImages promoImages={campaign?.content.promoImages ?? []} />
       <CampaignCollections
         collections={collections}
+        sections={sections}
         // "Ver todos (N)" mostra exatamente a coleção: os outros filtros e a busca saem
         onShowAll={(slug) => { resetFilters(); setCollection(slug); scrollToCollection() }}
         renderProduct={(product) => (
@@ -432,7 +445,7 @@ export function Store() {
             onToggleFavorite={toggleFavorite}
             onShare={handleShare}
             copiedId={copiedId}
-            campaignBadge={campaignBadge}
+            campaignBadge={participantIds.has(product.id) ? campaignBadge : null}
           />
         )}
       />

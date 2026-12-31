@@ -65,7 +65,8 @@ Os itens C01 a C09 vieram do `/code-review` de 27/11/2026, no PR #35; os itens C
   - *Como reproduzir:* "Ativar agora" grava `startsAt` 12:00:00.500 e a API responde às 12:00:00.900 com `Date` 12:00:00. A campanha só aparece ao trocar de aba ou recarregar.
   - *Sugestão:* dar uma pequena margem no `startsAt` ou agendar nova conferência, mantendo o `index.html` igual.
 
-- [ ] **C05. Link de produto compartilhado pode não abrir nada** · Importante (anterior às campanhas)
+- [x] **C05. Link de produto compartilhado pode não abrir nada** · Importante (anterior às campanhas)
+  - *Corrigido:* 31/12/2026, com a seção "Destaques": o produto do link vem primeiro na ordem padrão da vitrine, e os detalhes abrem também quando o card já é montado com o sinal ligado (antes, nem os da primeira página abriam).
   - *Onde:* [Store.tsx](../src/component/Store.tsx), `highlight` dos cards em `paginatedProducts`.
   - *Problema:* `?produto=<id>` só abre os detalhes se o produto estiver na primeira página da vitrine. Os cards das coleções facilitam compartilhar produtos que estão fora dela.
   - *Como reproduzir:* abrir o link do 20º produto do catálogo.
