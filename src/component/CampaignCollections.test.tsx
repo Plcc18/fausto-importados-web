@@ -120,11 +120,13 @@ describe("seções das coleções", () => {
     expect(cells[3].className).toContain("md:max-lg:[&:nth-child(4)]:hidden")
   })
 
-  it("nenhuma requisição por produto: só o catálogo", async () => {
+  it("nenhuma requisição por produto: só o catálogo e a classificação dos mais vendidos", async () => {
     withCampaign()
     await renderStore()
 
-    expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual(["/api/product"])
+    expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
+      "/api/product", "/api/product/best-sellers",
+    ])
   })
 
   it("sem campanha, nenhuma seção nem selo", async () => {

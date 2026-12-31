@@ -2,7 +2,8 @@
 
 import { toast } from "sonner"
 import { isOnSale } from "@/lib/pricing"
-import { compareNewest, defaultOrder, featuredSection, shownInCollections } from "@/lib/showcase"
+import { bestSellersSection, compareNewest, defaultOrder, featuredSection, shownInCollections, sortByRanking, type ShowcaseSection } from "@/lib/showcase"
+import { useBestSellers } from "@/lib/useBestSellers"
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -78,12 +79,19 @@ export function Store() {
   const collectionSlug = searchParams.get('colecao')
   const collections = useMemo(() => resolveCollections(campaign, products), [campaign, products])
   // Seções fixas da loja, abaixo das da campanha. `shownAbove`: o que a página já mostra antes da vitrine
+  const bestSellerIds = useBestSellers(productsStatus === 'success' && !isFromCache)
   const { sections, shownAbove } = useMemo(() => {
     const shownAbove = shownInCollections(collections)
-    const featured = featuredSection(products, shownAbove)
-    featured?.preview.forEach((p) => shownAbove.add(p.id))
-    return { sections: featured ? [featured] : [], shownAbove }
-  }, [collections, products])
+    const sections: ShowcaseSection[] = []
+    const add = (section: ShowcaseSection | null) => {
+      if (!section) return
+      sections.push(section)
+      section.preview.forEach((p) => shownAbove.add(p.id))
+    }
+    add(featuredSection(products, shownAbove))
+    add(bestSellersSection(products, bestSellerIds, shownAbove))
+    return { sections, shownAbove }
+  }, [collections, products, bestSellerIds])
   // Coleção que não existe (ou de uma campanha que já terminou) não filtra nada
   const activeCollection = useMemo(
     () => (collectionSlug ? [...collections, ...sections].find((c) => c.slug === collectionSlug) ?? null : null),
@@ -197,7 +205,8 @@ export function Store() {
     { value: 'price_asc', label: 'Menor preço' },
     { value: 'price_desc', label: 'Maior preço' },
     { value: 'newest', label: 'Mais recentes' },
-    { value: 'best_sellers', label: 'Mais vendidos' },
+    // Sem vendas para classificar (ou sem resposta da API), a opção não teria efeito
+    ...(bestSellerIds.length > 0 ? [{ value: 'best_sellers' as const, label: 'Mais vendidos' }] : []),
   ]
 
   // ── Filter + Sort + Paginate ─────────────────────────────────────────────────
@@ -232,9 +241,9 @@ export function Store() {
     else if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
     else if (sortKey === 'price_desc') result.sort((a, b) => b.price - a.price)
     else if (sortKey === 'newest') result.sort(compareNewest)
-    else if (sortKey === 'best_sellers') result.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
+    else if (sortKey === 'best_sellers') result = sortByRanking(result, bestSellerIds)
     return result
-  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites, activeCollection, shownAbove, sharedProductId])
+  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites, activeCollection, shownAbove, sharedProductId, bestSellerIds])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
   const safePage = Math.min(currentPage, totalPages)

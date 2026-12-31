@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Product } from "./types"
-import { compareNewest, defaultOrder, featuredSection, shownInCollections } from "./showcase"
+import { bestSellersSection, compareNewest, defaultOrder, featuredSection, shownInCollections, sortByRanking } from "./showcase"
 
 const product = (id: string, day: number, extra: Partial<Product> = {}) =>
   ({ id, name: id, price: 10, inStock: true, featured: false, createdAt: `2026-08-0${day}T10:00:00.123`, ...extra }) as Product
@@ -25,6 +25,30 @@ describe("featuredSection", () => {
     expect(ids(section.preview)).toEqual(["a"])
     expect(ids(section.products)).toEqual(["b", "a"])
     expect(featuredSection(list, new Set(["a", "b"]))).toBeNull()
+  })
+})
+
+describe("mais vendidos", () => {
+  const list = [1, 2, 3, 4, 5, 6].map((d) => product(`p${d}`, d))
+
+  it("segue a ordem da API e ignora IDs fora do catálogo", () => {
+    expect(ids(bestSellersSection(list, ["p3", "fora", "p1", "p6", "p2", "p4"], NONE)!.preview)).toEqual(["p3", "p1", "p6", "p2"])
+  })
+
+  it("não repete o que já apareceu acima: o próximo da lista entra no lugar", () => {
+    const section = bestSellersSection(list, ["p3", "p1", "p6", "p2", "p4"], new Set(["p3"]))!
+    expect(ids(section.preview)).toEqual(["p1", "p6", "p2", "p4"])
+    expect(ids(section.products)[0]).toBe("p3")
+  })
+
+  it("com menos de 4 disponíveis, não há seção (esgotado não conta)", () => {
+    expect(bestSellersSection(list, ["p1", "p2", "p3"], NONE)).toBeNull()
+    const soldOut = list.map((p) => (p.id === "p4" ? { ...p, inStock: false } : p))
+    expect(bestSellersSection(soldOut, ["p1", "p2", "p3", "p4"], NONE)).toBeNull()
+  })
+
+  it("a ordenação põe os classificados na frente e mantém a ordem dos demais", () => {
+    expect(ids(sortByRanking(list, ["p5", "p2"]))).toEqual(["p5", "p2", "p1", "p3", "p4", "p6"])
   })
 })
 

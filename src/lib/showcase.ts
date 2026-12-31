@@ -1,6 +1,6 @@
 /**
- * Organização da página inicial: seções fixas da loja (hoje, "Destaques") e a ordem padrão da vitrine.
- * As seções saem do catálogo já carregado, sem nenhuma requisição a mais, e não dependem de campanha.
+ * Organização da página inicial: seções fixas da loja ("Destaques" e "Mais vendidos") e a ordem padrão da vitrine.
+ * As seções saem do catálogo já carregado (os mais vendidos só trazem os IDs) e não dependem de campanha.
  */
 import type { ResolvedCollection } from "@/lib/campaign/collections"
 import type { Product } from "@/lib/types"
@@ -8,8 +8,12 @@ import type { Product } from "@/lib/types"
 /** Quantos produtos cada seção mostra antes do "Ver todos". */
 export const SECTION_PREVIEW_SIZE = 4
 
-/** `?colecao=` dos destaques. Comprido de propósito, para não coincidir com o de uma coleção de campanha. */
+/** `?colecao=` das seções. Compridos de propósito, para não coincidirem com os das coleções de campanha. */
 export const FEATURED_SLUG = "destaques-da-loja"
+export const BEST_SELLERS_SLUG = "mais-vendidos-da-loja"
+
+/** Com menos produtos vendidos que isto, "Mais vendidos" não diz nada: a seção não aparece. */
+export const MIN_BEST_SELLERS = 4
 
 export interface ShowcaseSection extends ResolvedCollection {
   /** Os que aparecem na página inicial: sem os que uma seção acima já mostra. `products` é a lista do "Ver todos". */
@@ -27,14 +31,34 @@ export function compareNewest(a: Product, b: Product): number {
 export const shownInCollections = (collections: readonly ResolvedCollection[]): Set<string> =>
   new Set(collections.flatMap((c) => c.products.slice(0, SECTION_PREVIEW_SIZE).map((p) => p.id)))
 
+/** `null` quando não há nada a mostrar: lista vazia, ou tudo já aparece acima. */
+function section(title: string, slug: string, products: Product[], shownAbove: ReadonlySet<string>): ShowcaseSection | null {
+  const preview = products.filter((p) => !shownAbove.has(p.id)).slice(0, SECTION_PREVIEW_SIZE)
+  return preview.length > 0 ? { title, slug, products, preview } : null
+}
+
 /**
  * Seção "Destaques": os marcados como destaque no painel, do mais novo para o mais antigo. Esgotado não entra.
- * `null` quando não há nada a mostrar (nenhum marcado, ou todos já aparecem acima).
  */
 export function featuredSection(products: readonly Product[], shownAbove: ReadonlySet<string>): ShowcaseSection | null {
   const featured = products.filter((p) => p.featured === true && p.inStock).sort(compareNewest)
-  const preview = featured.filter((p) => !shownAbove.has(p.id)).slice(0, SECTION_PREVIEW_SIZE)
-  return preview.length > 0 ? { title: "Destaques", slug: FEATURED_SLUG, products: featured, preview } : null
+  return section("Destaques", FEATURED_SLUG, featured, shownAbove)
+}
+
+/** Seção "Mais vendidos", na ordem que a API manda (`rankedIds`). Esgotado não entra. */
+export function bestSellersSection(
+  products: readonly Product[], rankedIds: readonly string[], shownAbove: ReadonlySet<string>,
+): ShowcaseSection | null {
+  const byId = new Map(products.map((p) => [p.id, p]))
+  const ranked = rankedIds.flatMap((id) => byId.get(id) ?? []).filter((p) => p.inStock)
+  return ranked.length >= MIN_BEST_SELLERS ? section("Mais vendidos", BEST_SELLERS_SLUG, ranked, shownAbove) : null
+}
+
+/** Ordenação "Mais vendidos": os classificados na frente; o resto mantém a ordem em que estava. */
+export function sortByRanking(products: readonly Product[], rankedIds: readonly string[]): Product[] {
+  const rank = new Map(rankedIds.map((id, i) => [id, i]))
+  const position = (p: Product) => rank.get(p.id) ?? rankedIds.length
+  return [...products].sort((a, b) => position(a) - position(b))
 }
 
 /**
