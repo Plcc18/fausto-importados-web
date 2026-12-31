@@ -1,6 +1,6 @@
 'use client'
 
-import React from "react"
+import { isOnSale } from "@/lib/pricing"
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -14,13 +14,10 @@ import { Badge } from '@/Shadcn-Components/ui/badge'
 import { Separator } from '@/Shadcn-Components/ui/separator'
 import { cn } from '@/lib/utils'
 import {
-  ShoppingBag, Sparkles, Gift, Star, Flower2, TreePine, Citrus, Moon,
-  Waves, Cherry, Cake, X, Check, ChevronDown, RotateCcw, Menu, Search,
+  Sparkles, Gift, Star, Flower2, TreePine, Citrus, Moon,
+  Waves, Cherry, Cake, X, Check, ChevronDown, RotateCcw, Search,
   Heart, ArrowUpDown, ChevronLeft, ChevronRight, Leaf, Wind, Shield, Gem,
 } from 'lucide-react'
-import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger,
-} from '@/Shadcn-Components/ui/sheet'
 import {
   Popover, PopoverContent, PopoverTrigger,
 } from '@/Shadcn-Components/ui/popover'
@@ -28,39 +25,21 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem,
   CommandList, CommandSeparator,
 } from '@/Shadcn-Components/ui/command'
-import { ThemeToggle } from "@/component/ThemeToggle"
-import { AuthMenu } from "@/component/AuthMenu"
 import { useCartReconciliation } from "@/lib/useCartReconciliation"
 import { useDebounce } from "@/lib/useDebounce"
 import { useProducts } from "@/lib/useProducts"
 import { CatalogSkeleton, CatalogError, CatalogCacheNotice } from "./CatalogStates"
+import { StoreHeader } from "./StoreHeader"
+import { StoreHero } from "./StoreHero"
+import { CampaignCollections } from "./CampaignCollections"
+import { CampaignPromoImages } from "./CampaignPromoImages"
+import { CampaignDecorations } from "./CampaignDecorations"
+import { useSearchParams } from "react-router-dom"
+import { activeCampaignStore, useActiveCampaign, usePreviewState } from "@/lib/campaign/useActiveCampaign"
+import { applyCampaignPrices, applyCampaignPricesToCart } from "@/lib/campaign/prices"
+import { campaignBadgeLabel, campaignProductIds, resolveCollections } from "@/lib/campaign/collections"
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-type GenderFilter = 'todos' | 'feminino' | 'masculino' | 'unissex'
-type OlfativeFamily =
-  | 'todos' | 'floral' | 'amadeirado' | 'citrico'
-  | 'oriental' | 'aquatico' | 'frutado' | 'gourmand'
-  | 'aromatico' | 'fougere' | 'chipre' | 'couro'
-type Concentration = 'todos' | 'edt' | 'edp' | 'parfum' | 'extrait'
-type SortKey = 'default' | 'price_asc' | 'price_desc' | 'newest' | 'best_sellers'
-
-interface Filters {
-  gender: GenderFilter
-  family: OlfativeFamily
-  concentration: Concentration
-  minPrice: string
-  maxPrice: string
-  onSale: boolean
-}
-
-interface QuickFilter {
-  id: string
-  label: string
-  icon: React.ElementType
-  description: string
-  apply: (filters: Filters) => Filters
-  isActive: (filters: Filters) => boolean
-}
+import type { Filters, GenderFilter, OlfativeFamily, QuickFilter, SortKey } from './storeTypes'
 
 const PRODUCTS_PER_PAGE = 12
 const FAVORITES_KEY = 'fausto_favorites'
@@ -82,8 +61,40 @@ function buildShareUrl(productId: string): string {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 export function Store() {
-  const { products, status: productsStatus, isFromCache, refreshFailed, errorCode, retry: retryProducts } = useProducts()
+  const { products: catalog, status: productsStatus, isFromCache, refreshFailed, errorCode, retry: retryProducts } = useProducts()
   const [cart, setCart] = useState<CartItem[]>(getCart)
+
+  // ── Campanha: coleções, selo e ?colecao= (T24) ──────────────────────────────
+  // Os produtos das coleções vêm do catálogo já carregado (só os IDs vêm da campanha): nenhuma requisição a mais
+  const { campaign } = useActiveCampaign()
+  const previewing = usePreviewState().id !== null
+  // Preço promocional (T43): só na exibição. `catalog` e `cart` guardam sempre o preço cadastrado, então o preço
+  // normal volta sozinho quando a campanha sai do ar
+  const products = useMemo(() => applyCampaignPrices(catalog, campaign), [catalog, campaign])
+  const cartItems = useMemo(() => applyCampaignPricesToCart(cart, campaign), [cart, campaign])
+  const [searchParams, setSearchParams] = useSearchParams()
+  const collectionSlug = searchParams.get('colecao')
+  const collections = useMemo(() => resolveCollections(campaign, products), [campaign, products])
+  // Coleção que não existe (ou de uma campanha que já terminou) não filtra nada
+  const activeCollection = useMemo(
+    () => (collectionSlug ? collections.find((c) => c.slug === collectionSlug) ?? null : null),
+    [collections, collectionSlug]
+  )
+  // Selo só nos produtos das coleções que estão de fato na tela
+  const participantIds = useMemo(() => campaignProductIds(collections), [collections])
+  const campaignBadge = campaign ? campaignBadgeLabel(campaign.type) : null
+  // Abrir ou tirar uma coleção é uma navegação (o "voltar" a desfaz). Sem mudança, nada: "Limpar filtros" sem
+  // coleção aberta não cria entradas repetidas no histórico. Um `?colecao=` que não existe (campanha que já
+  // terminou) não filtra nem aparece; o "compartilhar" do produto já monta o link sem os parâmetros da vitrine.
+  const setCollection = useCallback((slug: string | null) => {
+    if (slug === collectionSlug) return
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (slug) next.set('colecao', slug)
+      else next.delete('colecao')
+      return next
+    })
+  }, [setSearchParams, collectionSlug])
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [stockChangedIds, setStockChangedIds] = useState<string[]>([])
   const ackStockChanged = useCallback(() => setStockChangedIds([]), [])
@@ -105,7 +116,6 @@ export function Store() {
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const collectionRef = useRef<HTMLDivElement | null>(null)
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const [highlightProductId, setHighlightProductId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null
@@ -126,14 +136,15 @@ export function Store() {
 
   // Volta para a página 1 sempre que um filtro mudar (ajuste de estado durante a
   // renderização, evitando um efeito só para sincronizar estado interno)
-  const [prevPageFilters, setPrevPageFilters] = useState({ debouncedSearch, filters, sortKey, showWishlist })
+  const [prevPageFilters, setPrevPageFilters] = useState({ debouncedSearch, filters, sortKey, showWishlist, collectionSlug })
   if (
     prevPageFilters.debouncedSearch !== debouncedSearch ||
     prevPageFilters.filters !== filters ||
     prevPageFilters.sortKey !== sortKey ||
-    prevPageFilters.showWishlist !== showWishlist
+    prevPageFilters.showWishlist !== showWishlist ||
+    prevPageFilters.collectionSlug !== collectionSlug
   ) {
-    setPrevPageFilters({ debouncedSearch, filters, sortKey, showWishlist })
+    setPrevPageFilters({ debouncedSearch, filters, sortKey, showWishlist, collectionSlug })
     setCurrentPage(1)
   }
 
@@ -198,14 +209,19 @@ export function Store() {
     const min = filters.minPrice !== '' ? Number(filters.minPrice) : 0
     const max = filters.maxPrice !== '' ? Number(filters.maxPrice) : Infinity
     result = result.filter((p) => p.price >= min && p.price <= max)
-    if (filters.onSale) result = result.filter((p) => p.originalPrice && p.originalPrice > p.price)
+    if (filters.onSale) result = result.filter(isOnSale)
+    // ?colecao=: só os produtos da coleção, combinável com a busca e os demais filtros
+    const collectionOrder = activeCollection ? new Map(activeCollection.products.map((p, i) => [p.id, i])) : null
+    if (collectionOrder) result = result.filter((p) => collectionOrder.has(p.id))
     result = [...result]
-    if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
+    // Sem outra ordenação escolhida, vale a ordem definida na campanha
+    if (sortKey === 'default' && collectionOrder) result.sort((a, b) => collectionOrder.get(a.id)! - collectionOrder.get(b.id)!)
+    else if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
     else if (sortKey === 'price_desc') result.sort((a, b) => b.price - a.price)
     else if (sortKey === 'newest') result.sort((a, b) => b.id.localeCompare(a.id))
     else if (sortKey === 'best_sellers') result.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     return result
-  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites])
+  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites, activeCollection])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
   const safePage = Math.min(currentPage, totalPages)
@@ -261,7 +277,12 @@ export function Store() {
   }, [])
 
   // ── Cart handlers ────────────────────────────────────────────────────────────
-  const handleAddToCart = (product: Product) => { addToCart(product); setCart(getCart()) }
+  const handleAddToCart = (product: Product) => {
+    addToCart(catalog.find((p) => p.id === product.id) ?? product) // com o preço cadastrado, não o da campanha
+    setCart(getCart())
+  }
+  /** A API recusou o pedido porque o total mudou: busca de novo a campanha e o catálogo (o carrinho, ao fechar). */
+  const handlePriceChanged = () => { activeCampaignStore.refresh(); retryProducts() }
   const handleUpdateQuantity = (productId: string, quantity: number) => {
     updateCartQuantity(productId, quantity); setCart(getCart())
   }
@@ -278,6 +299,12 @@ export function Store() {
     setShowWishlist(false)
   }, [])
 
+  /** "Limpar filtros" / "Remover filtros": também tira a coleção (desligar um filtro rápido não tira). */
+  const clearAllFilters = useCallback(() => {
+    resetFilters()
+    setCollection(null)
+  }, [resetFilters, setCollection])
+
   const handleQuickFilter = useCallback((filter: QuickFilter) => {
     if (activeQuickFilter === filter.id) { resetFilters() }
     else { setActiveQuickFilter(filter.id); setFilters((prev) => filter.apply(prev)) }
@@ -285,8 +312,8 @@ export function Store() {
 
   const hasActiveFilters = useMemo(() =>
     filters.gender !== 'todos' || filters.family !== 'todos' || filters.concentration !== 'todos'
-    || filters.minPrice !== '' || filters.maxPrice !== '' || filters.onSale || showWishlist,
-    [filters, showWishlist])
+    || filters.minPrice !== '' || filters.maxPrice !== '' || filters.onSale || showWishlist || activeCollection !== null,
+    [filters, showWishlist, activeCollection])
 
   const activeFiltersCount = useMemo(() => {
     let count = 0
@@ -296,12 +323,47 @@ export function Store() {
     if (filters.minPrice !== '' || filters.maxPrice !== '') count++
     if (filters.onSale) count++
     if (showWishlist) count++
+    if (activeCollection) count++
     return count
-  }, [filters, showWishlist])
+  }, [filters, showWishlist, activeCollection])
 
   const scrollToCollection = () => {
     collectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+
+  // Rolagens automáticas não podem puxar a página de quem já começou a ler (a campanha e o catálogo podem chegar
+  // até ~1 min depois, com a API acordando): depois do primeiro gesto da pessoa, só o clique dela rola
+  const userInteracted = useRef(false)
+  useEffect(() => {
+    const mark = () => { userInteracted.current = true }
+    const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+    events.forEach((event) => window.addEventListener(event, mark, { once: true, passive: true }))
+    return () => events.forEach((event) => window.removeEventListener(event, mark))
+  }, [])
+
+  // Ao abrir uma coleção, leva até a vitrine já filtrada. A do endereço de chegada pode só existir quando a
+  // campanha e o catálogo chegarem: se a pessoa já mexeu na página até lá, não rola
+  const activeCollectionSlug = activeCollection?.slug ?? null
+  const landingCollection = useRef({ slug: collectionSlug, handled: false })
+  useEffect(() => {
+    if (!activeCollectionSlug) return
+    const landing = landingCollection.current
+    if (!landing.handled && activeCollectionSlug === landing.slug) {
+      landing.handled = true
+      if (userInteracted.current) return
+    }
+    collectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [activeCollectionSlug])
+
+  // Com `/#colecao`, as seções da campanha podem aparecer acima da vitrine depois da rolagem inicial: rola de
+  // novo uma vez, se a pessoa ainda não mexeu na página
+  const hasCampaignSections = collections.length > 0 || (campaign?.content.promoImages.length ?? 0) > 0
+  const sectionsScrollDone = useRef(false)
+  useEffect(() => {
+    if (!hasCampaignSections || sectionsScrollDone.current) return
+    sectionsScrollDone.current = true
+    if (window.location.hash === '#colecao' && !userInteracted.current) collectionRef.current?.scrollIntoView()
+  }, [hasCampaignSections])
 
   const paginationPages = useMemo(() => {
     const pages: (number | '...')[] = []
@@ -330,166 +392,48 @@ export function Store() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* ── Header ── */}
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
-        <div className="hidden border-b border-border bg-card text-accent-foreground md:block">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-2 text-xs tracking-wide">
-            <span className="opacity-80">Fragrâncias 100% Originais</span>
-            <span className="opacity-80">Parcele em até 12x</span>
-          </div>
-        </div>
-        <div className="mx-auto max-w-7xl px-4 md:px-6">
-          <div className="flex h-16 items-center justify-between gap-4 md:h-20">
-            {/* Mobile Menu */}
-            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <button className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-muted md:hidden">
-                  <Menu className="h-5 w-5" />
-                  <span className="sr-only">Menu</span>
-                </button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-75 p-0">
-                <SheetHeader className="sr-only"><SheetTitle>Menu de navegação</SheetTitle></SheetHeader>
-                <div className="flex flex-col">
-                  <div className="border-b border-border p-6">
-                    <span className="font-serif text-xl font-medium tracking-tight">Fausto</span>
-                    <span className="block text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Importados</span>
-                  </div>
-                  <nav className="flex flex-col p-4">
-                    {(['feminino', 'masculino', 'unissex'] as GenderFilter[]).map((g) => (
-                      <button key={g} onClick={() => { setFilters((prev) => ({ ...prev, gender: g })); setActiveQuickFilter(null); scrollToCollection(); setIsMobileMenuOpen(false) }}
-                        className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors capitalize', filters.gender === g ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                        {g}
-                      </button>
-                    ))}
-                    <button onClick={() => { setFilters((prev) => ({ ...prev, onSale: !prev.onSale })); setActiveQuickFilter(null); scrollToCollection(); setIsMobileMenuOpen(false) }}
-                      className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', filters.onSale ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                      Promoções
-                    </button>
-                    <button onClick={() => { setShowWishlist((v) => !v); scrollToCollection(); setIsMobileMenuOpen(false) }}
-                      className={cn('flex items-center gap-2 rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', showWishlist ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                      <Heart className="h-4 w-4" />
-                      Favoritos
-                      {favorites.length > 0 && <span className="ml-auto text-xs opacity-70">{favorites.length}</span>}
-                    </button>
-                  </nav>
-                </div>
-              </SheetContent>
-            </Sheet>
+      {/* Enfeites da campanha (T25): por cima da loja, sem receber cliques; só na página da loja */}
+      <CampaignDecorations decorations={campaign?.content.decorations ?? []} />
+      <StoreHeader
+        gender={filters.gender}
+        onSale={filters.onSale}
+        showWishlist={showWishlist}
+        favoritesCount={favorites.length}
+        cartCount={cartCount}
+        onSelectGender={(g) => { setFilters((prev) => ({ ...prev, gender: g })); setActiveQuickFilter(null); scrollToCollection() }}
+        onToggleSale={() => { setFilters((prev) => ({ ...prev, onSale: !prev.onSale })); setActiveQuickFilter(null); scrollToCollection() }}
+        onToggleWishlist={() => { setShowWishlist((v) => !v); scrollToCollection() }}
+        onOpenCart={() => setIsCartOpen(true)}
+      />
 
-            {/* Brand + Nav */}
-            <div className="flex items-center gap-8">
-              <a href="/" className="group flex flex-col items-center transition-opacity hover:opacity-80 md:items-start">
-                <span className="font-serif text-xl font-medium tracking-tight">Fausto</span>
-                <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Importados</span>
-              </a>
-              <nav className="hidden items-center gap-1 lg:flex">
-                {(['feminino', 'masculino', 'unissex'] as GenderFilter[]).map((g) => (
-                  <button key={g} onClick={() => { setFilters((prev) => ({ ...prev, gender: g })); setActiveQuickFilter(null); scrollToCollection() }}
-                    className={cn('rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 capitalize', filters.gender === g ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                    {g}
-                  </button>
-                ))}
-                <button onClick={() => { setFilters((prev) => ({ ...prev, onSale: !prev.onSale })); setActiveQuickFilter(null); scrollToCollection() }}
-                  className={cn('rounded-full px-4 py-2 text-sm font-medium transition-all duration-200', filters.onSale ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                  Promoções
-                </button>
-              </nav>
-            </div>
+      <StoreHero
+        quickFilters={quickFilters}
+        activeQuickFilterId={activeQuickFilter}
+        onQuickFilter={(filter) => { handleQuickFilter(filter); scrollToCollection() }}
+      />
 
-            {/* Right Actions */}
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <AuthMenu />
-              <button onClick={() => { setShowWishlist((v) => !v); scrollToCollection() }}
-                className={cn('relative flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-all duration-200', showWishlist ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:border-primary/50 hover:bg-muted')}
-                title="Minha lista de favoritos">
-                <Heart className={cn('h-4 w-4', showWishlist && 'fill-current')} />
-                {favorites.length > 0 && <span className="text-xs">{favorites.length}</span>}
-              </button>
-              <button onClick={() => setIsCartOpen(true)}
-                className={cn('group relative flex items-center gap-2 rounded-full border px-3 py-2 transition-all duration-300', cartCount > 0 ? 'border-primary bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-[1.02]' : 'border-border bg-transparent text-foreground hover:border-primary/50 hover:bg-muted')}>
-                <div className="relative">
-                  <ShoppingBag className={cn('h-4.5 w-4.5 transition-transform duration-300', cartCount > 0 ? 'group-hover:scale-110' : '')} />
-                  {cartCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-background/50 opacity-75" />
-                      <span className="relative inline-flex h-3 w-3 rounded-full bg-background" />
-                    </span>
-                  )}
-                </div>
-                {cartCount > 0 ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold">{cartCount}</span>
-                    <span className="hidden text-xs opacity-80 sm:block">{cartCount === 1 ? 'item' : 'itens'}</span>
-                  </div>
-                ) : (
-                  <span className="hidden text-sm font-medium sm:block">Carrinho</span>
-                )}
-                {cartCount > 0 && (
-                  <div className="hidden items-center gap-1 border-l border-background/30 pl-2 md:flex">
-                    <span className="text-xs font-medium opacity-90">Ver</span>
-                    <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ── Hero ── */}
-      <section className="relative overflow-hidden bg-linear-to-b from-muted/50 via-muted/30 to-background px-4 py-24 md:py-36">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent" />
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSA2MCAwIEwgMCAwIDAgNjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMDA1IiBzdHJva2Utd2lkdGg9IjEiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=')] opacity-50" />
-        <div className="relative mx-auto max-w-4xl text-center">
-          <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-border/50 bg-background/50 px-4 py-1.5 backdrop-blur-sm">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            <span className="text-xs font-medium tracking-wide text-muted-foreground">2026 + Elegante</span>
-          </div>
-          <div className="flex justify-center mb-4 mt-2">
-            <img src="/logoLoja.png" alt="Fausto Importados" className="w-full max-w-70 sm:max-w-sm md:max-w-md object-contain" style={{ filter: 'drop-shadow(0 8px 32px rgba(0,0,0,0.18))' }} />
-          </div>
-          <h1 className="text-4xl font-light leading-[1.1] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl text-balance">
-            A arte da
-            <span className="text-gold-metal relative mx-3 inline-block font-serif italic">
-              perfumaria
-              <svg className="absolute -bottom-2 left-0 h-3 w-full text-primary/30" viewBox="0 0 100 12" preserveAspectRatio="none">
-                <path d="M0 9 Q 25 0, 50 9 T 100 9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-              </svg>
-            </span>
-            <br className="hidden sm:block" />
-            ao seu alcance
-          </h1>
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
-            {quickFilters.map((filter) => {
-              const Icon = filter.icon
-              const isActive = activeQuickFilter === filter.id
-              return (
-                <button key={filter.id} onClick={() => { handleQuickFilter(filter); scrollToCollection() }}
-                  className={cn('group relative flex items-center gap-2.5 overflow-hidden rounded-full border px-6 py-3 text-sm font-medium transition-all duration-300', isActive ? 'border-primary bg-primary text-primary-foreground shadow-lg' : 'border-border/60 bg-background/80 text-foreground shadow-sm backdrop-blur-sm hover:border-primary/40 hover:bg-background hover:shadow-md')}>
-                  <Icon className={cn('h-4 w-4 transition-all duration-300 group-hover:scale-110', isActive ? 'text-primary-foreground' : 'text-muted-foreground group-hover:text-foreground')} />
-                  {filter.label}
-                  <span className="text-xs opacity-60">{filter.description}</span>
-                </button>
-              )
-            })}
-          </div>
-          <div className="mt-16 flex flex-wrap items-center justify-center gap-8 text-muted-foreground">
-            <div className="flex items-center gap-2 text-sm"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted/50"><Check className="h-4 w-4" /></div><span>100% Original</span></div>
-            <div className="flex items-center gap-2 text-sm"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted/50"><ShoppingBag className="h-4 w-4" /></div><span>Envio Seguro</span></div>
-            <div className="flex items-center gap-2 text-sm"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted/50"><Star className="h-4 w-4" /></div><span>+100 Clientes</span></div>
-          </div>
-        </div>
-      </section>
+      {/* Logo abaixo do banner e dos filtros rápidos: lê como continuação do banner */}
+      <CampaignPromoImages promoImages={campaign?.content.promoImages ?? []} />
+      <CampaignCollections
+        collections={collections}
+        // "Ver todos (N)" mostra exatamente a coleção: os outros filtros e a busca saem
+        onShowAll={(slug) => { resetFilters(); setCollection(slug); scrollToCollection() }}
+        renderProduct={(product) => (
+          <ProductCard
+            product={product}
+            onAddToCart={handleAddToCart}
+            isFavorite={favorites.includes(product.id)}
+            onToggleFavorite={toggleFavorite}
+            onShare={handleShare}
+            copiedId={copiedId}
+            campaignBadge={campaignBadge}
+          />
+        )}
+      />
 
       {/* ── Products Section ── */}
-      <section id="colecao" ref={collectionRef} className="px-4 py-16 md:py-24">
+      {/* scroll-mt: ao rolar até aqui, o título não pode parar atrás do cabeçalho fixo (que cresce com a faixa) */}
+      <section id="colecao" ref={collectionRef} className="scroll-mt-16 px-4 py-16 md:scroll-mt-10 md:py-24">
         <div className="mx-auto max-w-7xl">
           <div className="mb-12 flex flex-col gap-8">
             <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
@@ -506,7 +450,7 @@ export function Store() {
                 </p>
               </div>
               {hasActiveFilters && (
-                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground" onClick={resetFilters}>
+                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground" onClick={clearAllFilters}>
                   <RotateCcw className="h-3.5 w-3.5" />
                   Limpar filtros
                   {activeFiltersCount > 0 && <Badge variant="secondary" className="ml-1">{activeFiltersCount}</Badge>}
@@ -636,6 +580,7 @@ export function Store() {
             {/* Active Filter Tags */}
             {hasActiveFilters && (
               <div className="flex flex-wrap items-center gap-2">
+                {activeCollection && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">Coleção: {activeCollection.title}<button onClick={() => setCollection(null)} aria-label="Remover filtro de coleção" className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {showWishlist && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">♥ Favoritos<button onClick={() => setShowWishlist(false)} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {filters.gender !== 'todos' && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">{filters.gender.charAt(0).toUpperCase() + filters.gender.slice(1)}<button onClick={() => setFilters((prev) => ({ ...prev, gender: 'todos' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {filters.family !== 'todos' && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">{familyFilters.find((f) => f.value === filters.family)?.label}<button onClick={() => setFilters((prev) => ({ ...prev, family: 'todos' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
@@ -665,6 +610,7 @@ export function Store() {
                     copiedId={copiedId}
                     highlight={highlightProductId === product.id}
                     onHighlightAck={ackHighlight}
+                    campaignBadge={participantIds.has(product.id) ? campaignBadge : null}
                   />
                 ))}
               </div>
@@ -698,7 +644,7 @@ export function Store() {
               </div>
               <h3 className="text-xl font-medium">{showWishlist ? 'Nenhum favorito ainda' : 'Nenhuma fragrância encontrada'}</h3>
               <p className="mt-2 max-w-sm text-muted-foreground">{showWishlist ? 'Clique no ♥ em qualquer produto para salvá-lo aqui.' : 'Ajuste os filtros para descobrir perfumes que combinam com você.'}</p>
-              <Button variant="outline" className="mt-8 rounded-full bg-transparent px-6" onClick={resetFilters}>
+              <Button variant="outline" className="mt-8 rounded-full bg-transparent px-6" onClick={clearAllFilters}>
                 <RotateCcw className="mr-2 h-4 w-4" />
                 {showWishlist ? 'Ver todos os produtos' : 'Remover filtros'}
               </Button>
@@ -754,10 +700,12 @@ export function Store() {
       <Cart
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
-        items={cart}
+        items={cartItems}
         onUpdateQuantity={handleUpdateQuantity}
         onRemove={handleRemoveFromCart}
         onClear={handleClearCart}
+        onPriceChanged={handlePriceChanged}
+        previewing={previewing}
         stockChangedIds={stockChangedIds}
         onStockChangedAck={ackStockChanged}
       />

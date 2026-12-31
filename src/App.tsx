@@ -9,6 +9,8 @@ import { authClient, useAuthStatus } from "@/lib/auth"
 import { HttpError, errorCodeFromError, type ErrorCode } from "@/lib/httpErrors"
 import { ROUTES, ERROR_ROUTE_PATTERN } from "@/routes"
 import { NoticeHost } from "@/component/NoticeHost"
+import { CampaignThemeHost } from "@/component/CampaignTheme"
+import { CampaignPreviewBar } from "@/component/CampaignPreviewBar"
 import { AppErrorBoundary } from "@/component/errors/AppErrorBoundary"
 import { ErrorView, ErrorRoutePage, NotFoundPage } from "@/component/errors/ErrorView"
 
@@ -18,6 +20,7 @@ const Admin = lazy(() => import('@/admin/Admin').then((m) => ({ default: m.Admin
 const SalesReport = lazy(() => import('@/admin/SalesReport').then((m) => ({ default: m.SalesReport })))
 const ReauthPromptHost = lazy(() => import('@/admin/ReauthPromptHost').then((m) => ({ default: m.ReauthPromptHost })))
 const AdminUsers = lazy(() => import('@/admin/AdminUsers').then((m) => ({ default: m.AdminUsers })))
+const Campaigns = lazy(() => import('@/admin/campaigns/Campaigns').then((m) => ({ default: m.Campaigns })))
 const Login = lazy(() => import('@/component/Login').then((m) => ({ default: m.Login })))
 
 // Resultado da verificação com o backend:
@@ -108,6 +111,8 @@ export function App() {
       />
       <NoticeHost />
       <AppErrorBoundary resetKey={pathname}>
+      {/* Dentro do boundary: se a página quebrar, a tela de erro aparece com o tema padrão */}
+      <CampaignThemeHost />
       <Routes>
         <Route path={ROUTES.home} element={<Store />} />
         <Route
@@ -142,12 +147,22 @@ export function App() {
             </RequireAdmin>
           }
         />
+        <Route
+          path={ROUTES.adminCampaigns}
+          element={
+            <RequireAdmin>
+              <Campaigns />
+            </RequireAdmin>
+          }
+        />
         <Route path={ROUTES.terms} element={<Termos />} />
         <Route path={ROUTES.privacy} element={<Privacidade />} />
         <Route path={ROUTES.cookies} element={<Cookies />} />
         <Route path={ERROR_ROUTE_PATTERN} element={<ErrorRoutePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      {/* Depois das páginas: gruda no rodapé da tela durante a prévia (T33) */}
+      <CampaignPreviewBar />
       </AppErrorBoundary>
     </>
   )

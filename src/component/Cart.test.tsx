@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { Cart } from "./Cart"
@@ -20,8 +21,8 @@ let openWindow: ReturnType<typeof vi.fn>
 const onClear = vi.fn()
 const onClose = vi.fn()
 
-const sendOrder = () => {
-  render(<Cart isOpen onClose={onClose} items={items} onUpdateQuantity={() => {}} onRemove={() => {}} onClear={onClear} />)
+const sendOrder = (props: Partial<ComponentProps<typeof Cart>> = {}) => {
+  render(<Cart isOpen onClose={onClose} items={items} onUpdateQuantity={() => {}} onRemove={() => {}} onClear={onClear} {...props} />)
   fireEvent.click(screen.getByRole("button", { name: /finalizar compra/i }))
   fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Maria" } })
   fireEvent.change(screen.getByLabelText(/^WhatsApp/), { target: { value: "85999999999" } })
@@ -64,6 +65,40 @@ describe("envio do pedido", () => {
     expect(onClear).not.toHaveBeenCalled()
     expect(openWindow).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalled() // reabrir o carrinho o confere com o catálogo
+  })
+
+  it("envia o total que a pessoa está vendo, em centavos exatos (T43)", async () => {
+    sendOrder({ items: [{ ...items[0], quantity: 3, product: { ...items[0].product, price: 79.9, originalPrice: 100 } }] })
+
+    await waitFor(() => expect(openWindow).toHaveBeenCalled())
+    const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
+    expect(body.expectedTotal).toBe(239.7) // 79.9 * 3 = 239.70000000000002
+    const message = decodeURIComponent(openWindow.mock.calls[0][0] as string)
+    expect(message).toMatch(/R\$\s239,70/)
+  })
+
+  it.each([
+    [false, "O preço mudou"],
+    [true, "Isto é uma prévia"],
+  ])("preço diferente do da API (409; prévia: %s): mantém o carrinho, não abre o WhatsApp e atualiza os preços", async (previewing, title) => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "price_changed" }), { status: 409 }))
+    const onPriceChanged = vi.fn()
+
+    sendOrder({ onPriceChanged, previewing })
+
+    await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({ title })))
+    expect(onPriceChanged).toHaveBeenCalledTimes(1)
+    expect(openWindow).not.toHaveBeenCalled()
+    expect(onClear).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it("outro 409 (sem price_changed) não impede a venda pelo WhatsApp", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 409 }))
+
+    sendOrder()
+
+    await waitFor(() => expect(openWindow).toHaveBeenCalledTimes(1))
   })
 
   it.each([429, 500])("falha do servidor (%i) não impede a venda pelo WhatsApp", async (status) => {

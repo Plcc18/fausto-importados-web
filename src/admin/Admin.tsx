@@ -1,5 +1,6 @@
 "use client"
 
+import { isOnSale, originalPriceProblem } from "@/lib/pricing"
 import React, { useState, useEffect, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import type { Product } from "@/lib/types"
@@ -41,7 +42,6 @@ import {
   Package,
   DollarSign,
   Tag,
-  Upload,
   X,
   Loader2,
   Bell,
@@ -53,14 +53,16 @@ import {
   Search,
   LogOut,
   ArrowUpDown,
-  Check
+  Check,
+  Megaphone
 } from "lucide-react"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/Shadcn-Components/ui/popover"
-import { emptyForm, type ProductFormData, type SmartImageUploaderProps } from "@/types"
+import { emptyForm, type ProductFormData } from "@/types"
+import { ImageUploader } from "@/admin/images/ImageUploader"
 import { NotificationsPanel } from "@/admin/NotificationsPanel"
 import { ThemeToggle } from "@/component/ThemeToggle"
 import { Pagination } from "@/component/Pagination"
@@ -73,113 +75,6 @@ import { toast } from "sonner"
 import { useAdminPushNotifications } from "@/admin/useAdminPushNotifications"
 import { sensitiveFetch, SENSITIVE_NOT_DONE } from "@/admin/sensitive"
 import { ROUTES } from "@/routes"
-
-// ============================================================================
-// SmartImageUploader
-// ============================================================================
-function SmartImageUploader({
-  value,
-  onChange,
-  onLoadingChange,
-  className = "",
-  maxSizeMB = 6,
-}: SmartImageUploaderProps) {
-  const [isDragging, setIsDragging] = useState(false)
-  const [preview, setPreview] = useState<string>(value || "")
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-
-  useEffect(() => {
-    if (value && value !== preview) setPreview(value)
-  }, [value, preview])
-
-  const uploadFile = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      setError("Apenas imagens são permitidas")
-      return
-    }
-    setError(null)
-    setPreview(URL.createObjectURL(file))
-    setIsLoading(true)
-    onLoadingChange?.(true)
-    try {
-      const formData = new FormData()
-      formData.append("image", file)
-      const response = await authFetch(`${API_URL}/api/upload`, { method: "POST", body: formData })
-      if (!response.ok) throw new Error(await response.text())
-      const data = await response.json()
-      onChange(data.url)
-    } catch (err) {
-      console.error(err)
-      setError("Erro ao enviar imagem")
-    } finally {
-      setIsLoading(false)
-      onLoadingChange?.(false)
-    }
-  }
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    setIsDragging(false)
-    const file = e.dataTransfer.files[0]
-    if (file) uploadFile(file)
-  }
-
-  const removeImage = () => { setPreview(""); onChange("") }
-
-  return (
-    <div className={`space-y-2 ${className}`}>
-      <Label>Imagem do produto</Label>
-      {preview ? (
-        <div className="relative group rounded-lg overflow-hidden border bg-muted/40">
-          <div className="relative aspect-4/3 sm:aspect-5/4 bg-black/5">
-            <img
-              src={preview}
-              alt="Pré-visualização do produto"
-              className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
-              onError={(e) => { e.currentTarget.src = "/placeholder.svg?height=400&width=500&text=Erro+na+imagem" }}
-            />
-            {isLoading && (
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                <Loader2 className="h-10 w-10 animate-spin text-white/80" />
-              </div>
-            )}
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
-              <Button type="button" variant="destructive" size="icon" className="rounded-full" onClick={removeImage}>
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground mt-2 text-center">Clique ou arraste outra imagem para substituir</p>
-        </div>
-      ) : (
-        <div
-          onClick={() => document.getElementById("image-upload")?.click()}
-          onDrop={handleDrop}
-          onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
-          onDragLeave={() => setIsDragging(false)}
-          className={`border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-colors ${isDragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 bg-muted/30"}`}
-        >
-          <input
-            id="image-upload"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            onChange={(e) => { const file = e.target.files?.[0]; if (file) uploadFile(file) }}
-          />
-          <div className="flex flex-col items-center gap-3">
-            {isLoading ? <Loader2 className="h-12 w-12 animate-spin text-primary" /> : <Upload className="h-12 w-12 text-muted-foreground" />}
-            <div>
-              <p className="font-medium text-lg">{isDragging ? "Solte a imagem aqui" : "Arraste ou clique para enviar"}</p>
-              <p className="text-sm text-muted-foreground mt-1">PNG, JPG, WebP • Máximo {maxSizeMB}MB</p>
-            </div>
-          </div>
-        </div>
-      )}
-      {error && <p className="text-sm text-destructive mt-2">{error}</p>}
-    </div>
-  )
-}
 
 /** Código e mensagem de um erro da API (em texto puro, se a resposta não for JSON). */
 async function readApiError(res: Response): Promise<{ code?: string; message: string }> {
@@ -320,8 +215,18 @@ export function Admin() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // A API exige a família: sem este aviso, a recusa chega só como "Bad Request"
+    if (!formData.olfactiveFamily) {
+      notify({ icon: "warning", title: "Família olfativa obrigatória", text: "Marque ao menos uma família olfativa antes de salvar." })
+      return
+    }
     if (!formData.image) {
       notify({ icon: "warning", title: "Imagem obrigatória", text: "Aguarde o upload da imagem ou selecione uma imagem antes de salvar." })
+      return
+    }
+    const priceProblem = originalPriceProblem(formData.price, formData.originalPrice)
+    if (priceProblem) {
+      notify({ icon: "warning", title: "Preço original inválido", text: priceProblem })
       return
     }
     if (formData.stockQuantity === undefined) {
@@ -333,7 +238,7 @@ export function Admin() {
       price: Number(formData.price),
       originalPrice: formData.originalPrice ? Number(formData.originalPrice) : null,
       category: formData.category, size: formData.size,
-      olfactiveFamily: formData.olfactiveFamily || null,
+      olfactiveFamily: formData.olfactiveFamily,
       featured: formData.featured ?? false,
       inStock: formData.inStock ?? true,
       image: formData.image,
@@ -422,7 +327,7 @@ export function Admin() {
           : []
         if (!productFamilies.includes(adminFilters.family)) return false
       }
-      if (adminFilters.onSale && !(p.originalPrice && p.originalPrice > p.price)) return false
+      if (adminFilters.onSale && !isOnSale(p)) return false
       const _min = adminFilters.minPrice !== "" ? Number(adminFilters.minPrice) : 0
       const _max = adminFilters.maxPrice !== "" ? Number(adminFilters.maxPrice) : Infinity
       if (p.price < _min || p.price > _max) return false
@@ -449,7 +354,8 @@ export function Admin() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4">
+        {/* No celular os botões não cabem ao lado do título: descem para a segunda linha */}
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2">
 
           {/* Esquerda */}
           <div className="flex min-w-0 items-center gap-2">
@@ -463,7 +369,7 @@ export function Admin() {
           </div>
 
           {/* Direita */}
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
 
             <ThemeToggle />
 
@@ -475,6 +381,17 @@ export function Admin() {
               title="Relatório de Vendas"
             >
               <FileText className="h-4 w-4" />
+            </Button>
+
+            {/* Campanhas */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => navigate(ROUTES.adminCampaigns)}
+              title="Campanhas"
+              aria-label="Campanhas"
+            >
+              <Megaphone className="h-4 w-4" />
             </Button>
 
             {/* Administradores */}
@@ -799,7 +716,7 @@ export function Admin() {
                         <TableCell>
                           <div>
                             <p className="font-medium">R$ {product.price.toFixed(2).replace(".", ",")}</p>
-                            {product.originalPrice && (
+                            {isOnSale(product) && (
                               <p className="text-sm text-muted-foreground line-through">R$ {product.originalPrice.toFixed(2).replace(".", ",")}</p>
                             )}
                           </div>
@@ -849,7 +766,7 @@ export function Admin() {
                       <div className="mt-2 flex items-center justify-between">
                         <div className="flex flex-col">
                           <p className="font-medium">R$ {product.price.toFixed(2).replace(".", ",")}</p>
-                          {product.originalPrice && <p className="text-sm text-muted-foreground line-through">R$ {product.originalPrice.toFixed(2).replace(".", ",")}</p>}
+                          {isOnSale(product) && <p className="text-sm text-muted-foreground line-through">R$ {product.originalPrice.toFixed(2).replace(".", ",")}</p>}
                         </div>
                         <div className="flex gap-2">
                           <Button variant="ghost" size="icon" onClick={() => openEditDialog(product)}><Pencil className="h-4 w-4" /></Button>
@@ -913,7 +830,7 @@ export function Admin() {
                     </Select>
                   </div>
                   <div className="space-y-2 mt-4 col-span-3">
-                    <Label>Família Olfativa (Selecione uma ou mais)</Label>
+                    <Label>Família Olfativa (selecione ao menos uma)</Label>
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 rounded-lg border p-4 bg-muted/20">
                       {[
                         { value: "FLORAL", label: "Floral" },
@@ -971,7 +888,8 @@ export function Admin() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="originalPrice">Preço Original (R$)</Label>
-                      <Input id="originalPrice" type="number" step="0.01" value={formData.originalPrice} onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value === "" ? "" : Number(e.target.value) })} />
+                      <Input id="originalPrice" type="number" step="0.01" min={0} aria-describedby="originalPrice-hint" value={formData.originalPrice} onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value === "" ? "" : Number(e.target.value) })} />
+                      <p id="originalPrice-hint" className="text-xs text-muted-foreground">Opcional. Aparece riscado; precisa ser maior que o preço.</p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="size">Tamanho (ml)</Label>
@@ -986,7 +904,15 @@ export function Admin() {
                       <p className="text-xs text-destructive">O estoque atual não foi informado pela API. Digite a quantidade correta antes de salvar.</p>
                     )}
                   </div>
-                  <SmartImageUploader value={formData.image || ""} onChange={(newImage) => setFormData((prev) => ({ ...prev, image: newImage }))} onLoadingChange={setImageUploading} maxSizeMB={8} />
+                  <ImageUploader
+                    label="Imagem do produto"
+                    kind="product"
+                    value={formData.image || ""}
+                    onChange={(image) => setFormData((prev) => ({ ...prev, image: image?.url ?? "" }))}
+                    onUploadingChange={setImageUploading}
+                    previewAlt="Pré-visualização do produto"
+                    previewClassName="aspect-4/3 sm:aspect-5/4"
+                  />
                 </div>
 
                 <Separator />
