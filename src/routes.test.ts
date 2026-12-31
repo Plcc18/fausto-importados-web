@@ -106,6 +106,12 @@ describe("rotas da área administrativa", () => {
     expect(rewritten("/admin/campanhas/")).toBe(true)
     expect(rewritten("/admin/campanhas/xyz")).toBe(false)
   })
+
+  it("a área de novidades também", () => {
+    expect(ROUTES.adminLaunches).toBe("/admin/novidades")
+    expect(rewritten("/admin/novidades")).toBe(true)
+    expect(rewritten("/admin/novidades/xyz")).toBe(false)
+  })
 })
 
 describe("safeNextPath (para onde voltar depois de entrar)", () => {

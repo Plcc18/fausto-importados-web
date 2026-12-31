@@ -129,7 +129,8 @@ export function StoreHeader({
               </div>
               {cartCount > 0 ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold">{cartCount}</span>
+                  {/* A `key` refaz o elemento a cada mudança, e o pulso mostra que o carrinho recebeu o produto */}
+                  <span key={cartCount} className="animate-in zoom-in-50 text-sm font-semibold duration-300">{cartCount}</span>
                   <span className="hidden text-xs opacity-80 sm:block">{cartCount === 1 ? 'item' : 'itens'}</span>
                 </div>
               ) : (

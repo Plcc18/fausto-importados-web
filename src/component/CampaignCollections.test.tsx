@@ -120,11 +120,13 @@ describe("seções das coleções", () => {
     expect(cells[3].className).toContain("md:max-lg:[&:nth-child(4)]:hidden")
   })
 
-  it("nenhuma requisição por produto: só o catálogo", async () => {
+  it("nenhuma requisição por produto: só o catálogo e os extras da página inicial", async () => {
     withCampaign()
     await renderStore()
 
-    expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual(["/api/product"])
+    expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
+      "/api/product", "/api/product/best-sellers", "/api/launches",
+    ])
   })
 
   it("sem campanha, nenhuma seção nem selo", async () => {
@@ -331,7 +333,8 @@ describe("selo no card", () => {
       withCampaign()
       await renderStore("/?colecao=ofertas")
 
-      const tag = within(document.getElementById("colecao")!).getByText(label)
+      const text = within(document.getElementById("colecao")!).getByText(new RegExp(`^${label}`))
+      const tag = text.closest("[data-slot=badge]") as HTMLElement
       const badge = within(tag.parentElement!).getByTitle("Black Friday")
       expect(badge.className).toContain("top-0")
       expect(tag.className.split(" ")).toContain("top-10")

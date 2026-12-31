@@ -19,6 +19,7 @@ export const ROUTES = {
   adminReport: "/admin/relatorio",
   adminUsers: "/admin/administradores",
   adminCampaigns: "/admin/campanhas",
+  adminLaunches: "/admin/novidades",
 } as const
 
 /** Lê o segmento `:codigo` de `/erro/:codigo` (pré-visualização / link direto das telas de erro). */

@@ -1,6 +1,9 @@
 'use client'
 
+import { toast } from "sonner"
 import { isOnSale } from "@/lib/pricing"
+import { ALL_LAUNCHES_SLUG, allLaunches, bestSellersSection, compareNewest, defaultOrder, featuredSection, launchSection, shownInCollections, sortByRanking, type ShowcaseSection } from "@/lib/showcase"
+import { BEST_SELLERS, LAUNCHES, useHomeExtra } from "@/lib/homeExtras"
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -75,10 +78,28 @@ export function Store() {
   const [searchParams, setSearchParams] = useSearchParams()
   const collectionSlug = searchParams.get('colecao')
   const collections = useMemo(() => resolveCollections(campaign, products), [campaign, products])
+  // Seções fixas da loja, abaixo das da campanha. `shownAbove`: o que a página já mostra antes da vitrine
+  const catalogReady = productsStatus === 'success' && !isFromCache
+  const bestSellerIds = useHomeExtra(BEST_SELLERS, catalogReady)
+  const launches = useHomeExtra(LAUNCHES, catalogReady)
+  const launchProducts = useMemo(() => allLaunches(products, launches), [products, launches])
+  const { sections, shownAbove } = useMemo(() => {
+    const shownAbove = shownInCollections(collections)
+    const sections: ShowcaseSection[] = []
+    const add = (section: ShowcaseSection | null) => {
+      if (!section) return
+      sections.push(section)
+      section.preview.forEach((p) => shownAbove.add(p.id))
+    }
+    add(featuredSection(products, shownAbove))
+    add(bestSellersSection(products, bestSellerIds, shownAbove))
+    launches.forEach((launch) => add(launchSection(products, launch, shownAbove)))
+    return { sections, shownAbove }
+  }, [collections, products, bestSellerIds, launches])
   // Coleção que não existe (ou de uma campanha que já terminou) não filtra nada
   const activeCollection = useMemo(
-    () => (collectionSlug ? collections.find((c) => c.slug === collectionSlug) ?? null : null),
-    [collections, collectionSlug]
+    () => (collectionSlug ? [...collections, ...sections, ...(launchProducts ? [launchProducts] : [])].find((c) => c.slug === collectionSlug) ?? null : null),
+    [collections, sections, launchProducts, collectionSlug]
   )
   // Selo só nos produtos das coleções que estão de fato na tela
   const participantIds = useMemo(() => campaignProductIds(collections), [collections])
@@ -121,6 +142,8 @@ export function Store() {
     if (typeof window === 'undefined') return null
     return new URLSearchParams(window.location.search).get('produto')
   })
+  // Continua valendo depois que os detalhes abrem: se a ordem mudasse aí, o card sairia da página e os fecharia
+  const [sharedProductId] = useState(highlightProductId)
   const ackHighlight = useCallback(() => setHighlightProductId(null), [])
 
   // Destino de "Explorar fragrâncias" (página 404): /#colecao rola até a vitrine
@@ -152,7 +175,7 @@ export function Store() {
   const quickFilters: QuickFilter[] = useMemo(() => [
     {
       id: 'lancamentos', label: 'Novidades', icon: Sparkles, description: 'Lançamentos recentes',
-      apply: (f) => ({ ...f, gender: 'todos' as const, family: 'todos' as const }),
+      apply: (f) => f, // não é um filtro de campos: ver `handleQuickFilter`
       isActive: () => activeQuickFilter === 'lancamentos',
     },
     {
@@ -186,7 +209,8 @@ export function Store() {
     { value: 'price_asc', label: 'Menor preço' },
     { value: 'price_desc', label: 'Maior preço' },
     { value: 'newest', label: 'Mais recentes' },
-    { value: 'best_sellers', label: 'Mais vendidos' },
+    // Sem vendas para classificar (ou sem resposta da API), a opção não teria efeito
+    ...(bestSellerIds.length > 0 ? [{ value: 'best_sellers' as const, label: 'Mais vendidos' }] : []),
   ]
 
   // ── Filter + Sort + Paginate ─────────────────────────────────────────────────
@@ -213,15 +237,17 @@ export function Store() {
     // ?colecao=: só os produtos da coleção, combinável com a busca e os demais filtros
     const collectionOrder = activeCollection ? new Map(activeCollection.products.map((p, i) => [p.id, i])) : null
     if (collectionOrder) result = result.filter((p) => collectionOrder.has(p.id))
-    result = [...result]
+    // Buscando ou filtrando, o que já apareceu acima não vai para o fim: ali a pessoa quer o melhor resultado
+    const browsing = !showWishlist && !debouncedSearch.trim() && Object.values(filters).every((v) => v === 'todos' || v === '' || v === false)
+    result = defaultOrder(result, browsing ? shownAbove : new Set(), sharedProductId)
     // Sem outra ordenação escolhida, vale a ordem definida na campanha
     if (sortKey === 'default' && collectionOrder) result.sort((a, b) => collectionOrder.get(a.id)! - collectionOrder.get(b.id)!)
     else if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
     else if (sortKey === 'price_desc') result.sort((a, b) => b.price - a.price)
-    else if (sortKey === 'newest') result.sort((a, b) => b.id.localeCompare(a.id))
-    else if (sortKey === 'best_sellers') result.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
+    else if (sortKey === 'newest') result.sort(compareNewest)
+    else if (sortKey === 'best_sellers') result = sortByRanking(result, bestSellerIds)
     return result
-  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites, activeCollection])
+  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites, activeCollection, shownAbove, sharedProductId, bestSellerIds])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
   const safePage = Math.min(currentPage, totalPages)
@@ -277,9 +303,14 @@ export function Store() {
   }, [])
 
   // ── Cart handlers ────────────────────────────────────────────────────────────
-  const handleAddToCart = (product: Product) => {
-    addToCart(catalog.find((p) => p.id === product.id) ?? product) // com o preço cadastrado, não o da campanha
+  const handleAddToCart = (product: Product, quantity = 1) => {
+    const registered = catalog.find((p) => p.id === product.id) ?? product // com o preço cadastrado, não o da campanha
+    for (let i = 0; i < quantity; i++) addToCart(registered)
     setCart(getCart())
+    toast.success(quantity > 1 ? `${quantity}× ${product.name} adicionados ao carrinho` : `${product.name} adicionado ao carrinho`, {
+      id: "cart-add", // vários toques seguidos atualizam o mesmo aviso, sem empilhar
+      action: { label: "Ver carrinho", onClick: () => setIsCartOpen(true) },
+    })
   }
   /** A API recusou o pedido porque o total mudou: busca de novo a campanha e o catálogo (o carrinho, ao fechar). */
   const handlePriceChanged = () => { activeCampaignStore.refresh(); retryProducts() }
@@ -305,10 +336,16 @@ export function Store() {
     setCollection(null)
   }, [resetFilters, setCollection])
 
+  const showingLaunches = activeCollection?.slug === ALL_LAUNCHES_SLUG
   const handleQuickFilter = useCallback((filter: QuickFilter) => {
-    if (activeQuickFilter === filter.id) { resetFilters() }
+    if (filter.id === 'lancamentos') {
+      resetFilters()
+      // As novidades montadas no painel; sem nenhuma, os últimos cadastrados
+      if (launchProducts) setCollection(showingLaunches ? null : ALL_LAUNCHES_SLUG)
+      else if (activeQuickFilter !== filter.id) { setActiveQuickFilter(filter.id); setSortKey('newest') }
+    } else if (activeQuickFilter === filter.id) { resetFilters() }
     else { setActiveQuickFilter(filter.id); setFilters((prev) => filter.apply(prev)) }
-  }, [activeQuickFilter, resetFilters])
+  }, [activeQuickFilter, resetFilters, launchProducts, showingLaunches, setCollection])
 
   const hasActiveFilters = useMemo(() =>
     filters.gender !== 'todos' || filters.family !== 'todos' || filters.concentration !== 'todos'
@@ -408,7 +445,7 @@ export function Store() {
 
       <StoreHero
         quickFilters={quickFilters}
-        activeQuickFilterId={activeQuickFilter}
+        activeQuickFilterId={showingLaunches ? 'lancamentos' : activeQuickFilter}
         onQuickFilter={(filter) => { handleQuickFilter(filter); scrollToCollection() }}
       />
 
@@ -416,17 +453,19 @@ export function Store() {
       <CampaignPromoImages promoImages={campaign?.content.promoImages ?? []} />
       <CampaignCollections
         collections={collections}
+        sections={sections}
         // "Ver todos (N)" mostra exatamente a coleção: os outros filtros e a busca saem
         onShowAll={(slug) => { resetFilters(); setCollection(slug); scrollToCollection() }}
-        renderProduct={(product) => (
+        renderProduct={(product, wide) => (
           <ProductCard
             product={product}
+            wide={wide}
             onAddToCart={handleAddToCart}
             isFavorite={favorites.includes(product.id)}
             onToggleFavorite={toggleFavorite}
             onShare={handleShare}
             copiedId={copiedId}
-            campaignBadge={campaignBadge}
+            campaignBadge={participantIds.has(product.id) ? campaignBadge : null}
           />
         )}
       />
