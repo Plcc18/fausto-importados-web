@@ -16,6 +16,7 @@ export interface Filters {
   minPrice: string
   maxPrice: string
   onSale: boolean
+  bodySplash: boolean
 }
 
 export interface QuickFilter {

@@ -10,6 +10,7 @@ export type ProductFormData = {
   concentration?: string
   olfactiveFamily?: string
   featured: boolean
+  bodySplash: boolean
   inStock: boolean
   stockQuantity?: number
 }
@@ -26,6 +27,7 @@ export const emptyForm: ProductFormData = {
   concentration: "",
   olfactiveFamily: "",
   featured: false,
+  bodySplash: false,
   inStock: true,
   stockQuantity: 0,
 }

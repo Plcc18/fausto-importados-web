@@ -2,9 +2,10 @@
 
 import { toast } from "sonner"
 import { isOnSale } from "@/lib/pricing"
-import { ALL_LAUNCHES_SLUG, allLaunches, bestSellersSection, compareNewest, defaultOrder, featuredSection, launchSection, shownInCollections, sortByRanking, type ShowcaseSection } from "@/lib/showcase"
-import { BEST_SELLERS, LAUNCHES, useHomeExtra } from "@/lib/homeExtras"
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { bestSellersSection, compareNewest, defaultOrder, featuredSection, launchSection, sectionElementId, sortByRanking } from "@/lib/showcase"
+import { BEST_SELLERS, LAUNCHES, PRICE_RANGES, useHomeExtra } from "@/lib/homeExtras"
+import { hasProductInRange, type PriceRange } from "@/lib/priceRanges"
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react'
 import type { Product, CartItem } from '@/lib/types'
 import { Input } from "@/Shadcn-Components/ui/input"
 import {
@@ -12,6 +13,7 @@ import {
 } from '@/lib/store'
 import { ProductCard } from './ProductCard'
 import { Cart } from './Cart'
+import { Favorites } from './Favorites'
 import { Button } from '@/Shadcn-Components/ui/button'
 import { Badge } from '@/Shadcn-Components/ui/badge'
 import { Separator } from '@/Shadcn-Components/ui/separator'
@@ -19,7 +21,7 @@ import { cn } from '@/lib/utils'
 import {
   Sparkles, Gift, Star, Flower2, TreePine, Citrus, Moon,
   Waves, Cherry, Cake, X, Check, ChevronDown, RotateCcw, Search,
-  Heart, ArrowUpDown, ChevronLeft, ChevronRight, Leaf, Wind, Shield, Gem,
+  ArrowUpDown, ChevronLeft, ChevronRight, Leaf, Wind, Shield, Gem,
 } from 'lucide-react'
 import {
   Popover, PopoverContent, PopoverTrigger,
@@ -37,7 +39,7 @@ import { StoreHero } from "./StoreHero"
 import { CampaignCollections } from "./CampaignCollections"
 import { CampaignPromoImages } from "./CampaignPromoImages"
 import { CampaignDecorations } from "./CampaignDecorations"
-import { useSearchParams } from "react-router-dom"
+import { useLocation } from "react-router-dom"
 import { activeCampaignStore, useActiveCampaign, usePreviewState } from "@/lib/campaign/useActiveCampaign"
 import { applyCampaignPrices, applyCampaignPricesToCart } from "@/lib/campaign/prices"
 import { campaignBadgeLabel, campaignProductIds, resolveCollections } from "@/lib/campaign/collections"
@@ -46,6 +48,10 @@ import type { Filters, GenderFilter, OlfativeFamily, QuickFilter, SortKey } from
 
 const PRODUCTS_PER_PAGE = 12
 const FAVORITES_KEY = 'fausto_favorites'
+const NO_FILTERS: Filters = {
+  gender: 'todos', family: 'todos', concentration: 'todos',
+  minPrice: '', maxPrice: '', onSale: false, bodySplash: false,
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getFavorites(): string[] {
@@ -75,57 +81,29 @@ export function Store() {
   // normal volta sozinho quando a campanha sai do ar
   const products = useMemo(() => applyCampaignPrices(catalog, campaign), [catalog, campaign])
   const cartItems = useMemo(() => applyCampaignPricesToCart(cart, campaign), [cart, campaign])
-  const [searchParams, setSearchParams] = useSearchParams()
-  const collectionSlug = searchParams.get('colecao')
   const collections = useMemo(() => resolveCollections(campaign, products), [campaign, products])
-  // Seções fixas da loja, abaixo das da campanha. `shownAbove`: o que a página já mostra antes da vitrine
+  // Seções fixas da loja, abaixo das da campanha
   const catalogReady = productsStatus === 'success' && !isFromCache
   const bestSellerIds = useHomeExtra(BEST_SELLERS, catalogReady)
   const launches = useHomeExtra(LAUNCHES, catalogReady)
-  const launchProducts = useMemo(() => allLaunches(products, launches), [products, launches])
-  const { sections, shownAbove } = useMemo(() => {
-    const shownAbove = shownInCollections(collections)
-    const sections: ShowcaseSection[] = []
-    const add = (section: ShowcaseSection | null) => {
-      if (!section) return
-      sections.push(section)
-      section.preview.forEach((p) => shownAbove.add(p.id))
-    }
-    add(featuredSection(products, shownAbove))
-    add(bestSellersSection(products, bestSellerIds, shownAbove))
-    launches.forEach((launch) => add(launchSection(products, launch, shownAbove)))
-    return { sections, shownAbove }
-  }, [collections, products, bestSellerIds, launches])
-  // Coleção que não existe (ou de uma campanha que já terminou) não filtra nada
-  const activeCollection = useMemo(
-    () => (collectionSlug ? [...collections, ...sections, ...(launchProducts ? [launchProducts] : [])].find((c) => c.slug === collectionSlug) ?? null : null),
-    [collections, sections, launchProducts, collectionSlug]
-  )
+  const priceRanges = useHomeExtra(PRICE_RANGES, catalogReady)
+  const sections = useMemo(() => [
+    featuredSection(products),
+    bestSellersSection(products, bestSellerIds),
+    ...launches.map((launch) => launchSection(products, launch)),
+  ].filter((section) => section !== null), [products, bestSellerIds, launches])
+  // Selo "Novo", também na vitrine
+  const newIds = useMemo(() => new Set(sections.filter((s) => s.isLaunch).flatMap((s) => s.products.map((p) => p.id))), [sections])
   // Selo só nos produtos das coleções que estão de fato na tela
   const participantIds = useMemo(() => campaignProductIds(collections), [collections])
   const campaignBadge = campaign ? campaignBadgeLabel(campaign.type) : null
-  // Abrir ou tirar uma coleção é uma navegação (o "voltar" a desfaz). Sem mudança, nada: "Limpar filtros" sem
-  // coleção aberta não cria entradas repetidas no histórico. Um `?colecao=` que não existe (campanha que já
-  // terminou) não filtra nem aparece; o "compartilhar" do produto já monta o link sem os parâmetros da vitrine.
-  const setCollection = useCallback((slug: string | null) => {
-    if (slug === collectionSlug) return
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev)
-      if (slug) next.set('colecao', slug)
-      else next.delete('colecao')
-      return next
-    })
-  }, [setSearchParams, collectionSlug])
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [stockChangedIds, setStockChangedIds] = useState<string[]>([])
   const ackStockChanged = useCallback(() => setStockChangedIds([]), [])
 
   useCartReconciliation(cart, setCart, isCartOpen, setStockChangedIds)
 
-  const [filters, setFilters] = useState<Filters>({
-    gender: 'todos', family: 'todos', concentration: 'todos',
-    minPrice: '', maxPrice: '', onSale: false,
-  })
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [activeQuickFilter, setActiveQuickFilter] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const debouncedSearch = useDebounce(searchTerm, 300)
@@ -133,7 +111,7 @@ export function Store() {
   const [sortKey, setSortKey] = useState<SortKey>('default')
   const [currentPage, setCurrentPage] = useState(1)
   const [favorites, setFavorites] = useState<string[]>(getFavorites)
-  const [showWishlist, setShowWishlist] = useState(false)
+  const [isFavoritesOpen, setIsFavoritesOpen] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const collectionRef = useRef<HTMLDivElement | null>(null)
@@ -159,36 +137,40 @@ export function Store() {
 
   // Volta para a página 1 sempre que um filtro mudar (ajuste de estado durante a
   // renderização, evitando um efeito só para sincronizar estado interno)
-  const [prevPageFilters, setPrevPageFilters] = useState({ debouncedSearch, filters, sortKey, showWishlist, collectionSlug })
+  const [prevPageFilters, setPrevPageFilters] = useState({ debouncedSearch, filters, sortKey })
   if (
     prevPageFilters.debouncedSearch !== debouncedSearch ||
     prevPageFilters.filters !== filters ||
-    prevPageFilters.sortKey !== sortKey ||
-    prevPageFilters.showWishlist !== showWishlist ||
-    prevPageFilters.collectionSlug !== collectionSlug
+    prevPageFilters.sortKey !== sortKey
   ) {
-    setPrevPageFilters({ debouncedSearch, filters, sortKey, showWishlist, collectionSlug })
+    setPrevPageFilters({ debouncedSearch, filters, sortKey })
     setCurrentPage(1)
   }
 
   // ── Quick filters ────────────────────────────────────────────────────────────
-  const quickFilters: QuickFilter[] = useMemo(() => [
-    {
-      id: 'lancamentos', label: 'Novidades', icon: Sparkles, description: 'Lançamentos recentes',
-      apply: (f) => f, // não é um filtro de campos: ver `handleQuickFilter`
-      isActive: () => activeQuickFilter === 'lancamentos',
-    },
-    {
-      id: 'presentes', label: 'Presente', icon: Gift, description: 'Seleção especial',
-      apply: (f) => ({ ...f, minPrice: '20', maxPrice: '100' }),
-      isActive: () => activeQuickFilter === 'presentes',
-    },
-    {
-      id: 'premium', label: 'Luxo', icon: Star, description: 'Exclusivos',
-      apply: (f) => ({ ...f, minPrice: '200', maxPrice: '' }),
-      isActive: () => activeQuickFilter === 'premium',
-    },
-  ], [activeQuickFilter])
+  const firstLaunch = sections.find((s) => s.isLaunch)
+  const quickFilters: QuickFilter[] = useMemo(() => {
+    const byPrice = (id: string, label: string, icon: QuickFilter['icon'], description: string, range: PriceRange): QuickFilter[] => {
+      const isActive = activeQuickFilter === id
+      // Sem produto na faixa, o botão levaria a uma vitrine vazia. Com o catálogo carregando, fica
+      if (!isActive && products.length > 0 && !hasProductInRange(products, range)) return []
+      return [{
+        id, label, icon, description,
+        apply: (f) => ({ ...f, minPrice: String(range.min ?? ''), maxPrice: String(range.max ?? '') }),
+        isActive: () => isActive,
+      }]
+    }
+    return [
+      // Leva até a primeira novidade, sem filtrar (ver `handleQuickFilter`); sem nenhuma, não há aonde levar
+      ...(firstLaunch ? [{
+        id: 'lancamentos', label: 'Novidades', icon: Sparkles, description: 'Lançamentos recentes',
+        apply: (f: Filters) => f,
+        isActive: () => false,
+      }] : []),
+      ...byPrice('presentes', 'Presente', Gift, 'Seleção especial', priceRanges.gift),
+      ...byPrice('premium', 'Luxo', Star, 'Exclusivos', priceRanges.luxury),
+    ]
+  }, [activeQuickFilter, firstLaunch, products, priceRanges])
 
   const familyFilters = [
     { value: 'floral', label: 'Floral', icon: Flower2 },
@@ -205,7 +187,7 @@ export function Store() {
   ]
 
   const sortOptions: { value: SortKey; label: string }[] = [
-    { value: 'default', label: 'Padrão' },
+    { value: 'default', label: 'Marca (A–Z)' },
     { value: 'price_asc', label: 'Menor preço' },
     { value: 'price_desc', label: 'Maior preço' },
     { value: 'newest', label: 'Mais recentes' },
@@ -216,11 +198,10 @@ export function Store() {
   // ── Filter + Sort + Paginate ─────────────────────────────────────────────────
   const filteredProducts = useMemo(() => {
     let result = products
-    if (showWishlist) result = result.filter((p) => favorites.includes(p.id))
     if (debouncedSearch.trim()) {
       const term = debouncedSearch.toLowerCase().trim()
       result = result.filter((p) =>
-        [p.name, p.brand, p.olfactiveFamily].join(' ').toLowerCase().includes(term)
+        [p.name, p.brand, p.olfactiveFamily, p.bodySplash ? 'body splash' : ''].join(' ').toLowerCase().includes(term)
       )
     }
     if (filters.gender !== 'todos') result = result.filter((p) => p.category.toLowerCase() === filters.gender)
@@ -234,20 +215,14 @@ export function Store() {
     const max = filters.maxPrice !== '' ? Number(filters.maxPrice) : Infinity
     result = result.filter((p) => p.price >= min && p.price <= max)
     if (filters.onSale) result = result.filter(isOnSale)
-    // ?colecao=: só os produtos da coleção, combinável com a busca e os demais filtros
-    const collectionOrder = activeCollection ? new Map(activeCollection.products.map((p, i) => [p.id, i])) : null
-    if (collectionOrder) result = result.filter((p) => collectionOrder.has(p.id))
-    // Buscando ou filtrando, o que já apareceu acima não vai para o fim: ali a pessoa quer o melhor resultado
-    const browsing = !showWishlist && !debouncedSearch.trim() && Object.values(filters).every((v) => v === 'todos' || v === '' || v === false)
-    result = defaultOrder(result, browsing ? shownAbove : new Set(), sharedProductId)
-    // Sem outra ordenação escolhida, vale a ordem definida na campanha
-    if (sortKey === 'default' && collectionOrder) result.sort((a, b) => collectionOrder.get(a.id)! - collectionOrder.get(b.id)!)
-    else if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
+    if (filters.bodySplash) result = result.filter((p) => p.bodySplash)
+    result = defaultOrder(result, sharedProductId)
+    if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
     else if (sortKey === 'price_desc') result.sort((a, b) => b.price - a.price)
     else if (sortKey === 'newest') result.sort(compareNewest)
     else if (sortKey === 'best_sellers') result = sortByRanking(result, bestSellerIds)
     return result
-  }, [products, filters, debouncedSearch, sortKey, showWishlist, favorites, activeCollection, shownAbove, sharedProductId, bestSellerIds])
+  }, [products, filters, debouncedSearch, sortKey, sharedProductId, bestSellerIds])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
   const safePage = Math.min(currentPage, totalPages)
@@ -264,6 +239,12 @@ export function Store() {
       return next
     })
   }, [])
+
+  // O favoritado por último primeiro. Produto que saiu do catálogo não aparece nem conta
+  const favoriteProducts = useMemo(() => {
+    const byId = new Map(products.map((p) => [p.id, p]))
+    return [...favorites].reverse().flatMap((id) => byId.get(id) ?? [])
+  }, [favorites, products])
 
   // ── Compartilhar — funciona no desktop (clipboard) e mobile (share nativo) ──
   const handleShare = useCallback(async (productId: string) => {
@@ -303,10 +284,13 @@ export function Store() {
   }, [])
 
   // ── Cart handlers ────────────────────────────────────────────────────────────
-  const handleAddToCart = (product: Product, quantity = 1) => {
+  const addProduct = (product: Product, quantity = 1) => {
     const registered = catalog.find((p) => p.id === product.id) ?? product // com o preço cadastrado, não o da campanha
     for (let i = 0; i < quantity; i++) addToCart(registered)
     setCart(getCart())
+  }
+  const handleAddToCart = (product: Product, quantity = 1) => {
+    addProduct(product, quantity)
     toast.success(quantity > 1 ? `${quantity}× ${product.name} adicionados ao carrinho` : `${product.name} adicionado ao carrinho`, {
       id: "cart-add", // vários toques seguidos atualizam o mesmo aviso, sem empilhar
       action: { label: "Ver carrinho", onClick: () => setIsCartOpen(true) },
@@ -323,34 +307,32 @@ export function Store() {
 
   // ── Misc ────────────────────────────────────────────────────────────────────
   const resetFilters = useCallback(() => {
-    setFilters({ gender: 'todos', family: 'todos', concentration: 'todos', minPrice: '', maxPrice: '', onSale: false })
+    setFilters(NO_FILTERS)
     setActiveQuickFilter(null)
     setSearchTerm('')
     setSortKey('default')
-    setShowWishlist(false)
   }, [])
 
-  /** "Limpar filtros" / "Remover filtros": também tira a coleção (desligar um filtro rápido não tira). */
-  const clearAllFilters = useCallback(() => {
-    resetFilters()
-    setCollection(null)
-  }, [resetFilters, setCollection])
-
-  const showingLaunches = activeCollection?.slug === ALL_LAUNCHES_SLUG
-  const handleQuickFilter = useCallback((filter: QuickFilter) => {
+  const handleQuickFilter = (filter: QuickFilter) => {
     if (filter.id === 'lancamentos') {
-      resetFilters()
-      // As novidades montadas no painel; sem nenhuma, os últimos cadastrados
-      if (launchProducts) setCollection(showingLaunches ? null : ALL_LAUNCHES_SLUG)
-      else if (activeQuickFilter !== filter.id) { setActiveQuickFilter(filter.id); setSortKey('newest') }
-    } else if (activeQuickFilter === filter.id) { resetFilters() }
+      resetFilters() // com filtro ligado as seções somem
+      if (firstLaunch) scrollToSection(firstLaunch.slug)
+      return
+    }
+    if (activeQuickFilter === filter.id) { resetFilters() }
     else { setActiveQuickFilter(filter.id); setFilters((prev) => filter.apply(prev)) }
-  }, [activeQuickFilter, resetFilters, launchProducts, showingLaunches, setCollection])
+    scrollToCollection()
+  }
+
+  // Menu e vitrine só oferecem "Body Splash" quando há algum (ou para desligar o filtro, se o último saiu do catálogo)
+  const showBodySplash = filters.bodySplash || products.some((p) => p.bodySplash)
+  const toggleBodySplash = () => { setFilters((prev) => ({ ...prev, bodySplash: !prev.bodySplash })); setActiveQuickFilter(null) }
+  const priceLabel = `R$ ${filters.minPrice || '0'} — R$ ${filters.maxPrice || '∞'}`.replaceAll('.', ',')
 
   const hasActiveFilters = useMemo(() =>
     filters.gender !== 'todos' || filters.family !== 'todos' || filters.concentration !== 'todos'
-    || filters.minPrice !== '' || filters.maxPrice !== '' || filters.onSale || showWishlist || activeCollection !== null,
-    [filters, showWishlist, activeCollection])
+    || filters.minPrice !== '' || filters.maxPrice !== '' || filters.onSale || filters.bodySplash,
+    [filters])
 
   const activeFiltersCount = useMemo(() => {
     let count = 0
@@ -359,14 +341,39 @@ export function Store() {
     if (filters.concentration !== 'todos') count++
     if (filters.minPrice !== '' || filters.maxPrice !== '') count++
     if (filters.onSale) count++
-    if (showWishlist) count++
-    if (activeCollection) count++
+    if (filters.bodySplash) count++
     return count
-  }, [filters, showWishlist, activeCollection])
+  }, [filters])
 
+  // No quadro seguinte: o clique pode ter escondido ou mostrado as seções, o que muda a posição do destino
   const scrollToCollection = () => {
-    collectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    requestAnimationFrame(() => collectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
+  const scrollToSection = (slug: string) => {
+    requestAnimationFrame(() => document.getElementById(sectionElementId(slug))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  // Filtrando ou buscando, só o resultado: as seções somem, para nenhum produto aparecer repetido. A vitrine fica
+  // parada na tela de quem já está nela (escrevendo na busca, por exemplo). `hidden` direto no elemento, para medir
+  // antes e depois na mesma passada
+  const hideSections = hasActiveFilters || debouncedSearch.trim() !== ''
+  const sectionsRef = useRef<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    const element = sectionsRef.current
+    const shelf = collectionRef.current
+    if (!element || !shelf || element.hidden === hideSections) return
+    const before = shelf.getBoundingClientRect().top
+    element.hidden = hideSections
+    if (before < window.innerHeight) window.scrollBy({ top: shelf.getBoundingClientRect().top - before, behavior: 'instant' })
+  }, [hideSections])
+
+  // ── Seções abertas ("Ver todos") e o link `?colecao=` ───────────────────────
+  const [expandedSections, setExpandedSections] = useState<ReadonlySet<string>>(new Set())
+  const toggleSection = (slug: string) => setExpandedSections((prev) => {
+    const next = new Set(prev)
+    if (!next.delete(slug)) next.add(slug)
+    return next
+  })
 
   // Rolagens automáticas não podem puxar a página de quem já começou a ler (a campanha e o catálogo podem chegar
   // até ~1 min depois, com a API acordando): depois do primeiro gesto da pessoa, só o clique dela rola
@@ -378,19 +385,27 @@ export function Store() {
     return () => events.forEach((event) => window.removeEventListener(event, mark))
   }, [])
 
-  // Ao abrir uma coleção, leva até a vitrine já filtrada. A do endereço de chegada pode só existir quando a
-  // campanha e o catálogo chegarem: se a pessoa já mexeu na página até lá, não rola
-  const activeCollectionSlug = activeCollection?.slug ?? null
-  const landingCollection = useRef({ slug: collectionSlug, handled: false })
+  // `?colecao=` (botão do banner, faixa, link compartilhado) abre a seção e leva até ela, sem filtrar a vitrine. Cada
+  // navegação conta, mesmo repetida (`key`). A do endereço de chegada pode só existir quando a campanha e o catálogo
+  // chegarem: se a pessoa já mexeu na página até lá, não rola nem mexe nos filtros dela. Slug desconhecido: nada
+  const location = useLocation()
+  const [landingKey] = useState(location.key)
+  const wantedSlug = new URLSearchParams(location.search).get('colecao')
+  const targetSlug = [...collections, ...sections].some((c) => c.slug === wantedSlug) ? wantedSlug : null
+  const visit = targetSlug ? `${location.key} ${targetSlug}` : null
+  const [openedVisit, setOpenedVisit] = useState<string | null>(null)
+  if (visit && targetSlug && visit !== openedVisit) {
+    setOpenedVisit(visit)
+    setExpandedSections((prev) => new Set(prev).add(targetSlug))
+    if (location.key !== landingKey) resetFilters()
+  }
+  const scrolledVisit = useRef<string | null>(null)
   useEffect(() => {
-    if (!activeCollectionSlug) return
-    const landing = landingCollection.current
-    if (!landing.handled && activeCollectionSlug === landing.slug) {
-      landing.handled = true
-      if (userInteracted.current) return
-    }
-    collectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [activeCollectionSlug])
+    if (!visit || !targetSlug || scrolledVisit.current === visit) return
+    scrolledVisit.current = visit
+    if (location.key === landingKey && userInteracted.current) return
+    document.getElementById(sectionElementId(targetSlug))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [visit, targetSlug, location.key, landingKey])
 
   // Com `/#colecao`, as seções da campanha podem aparecer acima da vitrine depois da rolagem inicial: rola de
   // novo uma vez, se a pessoa ainda não mexeu na página
@@ -434,41 +449,45 @@ export function Store() {
       <StoreHeader
         gender={filters.gender}
         onSale={filters.onSale}
-        showWishlist={showWishlist}
-        favoritesCount={favorites.length}
+        bodySplash={showBodySplash ? filters.bodySplash : null}
+        favoritesCount={productsStatus === 'success' ? favoriteProducts.length : favorites.length}
         cartCount={cartCount}
         onSelectGender={(g) => { setFilters((prev) => ({ ...prev, gender: g })); setActiveQuickFilter(null); scrollToCollection() }}
         onToggleSale={() => { setFilters((prev) => ({ ...prev, onSale: !prev.onSale })); setActiveQuickFilter(null); scrollToCollection() }}
-        onToggleWishlist={() => { setShowWishlist((v) => !v); scrollToCollection() }}
+        onToggleBodySplash={() => { toggleBodySplash(); scrollToCollection() }}
+        onOpenFavorites={() => setIsFavoritesOpen(true)}
         onOpenCart={() => setIsCartOpen(true)}
       />
 
       <StoreHero
         quickFilters={quickFilters}
-        activeQuickFilterId={showingLaunches ? 'lancamentos' : activeQuickFilter}
-        onQuickFilter={(filter) => { handleQuickFilter(filter); scrollToCollection() }}
+        activeQuickFilterId={activeQuickFilter}
+        onQuickFilter={handleQuickFilter}
       />
 
       {/* Logo abaixo do banner e dos filtros rápidos: lê como continuação do banner */}
       <CampaignPromoImages promoImages={campaign?.content.promoImages ?? []} />
-      <CampaignCollections
-        collections={collections}
-        sections={sections}
-        // "Ver todos (N)" mostra exatamente a coleção: os outros filtros e a busca saem
-        onShowAll={(slug) => { resetFilters(); setCollection(slug); scrollToCollection() }}
-        renderProduct={(product, wide) => (
-          <ProductCard
-            product={product}
-            wide={wide}
-            onAddToCart={handleAddToCart}
-            isFavorite={favorites.includes(product.id)}
-            onToggleFavorite={toggleFavorite}
-            onShare={handleShare}
-            copiedId={copiedId}
-            campaignBadge={participantIds.has(product.id) ? campaignBadge : null}
-          />
-        )}
-      />
+      <div ref={sectionsRef}>
+        <CampaignCollections
+          collections={collections}
+          sections={sections}
+          expanded={expandedSections}
+          onToggle={toggleSection}
+          renderProduct={(product, wide) => (
+            <ProductCard
+              product={product}
+              wide={wide}
+              isNew={newIds.has(product.id)}
+              onAddToCart={handleAddToCart}
+              isFavorite={favorites.includes(product.id)}
+              onToggleFavorite={toggleFavorite}
+              onShare={handleShare}
+              copiedId={copiedId}
+              campaignBadge={participantIds.has(product.id) ? campaignBadge : null}
+            />
+          )}
+        />
+      </div>
 
       {/* ── Products Section ── */}
       {/* scroll-mt: ao rolar até aqui, o título não pode parar atrás do cabeçalho fixo (que cresce com a faixa) */}
@@ -478,18 +497,18 @@ export function Store() {
             <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
               <div>
                 <h2 className="text-3xl font-light tracking-tight text-foreground md:text-4xl">
-                  {showWishlist ? 'Meus Favoritos' : 'Nossa Coleção'}
+                  Nossa Coleção
                 </h2>
                 <p className="mt-2 min-h-6 text-muted-foreground">
                   {productsStatus === 'success' && (<>
                     {filteredProducts.length} fragrância{filteredProducts.length !== 1 ? 's' : ''}{' '}
-                    {showWishlist ? 'salva' : 'selecionada'}{filteredProducts.length !== 1 ? 's' : ''}
+                    selecionada{filteredProducts.length !== 1 ? 's' : ''}
                     {totalPages > 1 && ` · página ${safePage} de ${totalPages}`}
                   </>)}
                 </p>
               </div>
               {hasActiveFilters && (
-                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground" onClick={clearAllFilters}>
+                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground" onClick={resetFilters}>
                   <RotateCcw className="h-3.5 w-3.5" />
                   Limpar filtros
                   {activeFiltersCount > 0 && <Badge variant="secondary" className="ml-1">{activeFiltersCount}</Badge>}
@@ -499,8 +518,8 @@ export function Store() {
 
             {/* Search + Sort + Filters */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-48 pl-9 pr-8 rounded-2xl sm:w-64" />
+              <div className="relative w-full sm:w-80">
+                <Input type="text" placeholder="Buscar por marca, nome ou família" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9 pr-8 rounded-2xl text-ellipsis" />
                 <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none"><Search className="h-4 w-4 text-muted-foreground" /></div>
                 {searchTerm && (
                   <button type="button" onClick={() => setSearchTerm('')} className="absolute inset-y-1 right-1 flex items-center justify-center w-7 h-7 rounded-full bg-muted hover:bg-muted/80">
@@ -508,13 +527,6 @@ export function Store() {
                   </button>
                 )}
               </div>
-
-              <button onClick={() => setShowWishlist((v) => !v)}
-                className={cn('flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-200', showWishlist ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-transparent text-foreground hover:border-primary/50')}>
-                <Heart className={cn('h-3.5 w-3.5', showWishlist && 'fill-current')} />
-                Favoritos
-                {favorites.length > 0 && <span className="text-xs opacity-70">({favorites.length})</span>}
-              </button>
 
               <Popover>
                 <PopoverTrigger asChild>
@@ -533,6 +545,13 @@ export function Store() {
                   ))}
                 </PopoverContent>
               </Popover>
+
+              {showBodySplash && (
+                <button aria-pressed={filters.bodySplash} onClick={toggleBodySplash}
+                  className={cn('rounded-full border px-4 py-2 text-sm transition-all', filters.bodySplash ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-transparent text-foreground hover:border-primary/50')}>
+                  Body Splash
+                </button>
+              )}
 
               <Popover>
                 <PopoverTrigger asChild>
@@ -590,7 +609,7 @@ export function Store() {
               <Popover>
                 <PopoverTrigger asChild>
                   <button className={cn('flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all', filters.minPrice !== '' || filters.maxPrice !== '' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-transparent text-foreground hover:border-primary/50')}>
-                    {filters.minPrice === '' && filters.maxPrice === '' ? 'Preço' : `R$ ${filters.minPrice || '0'} — R$ ${filters.maxPrice || '∞'}`}
+                    {filters.minPrice === '' && filters.maxPrice === '' ? 'Preço' : priceLabel}
                     <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                   </button>
                 </PopoverTrigger>
@@ -619,12 +638,11 @@ export function Store() {
             {/* Active Filter Tags */}
             {hasActiveFilters && (
               <div className="flex flex-wrap items-center gap-2">
-                {activeCollection && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">Coleção: {activeCollection.title}<button onClick={() => setCollection(null)} aria-label="Remover filtro de coleção" className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
-                {showWishlist && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">♥ Favoritos<button onClick={() => setShowWishlist(false)} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
+                {filters.bodySplash && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">Body Splash<button aria-label="Tirar o filtro Body Splash" onClick={() => setFilters((prev) => ({ ...prev, bodySplash: false }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {filters.gender !== 'todos' && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">{filters.gender.charAt(0).toUpperCase() + filters.gender.slice(1)}<button onClick={() => setFilters((prev) => ({ ...prev, gender: 'todos' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {filters.family !== 'todos' && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">{familyFilters.find((f) => f.value === filters.family)?.label}<button onClick={() => setFilters((prev) => ({ ...prev, family: 'todos' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
                 {filters.onSale && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">Promoções<button onClick={() => setFilters((prev) => ({ ...prev, onSale: false }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
-                {(filters.minPrice !== '' || filters.maxPrice !== '') && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">R$ {filters.minPrice || '0'} — R$ {filters.maxPrice || '∞'}<button onClick={() => setFilters((prev) => ({ ...prev, minPrice: '', maxPrice: '' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
+                {(filters.minPrice !== '' || filters.maxPrice !== '') && <Badge variant="secondary" className="gap-1.5 rounded-full py-1.5 pl-3 pr-1.5">{priceLabel}<button onClick={() => setFilters((prev) => ({ ...prev, minPrice: '', maxPrice: '' }))} className="ml-1 rounded-full p-0.5 hover:bg-muted-foreground/20"><X className="h-3 w-3" /></button></Badge>}
               </div>
             )}
           </div>
@@ -649,6 +667,7 @@ export function Store() {
                     copiedId={copiedId}
                     highlight={highlightProductId === product.id}
                     onHighlightAck={ackHighlight}
+                    isNew={newIds.has(product.id)}
                     campaignBadge={participantIds.has(product.id) ? campaignBadge : null}
                   />
                 ))}
@@ -679,13 +698,13 @@ export function Store() {
           ) : (
             <div className="flex flex-col items-center justify-center py-24 text-center">
               <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-muted/50">
-                {showWishlist ? <Heart className="h-8 w-8 text-muted-foreground" /> : <Sparkles className="h-8 w-8 text-muted-foreground" />}
+                <Sparkles className="h-8 w-8 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-medium">{showWishlist ? 'Nenhum favorito ainda' : 'Nenhuma fragrância encontrada'}</h3>
-              <p className="mt-2 max-w-sm text-muted-foreground">{showWishlist ? 'Clique no ♥ em qualquer produto para salvá-lo aqui.' : 'Ajuste os filtros para descobrir perfumes que combinam com você.'}</p>
-              <Button variant="outline" className="mt-8 rounded-full bg-transparent px-6" onClick={clearAllFilters}>
+              <h3 className="text-xl font-medium">Nenhuma fragrância encontrada</h3>
+              <p className="mt-2 max-w-sm text-muted-foreground">Ajuste os filtros para descobrir perfumes que combinam com você.</p>
+              <Button variant="outline" className="mt-8 rounded-full bg-transparent px-6" onClick={resetFilters}>
                 <RotateCcw className="mr-2 h-4 w-4" />
-                {showWishlist ? 'Ver todos os produtos' : 'Remover filtros'}
+                Remover filtros
               </Button>
             </div>
           )}
@@ -736,6 +755,16 @@ export function Store() {
         </div>
       </footer>
 
+      <Favorites
+        isOpen={isFavoritesOpen}
+        onClose={() => setIsFavoritesOpen(false)}
+        products={favoriteProducts}
+        // sem o aviso flutuante: ele cobriria o "Ver carrinho" da lateral, e o próprio botão já confirma
+        onAddToCart={addProduct}
+        onRemove={toggleFavorite}
+        cartCount={cartCount}
+        onOpenCart={() => { setIsFavoritesOpen(false); setIsCartOpen(true) }}
+      />
       <Cart
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}

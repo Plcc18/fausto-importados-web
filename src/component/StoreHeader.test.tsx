@@ -21,12 +21,13 @@ function renderHeader(overrides: Partial<Parameters<typeof StoreHeader>[0]> = {}
   const props = {
     gender: "todos" as const,
     onSale: false,
-    showWishlist: false,
+    bodySplash: null,
     favoritesCount: 0,
     cartCount: 0,
     onSelectGender: vi.fn(),
     onToggleSale: vi.fn(),
-    onToggleWishlist: vi.fn(),
+    onToggleBodySplash: vi.fn(),
+    onOpenFavorites: vi.fn(),
     onOpenCart: vi.fn(),
     ...overrides,
   }
@@ -44,12 +45,12 @@ describe("StoreHeader", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "masculino" })[0])
     fireEvent.click(screen.getAllByRole("button", { name: "Promoções" })[0])
-    fireEvent.click(screen.getByTitle("Minha lista de favoritos"))
+    fireEvent.click(screen.getByTitle("Meus favoritos"))
     fireEvent.click(screen.getByRole("button", { name: /Carrinho/ }))
 
     expect(props.onSelectGender).toHaveBeenCalledWith("masculino")
     expect(props.onToggleSale).toHaveBeenCalledOnce()
-    expect(props.onToggleWishlist).toHaveBeenCalledOnce()
+    expect(props.onOpenFavorites).toHaveBeenCalledOnce()
     expect(props.onOpenCart).toHaveBeenCalledOnce()
   })
 
@@ -64,8 +65,27 @@ describe("StoreHeader", () => {
   it("mostra a quantidade de favoritos e de itens no carrinho", () => {
     renderHeader({ favoritesCount: 3, cartCount: 2 })
 
-    expect(screen.getByTitle("Minha lista de favoritos").textContent).toBe("3")
+    expect(screen.getByTitle("Meus favoritos").textContent).toBe("3")
     expect(screen.getByText("itens")).toBeTruthy()
+  })
+
+  it("Body Splash vem antes de Feminino, no computador e no celular, e só quando há algum", () => {
+    renderHeader()
+    expect(screen.queryByRole("button", { name: "Body Splash" })).toBeNull()
+    cleanup()
+
+    const props = renderHeader({ bodySplash: true })
+    const labels = (nav: HTMLElement) => within(nav).getAllByRole("button").map((b) => b.textContent)
+    const order = ["Body Splash", "feminino", "masculino", "unissex", "Promoções"]
+    expect(labels(screen.getByRole("navigation"))).toEqual(order)
+    expect(screen.getByRole("button", { name: "Body Splash" }).className).toContain("bg-primary")
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+    const menu = within(screen.getByRole("dialog"))
+    expect(labels(menu.getByRole("navigation"))).toEqual(order)
+    fireEvent.click(menu.getByRole("button", { name: "Body Splash" }))
+    expect(props.onToggleBodySplash).toHaveBeenCalledOnce()
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 
   it("no celular, o menu fecha depois de uma escolha", () => {
@@ -79,33 +99,35 @@ describe("StoreHeader", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it.each([
-    ["Promoções", "onToggleSale"],
-    ["Favoritos", "onToggleWishlist"],
-  ] as const)("no celular, %s também avisa a loja e fecha o menu", (name, callback) => {
+  it("no celular, Promoções também avisa a loja e fecha o menu; favoritos ficam só no coração do topo", () => {
     const props = renderHeader({ favoritesCount: 2 })
 
     fireEvent.click(screen.getByRole("button", { name: "Menu" }))
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: new RegExp(`^${name}`) }))
+    const menu = within(screen.getByRole("dialog"))
+    expect(menu.queryByRole("button", { name: /Favoritos/i })).toBeNull()
+    fireEvent.click(menu.getByRole("button", { name: "Promoções" }))
 
-    expect(props[callback]).toHaveBeenCalledOnce()
+    expect(props.onToggleSale).toHaveBeenCalledOnce()
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it("o botão de favoritos diz o nome, quantos há e se a lista está aberta", () => {
-    renderHeader({ favoritesCount: 3, showWishlist: true })
-
-    const favorites = screen.getByRole("button", { name: "Minha lista de favoritos (3)" })
-
-    expect(favorites.getAttribute("aria-pressed")).toBe("true")
+  it("o coração diz o nome e quantos há", () => {
+    renderHeader({ favoritesCount: 3 })
+    expect(screen.getByRole("button", { name: "Meus favoritos (3)" })).toBeTruthy()
+    cleanup()
+    renderHeader()
+    expect(screen.getByRole("button", { name: "Meus favoritos" })).toBeTruthy()
   })
 
-  it("sem favoritos e com a lista fechada, o botão diz só o nome", () => {
-    renderHeader()
-
-    const favorites = screen.getByRole("button", { name: "Minha lista de favoritos" })
-
-    expect(favorites.getAttribute("aria-pressed")).toBe("false")
+  it("o coração reage quando um favorito entra, e não ao abrir a loja nem ao tirar", () => {
+    const props = { gender: "todos" as const, onSale: false, bodySplash: null, cartCount: 0, onSelectGender: vi.fn(), onToggleSale: vi.fn(), onToggleBodySplash: vi.fn(), onOpenFavorites: vi.fn(), onOpenCart: vi.fn() }
+    const tree = (favoritesCount: number) => <MemoryRouter><StoreHeader {...props} favoritesCount={favoritesCount} /></MemoryRouter>
+    const view = render(tree(2))
+    expect(screen.queryByTestId("favorite-added")).toBeNull()
+    view.rerender(tree(3))
+    expect(screen.getByTestId("favorite-added")).toBeTruthy()
+    view.rerender(tree(2))
+    expect(screen.queryByTestId("favorite-added")).toBeNull()
   })
 
   it("mantém a faixa superior", () => {

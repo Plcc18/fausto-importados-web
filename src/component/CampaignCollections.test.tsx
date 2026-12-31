@@ -53,12 +53,8 @@ function withCampaign(overrides: Partial<PublicCampaign> = {}) {
 
 let fetchMock: ReturnType<typeof vi.fn>
 
-/** Entradas de histórico já visitadas (cada navegação "empurrada" ganha uma `key` nova). */
-let historyKeys = new Set<string>()
-
 function Location() {
-  const { search, key } = useLocation()
-  historyKeys.add(key)
+  const { search } = useLocation()
   return <output data-testid="search">{search}</output>
 }
 
@@ -79,7 +75,6 @@ const catalogNames = () =>
     .map((heading) => heading.textContent)
 
 beforeEach(() => {
-  historyKeys = new Set()
   localStorage.clear()
   fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ content: CATALOG }) }) as Response)
   vi.stubGlobal("fetch", fetchMock)
@@ -125,7 +120,7 @@ describe("seções das coleções", () => {
     await renderStore()
 
     expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
-      "/api/product", "/api/product/best-sellers", "/api/launches",
+      "/api/product", "/api/product/best-sellers", "/api/launches", "/api/price-ranges",
     ])
   })
 
@@ -157,123 +152,102 @@ describe("seções das coleções", () => {
   })
 })
 
-describe("?colecao=", () => {
-  it("o link direto filtra a vitrine pela coleção, na ordem da campanha", async () => {
-    withCampaign()
-    await renderStore("/?colecao=ofertas")
+const ALL_OFFERS = ["Oud Royal", "Bleu Intense", "Rose Absolue", "Citrus Fresh", "Vanilla Noir"]
+const offers = () => within(screen.getByRole("region", { name: "Ofertas" }))
+const offerNames = () => offers().getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
 
-    expect(catalogNames()).toEqual(["Oud Royal", "Bleu Intense", "Rose Absolue", "Citrus Fresh", "Vanilla Noir"])
-    expect(screen.getByText("Coleção: Ofertas")).toBeTruthy()
-  })
-
-  it("\"Ver todos\" abre a coleção na vitrine e muda a URL", async () => {
+describe("\"Ver todos\"", () => {
+  it("abre a coleção no lugar, sem filtrar a vitrine nem mudar a URL; \"Mostrar menos\" fecha", async () => {
     withCampaign()
     await renderStore()
+    const scroll = vi.mocked(Element.prototype.scrollIntoView)
+    scroll.mockClear()
 
-    fireEvent.click(screen.getByRole("button", { name: /Ver todos \(5\)/ }))
+    fireEvent.click(offers().getByRole("button", { name: /Ver todos \(5\)/ }))
 
-    expect(screen.getByTestId("search").textContent).toBe("?colecao=ofertas")
-    expect(catalogNames()).toHaveLength(5)
+    expect(offerNames()).toEqual(ALL_OFFERS)
+    expect(catalogNames()).toHaveLength(6)
+    expect(screen.getByTestId("search").textContent).toBe("")
+    expect(scroll).not.toHaveBeenCalled()
+
+    const close = offers().getByRole("button", { name: "Mostrar menos" })
+    expect(close.getAttribute("aria-expanded")).toBe("true")
+    fireEvent.click(close)
+    expect(offerNames()).toEqual(ALL_OFFERS.slice(0, 4))
   })
 
-  it("combina com a busca e com os outros filtros", async () => {
+  it("com animação, os extras só saem quando ela termina", async () => {
+    const animations: { onfinish: (() => void) | null; cancel: () => void }[] = []
+    Element.prototype.animate = vi.fn(() => {
+      const animation = { onfinish: null, cancel: vi.fn() }
+      animations.push(animation)
+      return animation as unknown as Animation
+    })
+    try {
+      withCampaign()
+      await renderStore()
+      fireEvent.click(offers().getByRole("button", { name: /Ver todos/ }))
+      fireEvent.click(offers().getByRole("button", { name: "Mostrar menos" }))
+      expect(offerNames()).toHaveLength(5)
+      act(() => animations.at(-1)!.onfinish!())
+      expect(offerNames()).toHaveLength(4)
+    } finally {
+      // @ts-expect-error o jsdom não tem `animate`: volta ao que era
+      delete Element.prototype.animate
+    }
+  })
+})
+
+describe("filtros e seções", () => {
+  it("com filtro ou busca, as seções somem e voltam ao limpar", async () => {
     withCampaign()
-    await renderStore("/?colecao=ofertas")
+    await renderStore()
+    const sections = screen.getByTestId("campaign-collections").parentElement!
+    expect(sections.hidden).toBe(false)
 
     fireEvent.click(screen.getAllByRole("button", { name: "feminino" })[0])
-
+    expect(sections.hidden).toBe(true)
     expect(catalogNames()).toEqual(["Rose Absolue"])
-  })
 
-  it("tirar a etiqueta da coleção volta à vitrine completa", async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Limpar/ }))
+    expect(sections.hidden).toBe(false)
+  })
+})
+
+describe("?colecao=", () => {
+  it("o link direto abre a seção e rola até ela, sem filtrar a vitrine", async () => {
     withCampaign()
     await renderStore("/?colecao=ofertas")
 
-    fireEvent.click(screen.getByRole("button", { name: "Remover filtro de coleção" }))
-
-    expect(screen.getByTestId("search").textContent).toBe("")
+    expect(offerNames()).toEqual(ALL_OFFERS)
     expect(catalogNames()).toHaveLength(6)
+    const scrolled = vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[]
+    expect(scrolled.map((e) => e.id)).toEqual(["secao-ofertas"])
   })
 
-  it("coleção que não existe (ou campanha que terminou) não filtra nada", async () => {
+  it("coleção que não existe (ou campanha que terminou) não faz nada", async () => {
     withCampaign()
     await renderStore("/?colecao=natal-2025")
 
     expect(catalogNames()).toHaveLength(6)
-    expect(screen.queryByText(/Coleção:/)).toBeNull()
-  })
-})
-
-describe("?colecao= e o histórico", () => {
-  it("\"Limpar filtros\" sem coleção aberta não cria entradas no histórico (o voltar continua saindo da loja)", async () => {
-    withCampaign()
-    await renderStore()
-    fireEvent.click(screen.getAllByRole("button", { name: "masculino" })[0])
-    const before = historyKeys.size
-
-    fireEvent.click(screen.getByRole("button", { name: /Limpar/ }))
-
-    expect(historyKeys.size).toBe(before)
+    expect(offerNames()).toHaveLength(4)
   })
 
-  it("\"Ver todos\" na coleção que já está aberta leva de novo até a vitrine", async () => {
-    withCampaign()
+  it("clicar de novo no link da coleção já aberta leva até ela outra vez, e tira os filtros", async () => {
+    withCampaign({ content: { topBar: { text: "Ver ofertas", link: "/?colecao=ofertas" }, hero: null, promoImages: [], decorations: [] } } as unknown as Partial<PublicCampaign>)
     await renderStore("/?colecao=ofertas")
+    fireEvent.click(screen.getAllByRole("button", { name: "feminino" })[0])
     const scroll = vi.mocked(Element.prototype.scrollIntoView)
     scroll.mockClear()
 
-    fireEvent.click(screen.getByRole("button", { name: /Ver todos \(5\)/ }))
+    fireEvent.click(screen.getByRole("link", { name: /Ver ofertas/ }))
 
-    expect(scroll).toHaveBeenCalled()
-  })
-
-  it("desligar um filtro rápido não tira a coleção", async () => {
-    withCampaign()
-    await renderStore("/?colecao=ofertas")
-    const quick = screen.getByRole("button", { name: /Novidades/ })
-
-    fireEvent.click(quick)
-    fireEvent.click(quick)
-
-    expect(screen.getByText("Coleção: Ofertas")).toBeTruthy()
-  })
-
-  it("\"Limpar filtros\" também tira a coleção", async () => {
-    withCampaign()
-    await renderStore("/?colecao=ofertas")
-
-    fireEvent.click(screen.getByRole("button", { name: /Limpar/ }))
-
-    expect(screen.getByTestId("search").textContent).toBe("")
-  })
-
-  it("se a campanha não chegar (API fora), o ?colecao= fica: quando ela chegar, a coleção abre", async () => {
-    campaignState.current = { status: "ready", campaign: null }
-    await renderStore("/?colecao=ofertas")
-    expect(screen.getByTestId("search").textContent).toBe("?colecao=ofertas")
     expect(catalogNames()).toHaveLength(6)
-
-    withCampaign()
-    cleanup()
-    await renderStore("/?colecao=ofertas")
-
-    expect(screen.getByText("Coleção: Ofertas")).toBeTruthy()
-  })
-
-  it("\"Ver todos (N)\" mostra exatamente a coleção: a busca e os outros filtros saem", async () => {
-    withCampaign()
-    await renderStore()
-    fireEvent.change(screen.getByPlaceholderText("Buscar..."), { target: { value: "oud" } })
-    fireEvent.click(screen.getByTitle("Minha lista de favoritos"))
-
-    fireEvent.click(screen.getByRole("button", { name: /Ver todos \(5\)/ }))
-
-    expect(catalogNames()).toHaveLength(5)
-    expect((screen.getByPlaceholderText("Buscar...") as HTMLInputElement).value).toBe("")
+    expect((scroll.mock.contexts as Element[]).map((e) => e.id)).toContain("secao-ofertas")
   })
 
   it.each([
-    ["sem mexer na página, rola até a vitrine quando a coleção chega", false],
+    ["sem mexer na página, rola até ela quando chega", false],
     ["depois de um gesto da pessoa, não rola", true],
   ])("coleção do endereço que só chega depois: %s", async (_, interacted) => {
     campaignState.current = { status: "loading", campaign: null }
@@ -292,7 +266,7 @@ describe("?colecao= e o histórico", () => {
     view.rerender(tree())
     await act(async () => {})
 
-    expect(screen.getByText("Coleção: Ofertas")).toBeTruthy()
+    expect(offerNames()).toHaveLength(5)
     expect(scroll.mock.calls.length > 0).toBe(!interacted)
   })
 
@@ -331,7 +305,7 @@ describe("selo no card", () => {
     CATALOG[2] = { ...original, ...change }
     try {
       withCampaign()
-      await renderStore("/?colecao=ofertas")
+      await renderStore()
 
       const text = within(document.getElementById("colecao")!).getByText(new RegExp(`^${label}`))
       const tag = text.closest("[data-slot=badge]") as HTMLElement
@@ -491,7 +465,7 @@ describe("imagens de divulgação", () => {
     } as Partial<PublicCampaign>)
     await renderStore()
 
-    const quickFilter = screen.getByRole("button", { name: /Novidades/ })
+    const quickFilter = screen.getByRole("button", { name: /Presente/ })
     const promos = screen.getByTestId("campaign-promo-images")
     const collections = screen.getByTestId("campaign-collections")
     expect(quickFilter.compareDocumentPosition(promos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

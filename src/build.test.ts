@@ -25,6 +25,7 @@ const ADMIN_ONLY_MARKERS = [
   "Confirme sua identidade", // diálogo de reautenticação
   "/api/admin/campaigns", // campanhas sazonais (inclusive a prévia)
   "/api/admin/launches", // novidades
+  "/api/admin/price-ranges", // faixas de "Presente" e "Luxo"
   "/api/upload", // envio de imagens (produtos e campanhas)
 ]
 

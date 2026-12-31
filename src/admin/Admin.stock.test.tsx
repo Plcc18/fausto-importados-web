@@ -104,6 +104,16 @@ describe("estoque no painel", () => {
     expect(saved()[0].stockQuantity).toBe(4)
   })
 
+  it("a marcação Body Splash vai junto ao salvar", async () => {
+    const { form } = await openEditForm()
+    const mark = screen.getByRole("checkbox", { name: "Body Splash" })
+    expect(mark.getAttribute("aria-checked")).toBe("false")
+    fireEvent.click(mark)
+    fireEvent.submit(form)
+    await waitFor(() => expect(saved()).toHaveLength(1))
+    expect(saved()[0].bodySplash).toBe(true)
+  })
+
   it("um produto novo continua começando com estoque 0", async () => {
     render(<MemoryRouter><Admin /></MemoryRouter>)
     await screen.findAllByText("Aventus")
