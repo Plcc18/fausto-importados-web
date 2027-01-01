@@ -141,17 +141,12 @@ const BELONGS: Record<CatalogPageId, (product: Product) => boolean> = {
 /** Os produtos da página, antes dos filtros. */
 export const pageProducts = (products: readonly Product[], page: CatalogPageId) => products.filter(BELONGS[page])
 
-interface SelectContext {
-  rankedIds: readonly string[]
-  firstId: string | null
-}
-
 /** Em Feminino e Masculino, os unissex também servem: entram num bloco à parte, com os mesmos filtros e ordem. */
 export const suggestsUnisex = (page: CatalogPageId, { gender }: CatalogView) =>
   page === "perfumes" && (gender === "feminino" || gender === "masculino")
 
 /** Os produtos da página, filtrados e na ordem pedida. */
-export function selectProducts(products: readonly Product[], page: CatalogPageId, view: CatalogView, context: SelectContext): Product[] {
+export function selectProducts(products: readonly Product[], page: CatalogPageId, view: CatalogView, rankedIds: readonly string[]): Product[] {
   const { search, gender, family, min, max, bodySplash } = view
   const term = search.toLowerCase()
   const matches = pageProducts(products, page).filter((p) =>
@@ -161,5 +156,5 @@ export function selectProducts(products: readonly Product[], page: CatalogPageId
     && p.price >= (min ?? 0)
     && p.price <= (max ?? Infinity)
     && (!bodySplash || p.bodySplash === true))
-  return sortProducts(matches, view.sort, context)
+  return sortProducts(matches, view.sort, { rankedIds })
 }

@@ -40,6 +40,7 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 ### Catálogo, carrinho e pedidos
 - Catálogo, campanha, carrinho e favoritos vivem no `ShopProvider` (`src/component/useShop.ts`), acima das rotas da loja (`ShopLayout` em `storeRoutes.tsx`). Página nova da loja entra nessa rota-mãe, lê tudo por `useShop()` e mostra produtos com `ShopProductCard`; nunca chame `useProducts` nela, para não buscar o catálogo de novo.
 - `useProducts` faz stale-while-revalidate com cache em `localStorage`, retentativas e timeout longo (a API no Render pode levar cerca de 1 minuto para acordar). Falha de atualização não pode derrubar o catálogo já exibido.
+- `/produto/:id` (`ProductPage`) mostra o produto do catálogo já carregado; links para ele usam `productPath()`. O rewrite só aceita identificadores no formato da API. `/?produto=` e `/#colecao` são links antigos, já divulgados: continuam redirecionando em `Store.tsx`.
 - `/perfumes`, `/body-splash`, `/promocoes` e `/busca` são a mesma `CatalogPage`; as regras estão em `src/lib/catalogPages.ts`. Filtros, ordenação e "Mostrar mais" são feitos no cliente sobre a lista completa de `/api/product` e ficam no endereço, nunca em estado do componente.
 - A API devolve `category` em maiúsculas, embora `src/lib/types.ts` declare minúsculas; compare normalizando.
 - O carrinho vive em `localStorage` (`src/lib/store.ts`) e é reconciliado com a API por `useCartReconciliation`. O pedido é enviado a `/api/orders` e finalizado pelo WhatsApp; a API recalcula preços e total.

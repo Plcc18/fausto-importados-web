@@ -9,7 +9,7 @@ import { BEST_SELLERS, LAUNCHES, PRICE_RANGES, useHomeExtra } from "@/lib/homeEx
 import { bestSellersSection, featuredSection, launchSection } from "@/lib/showcase"
 import { useCartReconciliation } from "@/lib/useCartReconciliation"
 import { useProducts } from "@/lib/useProducts"
-import { ROUTES } from "@/routes"
+import { productPath } from "@/routes"
 
 const FAVORITES_KEY = "fausto_favorites"
 
@@ -20,12 +20,7 @@ function getFavorites(): string[] {
 function saveFavorites(ids: string[]) {
   localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids))
 }
-function buildShareUrl(productId: string): string {
-  // sempre pela página inicial: é ela que abre os detalhes, seja qual for a página de onde se compartilha
-  const url = new URL(ROUTES.home, window.location.origin)
-  url.searchParams.set("produto", productId)
-  return url.toString()
-}
+const shareUrl = (productId: string) => new URL(productPath(productId), window.location.origin).toString()
 
 /** Catálogo com a campanha aplicada, e as seções que saem dele. */
 function useCatalog() {
@@ -122,7 +117,7 @@ function useShare() {
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const share = useCallback(async (productId: string) => {
-    const url = buildShareUrl(productId)
+    const url = shareUrl(productId)
 
     // navigator.share é confiável apenas em mobile.
     // No desktop Chrome/Firefox mostra erro "Não foi possível compartilhar".

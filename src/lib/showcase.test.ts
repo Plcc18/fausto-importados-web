@@ -50,8 +50,8 @@ describe("novidades", () => {
 })
 
 describe("sortProducts", () => {
-  const sorted = (list: Product[], key: SortKey, rankedIds: string[] = [], firstId: string | null = null) =>
-    ids(sortProducts(list, key, { rankedIds, firstId }))
+  const sorted = (list: Product[], key: SortKey, rankedIds: string[] = []) =>
+    ids(sortProducts(list, key, { rankedIds }))
 
   it("relevância: destaques, mais vendidos, o resto de A a Z e esgotados no fim", () => {
     const list = [
@@ -75,12 +75,6 @@ describe("sortProducts", () => {
       product("5", 2, { brand: "Armaf", name: "Club" }),
     ]
     expect(sorted(list, "relevance")).toEqual(["5", "4", "3", "2", "1"])
-  })
-
-  it("o produto do link compartilhado abre a relevância, mesmo esgotado, e não interfere nas outras", () => {
-    const list = [product("a", 1, { featured: true }), product("b", 1), product("c", 1, { inStock: false })]
-    expect(sorted(list, "relevance", [], "c")).toEqual(["c", "a", "b"])
-    expect(sorted(list, "name", [], "c")).toEqual(["a", "b", "c"])
   })
 
   it.each<[SortKey, string[]]>([

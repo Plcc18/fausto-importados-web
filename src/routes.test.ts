@@ -2,7 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import vercelConfig from "../vercel.json"
-import { ERROR_ROUTE_CODES, ROUTES, safeNextPath } from "./routes"
+import { ERROR_ROUTE_CODES, productPath, ROUTES, safeNextPath } from "./routes"
 
 const { rewrites: allRewrites, headers: headerRules } = vercelConfig as {
   rewrites: { source: string; destination: string }[]
@@ -62,10 +62,18 @@ describe("vercel.json × rotas do app", () => {
     }
   })
 
+  it("página de produto: só identificadores no formato da API; o resto dá 404 real", () => {
+    const id = "29510175-abbb-464f-bbd3-abf21be9eb33"
+    expect(rewritten(productPath(id))).toBe(true)
+    for (const path of ["/produto", "/produto/", "/produto/yara", `/produto/${id}0`, `/produto/${id}/editar`, `/produto/x/${id}`]) {
+      expect(rewritten(path), path).toBe(false)
+    }
+  })
+
   it("não sobra rewrite de rota que não existe mais (o endereço antigo do painel dá 404)", () => {
     const known = new Set<string>(Object.values(ROUTES))
     for (const r of rewrites) {
-      if (r.source.startsWith("/erro/")) continue
+      if (r.source.startsWith("/erro/") || r.source.startsWith("/produto/")) continue
       expect(known.has(r.source), `rewrite órfão: ${r.source}`).toBe(true)
     }
     expect(rewritten("/nexus-24")).toBe(false)

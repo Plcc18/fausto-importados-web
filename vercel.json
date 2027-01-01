@@ -5,6 +5,7 @@
     { "source": "/body-splash", "destination": "/index.html" },
     { "source": "/promocoes", "destination": "/index.html" },
     { "source": "/busca", "destination": "/index.html" },
+    { "source": "/produto/:id([0-9a-f-]{36})", "destination": "/index.html" },
     { "source": "/termos", "destination": "/index.html" },
     { "source": "/privacidade", "destination": "/index.html" },
     { "source": "/cookies", "destination": "/index.html" },

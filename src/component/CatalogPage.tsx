@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react"
+import { useMemo } from "react"
 import { ArrowRight, RotateCcw, Search, Sparkles, X } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import {
@@ -33,17 +33,11 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
   // `replace`: o "voltar" sai da lista, em vez de desfazer cada "Mostrar mais"
   const showMore = () => setParams(changeParams(params, { mostrar: String(view.limit + BATCH_SIZE) }), { replace: true })
 
-  // Link compartilhado (`?produto=`): o produto vem primeiro, e os detalhes dele abrem uma vez
-  const sharedId = page === "search" ? params.get("produto") : null
-  const [openedId, setOpenedId] = useState<string | null>(null)
-  const ackHighlight = useCallback(() => setOpenedId(sharedId), [sharedId])
-
   const available = useMemo(() => pageProducts(products, page), [products, page])
-  const context = useMemo(() => ({ rankedIds: bestSellerIds, firstId: sharedId }), [bestSellerIds, sharedId])
-  const results = useMemo(() => selectProducts(products, page, view, context), [products, page, view, context])
+  const results = useMemo(() => selectProducts(products, page, view, bestSellerIds), [products, page, view, bestSellerIds])
   const unisex = useMemo(
-    () => (suggestsUnisex(page, view) ? selectProducts(products, page, { ...view, gender: "unissex" }, context) : []),
-    [products, page, view, context],
+    () => (suggestsUnisex(page, view) ? selectProducts(products, page, { ...view, gender: "unissex" }, bestSellerIds) : []),
+    [products, page, view, bestSellerIds],
   )
   const shown = results.slice(0, view.limit)
 
@@ -85,14 +79,7 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
         <>
           {isFromCache && <CatalogCacheNotice refreshFailed={refreshFailed} onRetry={retry} />}
           <div data-testid="catalogo" className={GRID}>
-            {shown.map((product) => (
-              <ShopProductCard
-                key={product.id}
-                product={product}
-                highlight={product.id === sharedId && product.id !== openedId}
-                onHighlightAck={ackHighlight}
-              />
-            ))}
+            {shown.map((product) => <ShopProductCard key={product.id} product={product} />)}
           </div>
           {results.length > BATCH_SIZE && (
             <div className="mt-10 flex flex-col items-center gap-4">

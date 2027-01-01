@@ -30,6 +30,10 @@ export const ROUTES = {
 export const ERROR_ROUTE_PATTERN = "/erro/:codigo"
 export const ERROR_ROUTE_CODES = ["403", "500", "502", "503", "504", "conexao"] as const
 
+/** Página de um produto. No `vercel.json`, só identificadores no formato da API: qualquer outro endereço dá 404 real. */
+export const PRODUCT_ROUTE_PATTERN = "/produto/:id"
+export const productPath = (id: string) => `/produto/${encodeURIComponent(id)}`
+
 /** `/#colecao` era a vitrine na página inicial: campanhas e links antigos ainda apontam para ela, que leva a `/perfumes`. */
 export const OLD_CATALOG_HASH = "#colecao"
 

@@ -197,7 +197,7 @@ describe("unissex que também combinam", () => {
     await renderAt("/perfumes?genero=feminino&max=100", catalog)
     expect(screen.getByRole("heading", { name: "Nenhuma fragrância encontrada" })).toBeTruthy()
     expect(suggested()).toEqual(["U0", "U1", "U2", "U3", "U4"])
-    expect(within(block()!).queryByRole("link")).toBeNull()
+    expect(within(block()!).queryByRole("link", { name: /Ver todos/ })).toBeNull()
   })
 
   it.each(["/perfumes", "/perfumes?genero=unissex", "/body-splash?genero=feminino", "/promocoes?genero=feminino"])("não aparece em %s", async (path) => {
@@ -248,16 +248,4 @@ describe("atalhos de preço da página inicial", () => {
     expect(screen.getByRole("link", { name: /Presente/ }).getAttribute("href")).toBe("/perfumes?min=20&max=100")
     expect(screen.getByRole("link", { name: /Luxo/ }).getAttribute("href")).toBe("/perfumes?min=200")
   })
-})
-
-it("link compartilhado (/?produto=) abre os detalhes uma vez, mesmo de um produto do fim da lista", async () => {
-  await renderAt("/?produto=P28&utm_source=whatsapp", many)
-  expect(address()).toBe("/busca?produto=P28&utm_source=whatsapp")
-  expect(within(await screen.findByRole("dialog")).getAllByText("P28").length).toBeGreaterThan(0)
-  // ao fechar, os detalhes chamam `history.back()`: espera, para não devolver o endereço ao teste seguinte
-  const wentBack = new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }))
-  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
-  await wentBack
-  expect(screen.queryByRole("dialog")).toBeNull()
-  expect(names()[0]).toBe("P28")
 })

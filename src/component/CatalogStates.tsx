@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Card, CardContent } from "@/Shadcn-Components/ui/card"
 import { Skeleton } from "@/Shadcn-Components/ui/skeleton"
 import { ErrorView } from "@/component/errors/ErrorView"
@@ -37,8 +37,8 @@ function ProductCardSkeleton() {
   )
 }
 
-/** Grade de skeletons com a mesma grade responsiva do catálogo + mensagem discreta. */
-export function CatalogSkeleton({ count }: { count: number }) {
+/** Aviso de carregamento em volta dos skeletons; se demorar, explica que o servidor pode estar iniciando. */
+function LoadingStatus({ message, children }: { message: string; children: ReactNode }) {
   const [showSlowHint, setShowSlowHint] = useState(false)
 
   useEffect(() => {
@@ -49,19 +49,46 @@ export function CatalogSkeleton({ count }: { count: number }) {
   return (
     <div role="status" aria-live="polite" aria-busy="true">
       <p className="mb-6 text-center text-sm text-muted-foreground">
-        Preparando nossa seleção de fragrâncias...
+        {message}
         {showSlowHint && (
           <span className="mt-1 block text-xs">
             Isso pode levar alguns segundos na primeira visita.
           </span>
         )}
       </p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      {children}
+    </div>
+  )
+}
+
+/** Grade de skeletons com a mesma grade responsiva do catálogo + mensagem discreta. */
+export function CatalogSkeleton({ count }: { count: number }) {
+  return (
+    <LoadingStatus message="Preparando nossa seleção de fragrâncias...">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: count }, (_, i) => (
           <ProductCardSkeleton key={i} />
         ))}
       </div>
-    </div>
+    </LoadingStatus>
+  )
+}
+
+/** Página do produto enquanto o catálogo não chega: foto, nome, preço e botão. */
+export function ProductSkeleton() {
+  return (
+    <LoadingStatus message="Buscando este produto...">
+      <div aria-hidden="true" className="grid gap-6 md:grid-cols-2 md:gap-10 lg:gap-16">
+        <Skeleton className="aspect-square w-full rounded-xl" />
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-9 w-3/4" />
+          <Skeleton className="h-9 w-36" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      </div>
+    </LoadingStatus>
   )
 }
 
