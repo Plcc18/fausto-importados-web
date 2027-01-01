@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Check, ChevronLeft, Heart, MessageCircle, Minus, Plus, RefreshCw, Share2, ShieldCheck, Truck } from "lucide-react"
+import { Check, Heart, MessageCircle, Minus, Plus, RefreshCw, Share2, ShieldCheck, Truck } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
 import { cloudinaryUrl } from "@/lib/campaign/image"
 import { FAMILIES, GENDERS, genderPath } from "@/lib/catalogPages"
@@ -14,6 +14,7 @@ import { Badge } from "@/Shadcn-Components/ui/badge"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { AddToCartButton } from "./AddToCartButton"
 import { CatalogCacheNotice, CatalogError, ProductSkeleton } from "./CatalogStates"
+import { Breadcrumb } from "./Breadcrumb"
 import { OfferBadge } from "./OfferBadge"
 import { ShopProductCard } from "./ShopProductCard"
 import { useShop } from "./useShop"
@@ -32,7 +33,7 @@ export function ProductPage() {
   else content = <ProductNotFound />
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 md:py-10">
+    <div className="mx-auto max-w-7xl px-4 pb-6 pt-2 md:pb-10 md:pt-4">
       {product && isFromCache && <CatalogCacheNotice refreshFailed={refreshFailed} onRetry={retry} />}
       {content}
     </div>
@@ -101,10 +102,7 @@ function ProductDetails({ product }: { product: Product }) {
 
   return (
     <article>
-      <Link to={list.to} className="inline-flex items-center gap-1 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
-        <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-        {list.label}
-      </Link>
+      <Breadcrumb parent={list} current={product.name} />
 
       <div className="mt-2 grid gap-6 md:grid-cols-2 md:gap-10 lg:gap-16">
         <div className="relative flex aspect-square items-center justify-center self-start overflow-hidden rounded-xl border border-border bg-white">
