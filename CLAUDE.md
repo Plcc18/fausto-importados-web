@@ -38,6 +38,7 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 - Edições do painel enviam a `version` lida da API (409 `version_conflict` → atualizar a lista, nunca sobrescrever). POSTs sensíveis enviam `Idempotency-Key` (`src/lib/idempotency.ts`); rota nova desse tipo também deve enviar. Em produção a API exige os dois (`REQUIRE_VERSION` / `REQUIRE_IDEMPOTENCY_KEY` ligadas): sem eles a chamada é recusada.
 
 ### Catálogo, carrinho e pedidos
+- Catálogo, campanha, carrinho e favoritos vivem no `ShopProvider` (`src/component/useShop.ts`), acima das rotas da loja (`ShopLayout` em `App.tsx`). Página nova da loja entra nessa rota-mãe, lê tudo por `useShop()` e mostra produtos com `ShopProductCard`; nunca chame `useProducts` nela, para não buscar o catálogo de novo.
 - `useProducts` faz stale-while-revalidate com cache em `localStorage`, retentativas e timeout longo (a API no Render pode levar cerca de 1 minuto para acordar). Falha de atualização não pode derrubar o catálogo já exibido.
 - Filtros, ordenação e paginação da loja são feitos no cliente sobre a lista completa de `/api/product`.
 - A API devolve `category` em maiúsculas, embora `src/lib/types.ts` declare minúsculas; compare normalizando.

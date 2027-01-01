@@ -322,13 +322,14 @@ export function ProductCard({
 
               <div className="mt-4 flex items-center gap-4">
                 <div className="flex items-center gap-2 rounded-md border border-input">
-                  <Button variant="ghost" size="icon" onClick={() => setQuantity(Math.max(1, quantity - 1))}>
+                  <Button variant="ghost" size="icon" aria-label="Diminuir a quantidade" onClick={() => setQuantity(Math.max(1, quantity - 1))}>
                     <Minus className="h-4 w-4" />
                   </Button>
                   <span className="w-8 text-center font-medium">{quantity}</span>
                   <Button
                     variant="ghost"
                     size="icon"
+                    aria-label="Aumentar a quantidade"
                     onClick={() => {
                       const max = product.stockQuantity ?? Infinity
                       setQuantity(Math.min(quantity + 1, max))

@@ -18,6 +18,7 @@ const toastSuccess = vi.hoisted(() => vi.fn())
 vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn() } }))
 
 const { Store } = await import("./Store")
+const { ShopProvider } = await import("./ShopProvider")
 
 const CATALOG = [
   { id: "p1", name: "Bleu Intense", brand: "Marca", description: "d", price: 100, image: "/x.png", category: "MASCULINO",
@@ -42,7 +43,7 @@ afterEach(() => {
 })
 
 async function renderStore() {
-  render(<MemoryRouter><Store /></MemoryRouter>)
+  render(<MemoryRouter><ShopProvider><Store /></ShopProvider></MemoryRouter>)
   await act(async () => {})
   await screen.findAllByText("Bleu Intense")
 }

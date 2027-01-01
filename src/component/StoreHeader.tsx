@@ -59,7 +59,7 @@ export function StoreHeader({
           {/* Mobile Menu */}
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild>
-              <button className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-muted md:hidden">
+              <button className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-muted lg:hidden">
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Menu</span>
               </button>

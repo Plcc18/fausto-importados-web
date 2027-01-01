@@ -224,7 +224,8 @@ Os itens C01 a C09 vieram do `/code-review` de 27/11/2026, no PR #35; os itens C
 
 Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produção (branch `main`), por isso não são regressão.
 
-- [ ] **C26. No tablet, o cabeçalho fica sem menu nem links** · Importante (anterior às campanhas)
+- [x] **C26. No tablet, o cabeçalho fica sem menu nem links** · Importante (anterior às campanhas)
+  - *Corrigido:* 01/01/2027: o botão do menu aparece até 1023 px, onde os links entram.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [StoreHeader.tsx](../src/component/StoreHeader.tsx), botão do menu (`md:hidden`) e `nav` (`lg:flex`).
   - *Problema:* entre 768 e 1023 px não aparece o botão do menu nem a navegação. Gênero ainda pode ser escolhido nos filtros da vitrine, mas "Promoções" fica sem acesso.
@@ -240,7 +241,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado no Chrome (28/11/2026).*
   - *Sugestão:* tornar o nome do produto um botão que abre os detalhes e, ao fechar, devolver o foco a ele.
 
-- [ ] **C28. Botões só com ícone sem nome para leitores de tela** · Importante (anterior às campanhas)
+- [x] **C28. Botões só com ícone sem nome para leitores de tela** · Importante (anterior às campanhas)
+  - *Corrigido:* 01/01/2027, com `aria-label` na paginação, na busca, nos filtros, no carrinho e na quantidade dos detalhes do produto.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [Store.tsx](../src/component/Store.tsx), setas da paginação, limpar busca e remover filtro; [Cart.tsx](../src/component/Cart.tsx), fechar, remover item, diminuir, aumentar e dispensar o aviso de estoque.
   - *Problema:* o leitor de tela anuncia só "botão".

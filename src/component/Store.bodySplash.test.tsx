@@ -10,6 +10,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
   activeCampaignStore: { refresh: () => {} },
 }))
 const { Store } = await import("./Store")
+const { ShopProvider } = await import("./ShopProvider")
 
 const product = (name: string, price: number, category: string, bodySplash?: boolean) => ({
   id: name, name, brand: "Marca", description: "d", price, image: "/x.png", category, size: "100", inStock: true,
@@ -25,7 +26,7 @@ async function renderStore(content: unknown[], ranges?: unknown) {
     if (url.endsWith("/api/price-ranges") && ranges) return { ok: true, status: 200, json: async () => ranges } as Response
     return { ok: false, status: 404, json: async () => ({}) } as Response
   }))
-  render(<MemoryRouter><Store /></MemoryRouter>)
+  render(<MemoryRouter><ShopProvider><Store /></ShopProvider></MemoryRouter>)
   await act(async () => {})
 }
 const grid = () => document.getElementById("colecao")!

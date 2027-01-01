@@ -39,6 +39,7 @@ const { CAMPAIGN_THEME_ATTRIBUTE } = await import("@/lib/campaign/theme")
 const { CampaignThemeHost } = await import("./CampaignTheme")
 const { CampaignPreviewBar } = await import("./CampaignPreviewBar")
 const { Store } = await import("./Store")
+const { ShopProvider } = await import("./ShopProvider")
 
 const products = [{
   id: "p1", name: "Bleu Intense", brand: "Marca", description: "d", price: 100, image: "/x.png",
@@ -69,7 +70,7 @@ async function renderStore() {
     <MemoryRouter initialEntries={[`/?previa=${ID}`]}>
       <CampaignThemeHost />
       <Routes>
-        <Route path="/" element={<Store />} />
+        <Route path="/" element={<ShopProvider><Store /></ShopProvider>} />
       </Routes>
       <CampaignPreviewBar />
       <LocationProbe />
@@ -134,16 +135,17 @@ describe("prévia sem acesso ou com falha", () => {
     const theme = await import("./CampaignTheme")
     const bar = await import("./CampaignPreviewBar")
     const store = await import("./Store")
-    return { authClient: auth.authClient, CampaignThemeHost: theme.CampaignThemeHost, CampaignPreviewBar: bar.CampaignPreviewBar, Store: store.Store }
+    const shop = await import("./ShopProvider")
+    return { authClient: auth.authClient, CampaignThemeHost: theme.CampaignThemeHost, CampaignPreviewBar: bar.CampaignPreviewBar, Store: store.Store, ShopProvider: shop.ShopProvider }
   }
 
   async function renderTab(modules: Awaited<ReturnType<typeof freshTab>>) {
-    const { CampaignThemeHost: Theme, CampaignPreviewBar: Bar, Store: Page } = modules
+    const { CampaignThemeHost: Theme, CampaignPreviewBar: Bar, Store: Page, ShopProvider: Shop } = modules
     render(
       <MemoryRouter initialEntries={[`/?previa=${ID}`]}>
         <Theme />
         <Routes>
-          <Route path="/" element={<Page />} />
+          <Route path="/" element={<Shop><Page /></Shop>} />
         </Routes>
         <Bar />
       </MemoryRouter>,

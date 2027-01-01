@@ -17,6 +17,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 
 const { StoreHero } = await import("./StoreHero")
 const { Store } = await import("./Store")
+const { ShopProvider } = await import("./ShopProvider")
 
 const DESKTOP = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/bf-desktop.jpg"
 const MOBILE = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/bf-mobile.jpg"
@@ -257,7 +258,7 @@ describe("loja inteira", () => {
 
     render(
       <MemoryRouter>
-        <Store />
+        <ShopProvider><Store /></ShopProvider>
       </MemoryRouter>,
     )
 

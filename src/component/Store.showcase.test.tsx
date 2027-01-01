@@ -10,6 +10,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
   activeCampaignStore: { refresh: () => {} },
 }))
 const { Store } = await import("./Store")
+const { ShopProvider } = await import("./ShopProvider")
 
 // 15 produtos (2 páginas), do mais antigo (P01) ao mais novo (P15); P15 e P02 são destaque
 const name = (n: number) => `P${String(n).padStart(2, "0")}`
@@ -28,7 +29,7 @@ async function renderStore(featured: number[], ranking?: number[], launches: Rec
     if (!url.endsWith("/best-sellers")) return { ok: true, status: 200, json: async () => ({ content: catalog(featured) }) } as Response
     return { ok: ranking !== undefined, status: ranking ? 200 : 500, json: async () => ({ productIds: ranking?.map(name) }) } as Response
   }))
-  render(<MemoryRouter><Store /></MemoryRouter>)
+  render(<MemoryRouter><ShopProvider><Store /></ShopProvider></MemoryRouter>)
   await act(async () => {})
 }
 const names = (root: HTMLElement) => within(root).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)

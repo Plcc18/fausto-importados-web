@@ -18,6 +18,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 
 const { CampaignDecorations } = await import("./CampaignDecorations")
 const { Store } = await import("./Store")
+const { ShopProvider } = await import("./ShopProvider")
 
 const layer = () => screen.queryByTestId("campaign-decorations")
 const particles = (type?: DecorationType) =>
@@ -127,7 +128,7 @@ describe("na loja", () => {
   async function renderStore() {
     render(
       <MemoryRouter>
-        <Store />
+        <ShopProvider><Store /></ShopProvider>
       </MemoryRouter>,
     )
     await act(async () => {})
