@@ -7,7 +7,6 @@ export type OlfativeFamily =
   | 'oriental' | 'aquatico' | 'frutado' | 'gourmand'
   | 'aromatico' | 'fougere' | 'chipre' | 'couro'
 export type Concentration = 'todos' | 'edt' | 'edp' | 'parfum' | 'extrait'
-export type SortKey = 'default' | 'price_asc' | 'price_desc' | 'newest' | 'best_sellers'
 
 export interface Filters {
   gender: GenderFilter

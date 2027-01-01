@@ -1,5 +1,5 @@
 /**
- * Organização da página inicial: seções fixas da loja ("Destaques", "Mais vendidos" e as novidades) e a ordem padrão da vitrine.
+ * Organização da página inicial: seções fixas da loja ("Destaques", "Mais vendidos" e as novidades) e a ordem da vitrine.
  * As seções saem do catálogo já carregado (mais vendidos e novidades só trazem os IDs) e não dependem de campanha.
  * Cada seção mostra os próprios produtos, mesmo que outra já mostre algum deles: o que foi escolhido no painel não some.
  */
@@ -40,9 +40,9 @@ export function compareNewest(a: Product, b: Product): number {
 const section = (title: string, slug: string, products: Product[]): ShowcaseSection | null =>
   products.length > 0 ? { title, slug, products } : null
 
-/** Seção "Destaques": os marcados como destaque no painel, do mais novo para o mais antigo. Esgotado não entra. */
-export function featuredSection(products: readonly Product[]): ShowcaseSection | null {
-  return section("Destaques", FEATURED_SLUG, products.filter((p) => p.featured === true && p.inStock).sort(compareNewest))
+/** Seção "Destaques": os marcados no painel, na mesma ordem em que abrem a vitrine. Esgotado não entra. */
+export function featuredSection(products: readonly Product[], rankedIds: readonly string[]): ShowcaseSection | null {
+  return section("Destaques", FEATURED_SLUG, sortProducts(products.filter((p) => p.featured === true && p.inStock), "relevance", { rankedIds }))
 }
 
 /** Os produtos desses IDs, na ordem deles. Fora do catálogo ou esgotado não entra. */
@@ -63,23 +63,48 @@ export function bestSellersSection(products: readonly Product[], rankedIds: read
   return ranked.length >= MIN_BEST_SELLERS ? section("Mais vendidos", BEST_SELLERS_SLUG, ranked) : null
 }
 
-/** Ordenação "Mais vendidos": os classificados na frente; o resto mantém a ordem em que estava. */
-export function sortByRanking(products: readonly Product[], rankedIds: readonly string[]): Product[] {
-  const rank = new Map(rankedIds.map((id, i) => [id, i]))
-  const position = (p: Product) => rank.get(p.id) ?? rankedIds.length
-  return [...products].sort((a, b) => position(a) - position(b))
-}
-
 // Sem diferenciar acento nem maiúscula, e com "Perfume 2" antes de "Perfume 10"
 const alphabetical = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true })
+const byName = (a: Product, b: Product) => alphabetical.compare(a.name.trim(), b.name.trim())
+const byBrand = (a: Product, b: Product) => alphabetical.compare(a.brand.trim(), b.brand.trim()) || byName(a, b)
+
+const isSoldOut = (p: Product) => !p.inStock || (p.stockQuantity !== undefined && p.stockQuantity <= 0)
+
+/** Compara pela posição na classificação; quem não está nela vem depois, empatado. */
+function compareRanking(rankedIds: readonly string[]) {
+  const rank = new Map(rankedIds.map((id, i) => [id, i]))
+  const position = (p: Product) => rank.get(p.id) ?? rankedIds.length
+  return (a: Product, b: Product) => position(a) - position(b)
+}
+
+export type SortKey = "relevance" | "best_sellers" | "newest" | "price_asc" | "price_desc" | "name"
+
+interface SortContext {
+  /** Mais vendidos, do primeiro ao último (`[]` sem vendas ou sem resposta da API). */
+  rankedIds: readonly string[]
+  /** Link compartilhado (`?produto=`): na relevância, antes de todos, porque os detalhes só abrem se o card estiver na página 1. */
+  firstId?: string | null
+}
 
 /**
- * Ordem padrão da vitrine: marca e nome, de A a Z, com os esgotados no fim.
- * `firstId` (link compartilhado, `?produto=`) vem antes de todos: os detalhes só abrem se o card estiver na página 1.
+ * Ordem da vitrine. "Relevância", a padrão: destaques do painel, mais vendidos e o resto por marca, de A a Z.
+ * Em qualquer ordenação, os esgotados vão para o fim, e os empates seguem a relevância.
  */
-export function defaultOrder(products: readonly Product[], firstId: string | null): Product[] {
-  const soldOut = (p: Product) => !p.inStock || (p.stockQuantity !== undefined && p.stockQuantity <= 0)
-  const rank = (p: Product) => (p.id === firstId ? 0 : soldOut(p) ? 2 : 1)
+export function sortProducts(products: readonly Product[], key: SortKey, { rankedIds, firstId = null }: SortContext): Product[] {
+  const byRanking = compareRanking(rankedIds)
+  const ranked = new Set(rankedIds)
+  const group = (p: Product) => (p.featured ? 0 : ranked.has(p.id) ? 1 : 2)
+  const byRelevance = (a: Product, b: Product) =>
+    group(a) - group(b) || byRanking(a, b) || (a.featured ? compareNewest(a, b) : 0) || byBrand(a, b)
+  const isFirst = (p: Product) => (key === "relevance" && p.id === firstId ? 1 : 0)
+  const compare: Record<SortKey, (a: Product, b: Product) => number> = {
+    relevance: byRelevance,
+    best_sellers: byRanking,
+    newest: compareNewest,
+    price_asc: (a, b) => a.price - b.price,
+    price_desc: (a, b) => b.price - a.price,
+    name: byName,
+  }
   return [...products].sort((a, b) =>
-    rank(a) - rank(b) || alphabetical.compare(a.brand.trim(), b.brand.trim()) || alphabetical.compare(a.name.trim(), b.name.trim()))
+    isFirst(b) - isFirst(a) || Number(isSoldOut(a)) - Number(isSoldOut(b)) || compare[key](a, b) || byRelevance(a, b))
 }

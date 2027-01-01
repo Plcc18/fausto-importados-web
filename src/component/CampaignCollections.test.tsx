@@ -299,18 +299,16 @@ describe("selo no card", () => {
     expect(badge.querySelector(".truncate")?.textContent).toBe("Dia dos Namorados")
   })
 
-  it.each([
-    ["Destaque", { featured: true }],
-    ["Oferta", { originalPrice: 999 }],
-  ])("com \"%s\" no card, a faixa continua no topo e ele desce abaixo dela", async (label, change) => {
+  it("com \"Oferta\" no card, a faixa continua no topo e ela desce abaixo da faixa", async () => {
     // O "p3" é o primeiro da coleção; a troca vale só para este teste
     const original = CATALOG[2]
-    CATALOG[2] = { ...original, ...change }
+    const onSale = { ...original, originalPrice: 999 }
+    CATALOG[2] = onSale
     try {
       withCampaign()
       await renderStore()
 
-      const text = within(document.getElementById("colecao")!).getByText(new RegExp(`^${label}`))
+      const text = within(document.getElementById("colecao")!).getByText(/^Oferta/)
       const tag = text.closest("[data-slot=badge]") as HTMLElement
       const badge = within(tag.parentElement!).getByTitle("Black Friday")
       expect(badge.className).toContain("top-0")

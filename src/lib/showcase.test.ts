@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Product } from "./types"
-import { bestSellersSection, compareNewest, defaultOrder, featuredSection, launchSection, sortByRanking } from "./showcase"
+import { bestSellersSection, compareNewest, featuredSection, launchSection, sortProducts, type SortKey } from "./showcase"
 
 const product = (id: string, day: number, extra: Partial<Product> = {}) =>
   ({ id, name: id, brand: "Marca", price: 10, inStock: true, featured: false, createdAt: `2026-08-0${day}T10:00:00.123`, ...extra }) as Product
@@ -8,13 +8,14 @@ const ids = (list: Product[]) => list.map((p) => p.id)
 
 describe("featuredSection", () => {
   it("sem destaque marcado, ou só com esgotados, não há seção", () => {
-    expect(featuredSection([product("a", 1)])).toBeNull()
-    expect(featuredSection([product("a", 1, { featured: true, inStock: false })])).toBeNull()
+    expect(featuredSection([product("a", 1)], [])).toBeNull()
+    expect(featuredSection([product("a", 1, { featured: true, inStock: false })], [])).toBeNull()
   })
 
-  it("traz todos os destaques, do mais novo ao mais antigo", () => {
-    const section = featuredSection([1, 2, 3, 4, 5].map((d) => product(`p${d}`, d, { featured: true })))!
-    expect(ids(section.products)).toEqual(["p5", "p4", "p3", "p2", "p1"])
+  it("traz todos os destaques: os mais vendidos primeiro e os outros do mais novo ao mais antigo", () => {
+    const list = [1, 2, 3, 4, 5].map((d) => product(`p${d}`, d, { featured: true }))
+    expect(ids(featuredSection(list, [])!.products)).toEqual(["p5", "p4", "p3", "p2", "p1"])
+    expect(ids(featuredSection(list, ["p2", "fora", "p4"])!.products)).toEqual(["p2", "p4", "p5", "p3", "p1"])
   })
 })
 
@@ -29,10 +30,6 @@ describe("mais vendidos", () => {
     expect(bestSellersSection(list, ["p1", "p2", "p3"])).toBeNull()
     const soldOut = list.map((p) => (p.id === "p4" ? { ...p, inStock: false } : p))
     expect(bestSellersSection(soldOut, ["p1", "p2", "p3", "p4"])).toBeNull()
-  })
-
-  it("a ordenação põe os classificados na frente e mantém a ordem dos demais", () => {
-    expect(ids(sortByRanking(list, ["p5", "p2"]))).toEqual(["p5", "p2", "p1", "p3", "p4", "p6"])
   })
 })
 
@@ -52,8 +49,24 @@ describe("novidades", () => {
   })
 })
 
-describe("defaultOrder", () => {
-  it("marca e nome de A a Z, sem diferenciar maiúscula nem acento, e com os números em ordem", () => {
+describe("sortProducts", () => {
+  const sorted = (list: Product[], key: SortKey, rankedIds: string[] = [], firstId: string | null = null) =>
+    ids(sortProducts(list, key, { rankedIds, firstId }))
+
+  it("relevância: destaques, mais vendidos, o resto de A a Z e esgotados no fim", () => {
+    const list = [
+      product("a", 1), product("b", 1), product("c", 1), product("vendido2", 1), product("vendido1", 1),
+      product("destaqueVelho", 1, { featured: true }), product("destaqueNovo", 2, { featured: true }),
+      product("destaqueEsgotado", 3, { featured: true, inStock: false }), product("semEstoque", 1, { stockQuantity: 0 }),
+    ]
+    expect(sorted(list, "relevance", ["vendido1", "vendido2", "semEstoque"])).toEqual([
+      "destaqueNovo", "destaqueVelho", "vendido1", "vendido2", "a", "b", "c", "destaqueEsgotado", "semEstoque",
+    ])
+    // sem vendas, os vendidos voltam ao A a Z
+    expect(sorted(list, "relevance").slice(0, 7)).toEqual(["destaqueNovo", "destaqueVelho", "a", "b", "c", "vendido1", "vendido2"])
+  })
+
+  it("sem destaques nem vendas: marca e nome de A a Z, sem diferenciar maiúscula nem acento, e com os números em ordem", () => {
     const list = [
       product("1", 1, { brand: "Zimaya", name: "Rabab" }),
       product("2", 3, { brand: "lattafa", name: "Yara 10" }),
@@ -61,15 +74,33 @@ describe("defaultOrder", () => {
       product("4", 2, { brand: "Lattafa", name: "Ásad" }),
       product("5", 2, { brand: "Armaf", name: "Club" }),
     ]
-    expect(ids(defaultOrder(list, null))).toEqual(["5", "4", "3", "2", "1"])
+    expect(sorted(list, "relevance")).toEqual(["5", "4", "3", "2", "1"])
   })
 
-  it("esgotados no fim, também de A a Z; o do link compartilhado antes de todos", () => {
+  it("o produto do link compartilhado abre a relevância, mesmo esgotado, e não interfere nas outras", () => {
+    const list = [product("a", 1, { featured: true }), product("b", 1), product("c", 1, { inStock: false })]
+    expect(sorted(list, "relevance", [], "c")).toEqual(["c", "a", "b"])
+    expect(sorted(list, "name", [], "c")).toEqual(["a", "b", "c"])
+  })
+
+  it.each<[SortKey, string[]]>([
+    ["best_sellers", ["c", "a", "b", "esgotado"]],
+    ["newest", ["b", "c", "a", "esgotado"]],
+    ["price_asc", ["c", "a", "b", "esgotado"]],
+    ["price_desc", ["a", "b", "c", "esgotado"]],
+    ["name", ["b", "a", "c", "esgotado"]],
+  ])("%s: esgotado no fim, e empate na ordem da relevância", (key, expected) => {
     const list = [
-      product("a", 1, { inStock: false }), product("d", 1), product("b", 1, { stockQuantity: 0 }), product("c", 1),
+      product("esgotado", 9, { price: 1, name: "0", inStock: false }),
+      product("b", 3, { price: 20, name: "Alfa" }), product("a", 1, { price: 20, name: "Beta", featured: true }), product("c", 2, { price: 10, name: "Gama" }),
     ]
-    expect(ids(defaultOrder(list, null))).toEqual(["c", "d", "a", "b"])
-    expect(ids(defaultOrder(list, "b"))).toEqual(["b", "c", "d", "a"])
+    expect(sorted(list, key, ["esgotado", "c"])).toEqual(expected)
+  })
+
+  it("não altera a lista recebida", () => {
+    const list = [product("b", 1), product("a", 1)]
+    sorted(list, "relevance")
+    expect(ids(list)).toEqual(["b", "a"])
   })
 })
 
