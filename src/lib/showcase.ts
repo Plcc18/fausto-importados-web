@@ -1,5 +1,5 @@
 /**
- * Organização da página inicial: seções fixas da loja ("Destaques", "Mais vendidos" e as novidades) e a ordem da vitrine.
+ * Organização da página inicial: seções fixas da loja ("Destaques", novidades, "Body Splash" e "Mais vendidos") e a ordem da vitrine.
  * As seções saem do catálogo já carregado (mais vendidos e novidades só trazem os IDs) e não dependem de campanha.
  * Cada seção mostra os próprios produtos, mesmo que outra já mostre algum deles: o que foi escolhido no painel não some.
  */
@@ -7,12 +7,14 @@ import type { ResolvedCollection } from "@/lib/campaign/collections"
 import type { Launch } from "@/lib/homeExtras"
 import { isOnSale } from "@/lib/pricing"
 import type { Product } from "@/lib/types"
+import { ROUTES } from "@/routes"
 
 /** Quantos produtos cada seção mostra antes do "Ver todos". */
 export const SECTION_PREVIEW_SIZE = 4
 
 /** `?colecao=` das seções. Compridos de propósito, para não coincidirem com os das coleções de campanha. */
 export const FEATURED_SLUG = "destaques-da-loja"
+export const BODY_SPLASH_SLUG = "body-splash-da-loja"
 export const BEST_SELLERS_SLUG = "mais-vendidos-da-loja"
 /** Pelo id: o link continua valendo se a novidade mudar de nome. */
 export const launchSlug = (id: string) => `novidade-${id}`
@@ -24,10 +26,12 @@ export const sectionElementId = (slug: string) => `secao-${slug}`
 export const MIN_BEST_SELLERS = 4
 
 export interface ShowcaseSection extends ResolvedCollection {
-  /** Novidade: ganha a etiqueta "Novidade", e o botão "Novidades" do topo leva até ela. */
+  /** Novidade: ganha a etiqueta "Novidade". */
   isLaunch?: boolean
   /** Card largo, com descrição: um produto sozinho num card comum deixaria a fileira vazia. */
   wide?: boolean
+  /** Página com todos: "Ver todos" leva até ela, em vez de abrir a seção no lugar. */
+  allHref?: string
 }
 
 /** Do cadastro mais novo para o mais antigo; sem data (cache antigo), vai para o fim. */
@@ -44,6 +48,13 @@ const section = (title: string, slug: string, products: Product[]): ShowcaseSect
 /** Seção "Destaques": os marcados no painel, na mesma ordem em que abrem a vitrine. Esgotado não entra. */
 export function featuredSection(products: readonly Product[], rankedIds: readonly string[]): ShowcaseSection | null {
   return section("Destaques", FEATURED_SLUG, sortProducts(products.filter((p) => p.featured === true && p.inStock), "relevance", { rankedIds }))
+}
+
+/** Seção "Body Splash", na ordem da loja; "Ver todos" abre a página deles. Esgotado não entra. */
+export function bodySplashSection(products: readonly Product[], rankedIds: readonly string[]): ShowcaseSection | null {
+  const splashes = sortProducts(products.filter((p) => p.bodySplash === true && p.inStock), "relevance", { rankedIds })
+  const result = section("Body Splash", BODY_SPLASH_SLUG, splashes)
+  return result && { ...result, allHref: ROUTES.bodySplash, wide: splashes.length === 1 }
 }
 
 /** Os produtos desses IDs, na ordem deles. Fora do catálogo ou esgotado não entra. */

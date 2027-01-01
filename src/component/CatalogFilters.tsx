@@ -5,6 +5,7 @@ import {
 import {
   FAMILIES, GENDERS, sortParam, type CatalogPageId, type CatalogParamChanges, type CatalogView, type Family,
 } from "@/lib/catalogPages"
+import type { PriceRange } from "@/lib/priceRanges"
 import type { SortKey } from "@/lib/showcase"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/Shadcn-Components/ui/badge"
@@ -47,12 +48,14 @@ interface CatalogFiltersProps {
   hasBestSellers: boolean
   /** A página tem perfumes e body splash: dá para ver só os body splash. */
   hasBothKinds: boolean
+  /** "Presente" e "Luxo", com as faixas ajustadas no painel. */
+  priceShortcuts: { label: string; range: PriceRange }[]
   /** `typing`: o "voltar" não passa por cada pedaço digitado. */
   onChange: (changes: CatalogParamChanges, typing?: boolean) => void
 }
 
 /** Ordenação e filtros das páginas de produtos. */
-export function CatalogFilters({ page, view, params, hasBestSellers, hasBothKinds, onChange }: CatalogFiltersProps) {
+export function CatalogFilters({ page, view, params, hasBestSellers, hasBothKinds, priceShortcuts, onChange }: CatalogFiltersProps) {
   const sortOptions = (Object.keys(SORT_LABELS) as SortKey[])
     .filter((key) => (key !== "best_sellers" || hasBestSellers) && (key !== "discount" || page === "sale"))
   return (
@@ -153,6 +156,16 @@ export function CatalogFilters({ page, view, params, hasBestSellers, hasBothKind
           </div>
         </PopoverContent>
       </Popover>
+
+      {priceShortcuts.map(({ label, range: { min, max } }) => {
+        const active = view.min === min && view.max === max
+        return (
+          <button key={label} aria-pressed={active} className={pill(active)}
+            onClick={() => onChange(active ? { min: null, max: null } : { min: min?.toString() ?? null, max: max?.toString() ?? null })}>
+            {label}
+          </button>
+        )
+      })}
     </div>
   )
 }

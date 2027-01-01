@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowRight, ChevronDown } from "lucide-react"
+import { Link } from "react-router-dom"
 import type { Product } from "@/lib/types"
 import type { ResolvedCollection } from "@/lib/campaign/collections"
 import { SECTION_PREVIEW_SIZE, sectionElementId, type ShowcaseSection } from "@/lib/showcase"
+import { FROM_TOP } from "@/lib/fromTop"
 import { cn } from "@/lib/utils"
 import { Button } from "@/Shadcn-Components/ui/button"
 
@@ -21,13 +23,13 @@ interface CampaignCollectionsProps {
 }
 
 /**
- * Seções entre o banner e a vitrine: coleções da campanha (T24) e as fixas da loja, todas iguais. Fechadas, mostram
+ * Seções da página inicial: coleções da campanha (T24) e as fixas da loja, todas iguais. Fechadas, mostram
  * até 4 produtos; no celular, numa fileira que desliza, para não alongar a página. Sem nenhuma, não aparece nada.
  */
 export function CampaignCollections({ collections, sections = [], renderProduct, expanded, onToggle }: CampaignCollectionsProps) {
   if (collections.length + sections.length === 0) return null
   return (
-    <div className="space-y-16 px-4 py-12 md:py-16" data-testid="campaign-collections">
+    <div className="space-y-12 px-4 pb-12 pt-8 md:space-y-16 md:py-16" data-testid="campaign-collections">
       {[...collections, ...sections].map((s: ShowcaseSection) => (
         <Section key={s.slug} section={s} renderProduct={renderProduct} open={expanded.has(s.slug)} onToggle={() => onToggle(s.slug)} />
       ))}
@@ -44,13 +46,14 @@ function closedHeight(list: HTMLElement): number {
   return first ? first.getBoundingClientRect().bottom - list.getBoundingClientRect().top : list.offsetHeight
 }
 
-function Section({ section, open, onToggle, renderProduct }: {
+function Section({ section, open: isExpanded, onToggle, renderProduct }: {
   section: ShowcaseSection
   open: boolean
   onToggle: () => void
   renderProduct: RenderProduct
 }) {
-  const { title, slug, products, wide = false } = section
+  const { title, slug, products, wide = false, allHref } = section
+  const open = isExpanded && !allHref // quem tem página própria não abre no lugar
   const root = useRef<HTMLElement>(null)
   const list = useRef<HTMLDivElement>(null)
 
@@ -102,7 +105,21 @@ function Section({ section, open, onToggle, renderProduct }: {
 
   const headingId = `colecao-${slug}`
   const listId = `lista-${slug}`
-  const label = open ? "Mostrar menos" : `Ver todos (${products.length})`
+  const label = open ? "Mostrar menos" : allHref ? "Ver todos" : `Ver todos (${products.length})`
+  const endOfRow = {
+    "aria-hidden": true,
+    tabIndex: -1,
+    "data-testid": "ver-todos-fim",
+    className: "flex snap-start flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm font-medium text-card-foreground shadow-sm transition-transform active:scale-[0.98] md:hidden",
+    children: (
+      <>
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <ArrowRight className="h-5 w-5" />
+        </span>
+        {label}
+      </>
+    ),
+  }
   return (
     <section ref={root} id={sectionElementId(slug)} aria-labelledby={headingId} className="mx-auto max-w-7xl scroll-mt-28 md:scroll-mt-36">
       <div className="mb-6 flex items-end justify-between gap-4">
@@ -116,7 +133,14 @@ function Section({ section, open, onToggle, renderProduct }: {
           </h2>
         </div>
         {/* Só quando há o que abrir. Com 4, o computador e o celular já mostram todos, mas o tablet esconde o último */}
-        {products.length >= SECTION_PREVIEW_SIZE && (
+        {allHref ? (
+          <Button asChild variant="ghost" className="shrink-0">
+            <Link to={allHref} state={FROM_TOP} aria-label={`Ver todos: ${title}`}>
+              {label}
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </Button>
+        ) : products.length >= SECTION_PREVIEW_SIZE && (
           <Button
             variant="ghost"
             className={cn("shrink-0", products.length === SECTION_PREVIEW_SIZE && "max-md:hidden lg:hidden")}
@@ -163,21 +187,9 @@ function Section({ section, open, onToggle, renderProduct }: {
         })}
         {/* Fim da fileira no celular: sem ele, pareceria que não há mais nada. Repete o botão do título, que já atende
             teclado e leitor de tela */}
-        {!showAll && hasMore && (
-          <button
-            type="button"
-            aria-hidden="true"
-            tabIndex={-1}
-            data-testid="ver-todos-fim"
-            onClick={toggle}
-            className="flex snap-start flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm font-medium text-card-foreground shadow-sm transition-transform active:scale-[0.98] md:hidden"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <ArrowRight className="h-5 w-5" />
-            </span>
-            {label}
-          </button>
-        )}
+        {!showAll && hasMore && (allHref
+          ? <Link to={allHref} state={FROM_TOP} {...endOfRow} />
+          : <button type="button" onClick={toggle} {...endOfRow} />)}
       </div>
       {stops > 1 && (
         <div aria-hidden="true" data-testid="pontos" className="mt-3 flex justify-center gap-1.5 md:hidden">

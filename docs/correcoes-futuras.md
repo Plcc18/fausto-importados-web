@@ -277,7 +277,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado no Chrome (28/11/2026).*
   - *Sugestão:* título por página e uma descrição no `index.html`.
 
-- [ ] **C32. Título principal da loja é lido sem espaços** · Menor (anterior às campanhas)
+- [x] **C32. Título principal da loja é lido sem espaços** · Menor (anterior às campanhas)
+  - *Corrigido:* 01/01/2027, com os espaços no próprio texto.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [StoreHero.tsx](../src/component/StoreHero.tsx), `h1` do hero padrão.
   - *Problema:* o texto do `h1` é "A arte daperfumariaao seu alcance": o espaço visual vem da margem, e leitores de tela e buscadores juntam as palavras.
@@ -285,7 +286,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado no Chrome (28/11/2026).*
   - *Sugestão:* acrescentar os espaços no texto e ajustar a margem.
 
-- [ ] **C33. Logo da página inicial pesa 2,7 MB** · Importante (anterior às campanhas)
+- [x] **C33. Logo da página inicial pesa 2,7 MB** · Importante (anterior às campanhas)
+  - *Corrigido:* 01/01/2027: versões WebP de 19 KB e 61 KB, com largura e altura informadas. O PNG saiu do site.
   - *Origem:* medição de desempenho da T38 (28/11/2026).
   - *Onde:* `public/logoLoja.png`, usado em [StoreHero.tsx](../src/component/StoreHero.tsx).
   - *Problema:* a imagem tem 1536 × 1024 e aparece com no máximo 448 px de largura. No celular com internet lenta, é o último grande conteúdo a aparecer (cerca de 16 s) e disputa a rede com o resto. A página também se desloca ao carregar (CLS 0,134, acima do limite de 0,1).

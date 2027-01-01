@@ -3,7 +3,6 @@
  * filtros, que ficam no endereço para o link poder ser compartilhado e o "voltar" do navegador funcionar.
  */
 import { isOnSale } from "@/lib/pricing"
-import type { PriceRange } from "@/lib/priceRanges"
 import { searchProducts } from "@/lib/productSearch"
 import { sortProducts, type SortKey } from "@/lib/showcase"
 import type { Product } from "@/lib/types"
@@ -119,8 +118,6 @@ const pathWith = (path: string, changes: CatalogParamChanges) => {
 }
 export const genderPath = (gender: Gender) => pathWith(ROUTES.perfumes, { genero: gender })
 export const searchPath = (term: string) => pathWith(ROUTES.search, { q: term.trim() })
-export const priceRangePath = ({ min, max }: PriceRange) =>
-  pathWith(ROUTES.perfumes, { min: min === null ? null : String(min), max: max === null ? null : String(max) })
 
 export function catalogTitle(page: CatalogPageId, { search, gender }: CatalogView): string {
   const option = GENDERS.find((g) => g.value === gender)
