@@ -158,3 +158,37 @@ it("favoritos abrem numa lateral, do último ao primeiro, sem filtrar a vitrine;
   fireEvent.click(panel.getByRole("button", { name: /Ver carrinho \(1\)/ }))
   expect(within(await screen.findByRole("dialog")).getByText("Seu Carrinho")).toBeTruthy()
 })
+
+it("buscando ou filtrando, a vitrine vira \"Resultados\" e o botão traz a loja completa de volta", async () => {
+  await renderStore([2, 15])
+  const title = () => within(grid()).getByRole("heading", { level: 2 }).textContent
+  const back = () => within(grid()).queryByRole("button", { name: /Voltar à loja completa/ })
+  const search = screen.getByPlaceholderText(/^Buscar por marca/) as HTMLInputElement
+  expect([title(), back()]).toEqual(["Nossa Coleção", null])
+
+  fireEvent.change(search, { target: { value: "P03" } })
+  await vi.waitFor(() => expect(title()).toBe("Resultados"))
+  expect(within(grid()).getByText(/1 fragrância para “P03”/)).toBeTruthy()
+  expect(screen.queryByRole("region", { name: "Destaques" })).toBeNull()
+
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+  fireEvent.click(back()!)
+  // na hora, sem esperar a pausa da digitação: a página rola logo em seguida
+  expect([title(), back(), search.value]).toEqual(["Nossa Coleção", null, ""])
+  expect(names(grid())).toHaveLength(12)
+  await nextFrame()
+  expect((scroll.mock.contexts as Element[])[0].contains(region("Destaques"))).toBe(true)
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Promoções" })[0])
+  expect(title()).toBe("Resultados")
+  expect(back()).toBeTruthy()
+})
+
+it("com uma busca ligada, \"Novidades\" também leva até a novidade", async () => {
+  await renderStore([], undefined, { "Body Splash": [6] })
+  fireEvent.change(screen.getByPlaceholderText(/^Buscar por marca/), { target: { value: "P03" } })
+  await vi.waitFor(() => expect(names(grid())).toEqual(["P03"]))
+  fireEvent.click(screen.getByRole("button", { name: /Novidades/ }))
+  expect(region("Body Splash")).toBeTruthy()
+})
