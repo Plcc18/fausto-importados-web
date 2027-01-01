@@ -22,7 +22,7 @@ const CATALOG = [
   product("Brisa", 50, "FEMININO", { bodySplash: true, originalPrice: 100 }),
   product("Citrus", 60, "MASCULINO", { bodySplash: true }),
 ]
-const many = Array.from({ length: 30 }, (_, i) => product(`P${String(i + 1).padStart(2, "0")}`, 100, "MASCULINO"))
+const many = Array.from({ length: 60 }, (_, i) => product(`P${String(i + 1).padStart(2, "0")}`, 100, "MASCULINO"))
 
 function Probe() {
   const { pathname, search } = useLocation()
@@ -86,7 +86,7 @@ describe("cada página", () => {
     ["/busca?q=body+splash", "Resultados para “body splash”", ["Brisa", "Citrus"]],
     ["/busca?tipo=body-splash&genero=feminino", "Todos os produtos", ["Brisa"]],
     ["/perfumes?familia=floral&max=100", "Perfumes", ["Aventus"]],
-    ["/perfumes?genero=xyz&min=abc&ordem=zzz&pagina=-3", "Perfumes", ["Aventus", "Baccarat"]],
+    ["/perfumes?genero=xyz&min=abc&ordem=zzz&mostrar=-3", "Perfumes", ["Aventus", "Baccarat"]],
   ])("%s abre por link direto, com título próprio", async (path, heading, products) => {
     await renderAt(path)
     expect([title(), names()]).toEqual([heading, products])
@@ -146,18 +146,24 @@ describe("filtros no endereço", () => {
     expect(address()).toBe("/")
   })
 
-  it("a página da lista fica no endereço e volta para a primeira quando o filtro muda", async () => {
-    await renderAt("/perfumes", many)
-    fireEvent.click(screen.getByRole("button", { name: "3" }))
-    expect([address(), names()]).toEqual(["/perfumes?pagina=3", many.slice(24).map((p) => p.name)])
-    pick("Relevância", "Novidades")
-    expect(address()).toBe("/perfumes?ordem=novidades")
+  it("\"Mostrar mais\" traz mais 24 e fica no endereço: recarregar mantém, e o filtro recomeça", async () => {
+    await renderAt("/", many)
+    fireEvent.click(menu("Masculino"))
+    expect([names().length, screen.getByText(/^Mostrando/).textContent]).toEqual([24, "Mostrando 24 de 60"])
+    for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole("button", { name: "Mostrar mais" }))
+    expect([address(), names()]).toEqual(["/perfumes?genero=masculino&mostrar=72", many.map((p) => p.name)])
+    expect(screen.queryByRole("button", { name: "Mostrar mais" })).toBeNull()
+    await back() // sai da lista, sem desfazer cada leva
+    expect(address()).toBe("/")
     cleanup()
-    await renderAt("/perfumes?pagina=99", many) // além da última: a última
-    expect(names()).toHaveLength(6)
+
+    await renderAt("/perfumes?mostrar=48", many)
+    expect(names()).toHaveLength(48)
+    pick("Relevância", "Novidades")
+    expect([address(), names().length]).toEqual(["/perfumes?ordem=novidades", 24])
   })
 
-  it("página nova, troca de gênero no menu e página da lista abrem no topo; filtro e voltar não rolam", async () => {
+  it("página nova e troca de gênero no menu abrem no topo; filtro, \"Mostrar mais\" e voltar não rolam", async () => {
     await renderAt("/", many)
     const scrolls = () => vi.mocked(window.scrollTo).mock.calls.length
     fireEvent.click(menu("Masculino"))
@@ -165,11 +171,38 @@ describe("filtros no endereço", () => {
     fireEvent.click(menu("Unissex"))
     expect(scrolls()).toBe(2)
     fireEvent.click(menu("Masculino"))
-    fireEvent.click(screen.getByRole("button", { name: "2" }))
-    expect(scrolls()).toBe(4)
+    expect(scrolls()).toBe(3)
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar mais" }))
     pick("Relevância", "Menor preço")
     await back()
-    expect(scrolls()).toBe(4)
+    expect(scrolls()).toBe(3)
+  })
+})
+
+describe("unissex que também combinam", () => {
+  const unisex = Array.from({ length: 10 }, (_, i) => product(`U${i}`, i < 5 ? 80 : 200, "UNISSEX"))
+  const catalog = [...CATALOG, ...unisex, product("Névoa", 50, "UNISSEX", { bodySplash: true })]
+  const block = () => screen.queryByRole("region", { name: "Unissex que também combinam" })
+  const suggested = () => within(block()!).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
+
+  it("aparece abaixo de Feminino e Masculino, só com perfumes e sem repetir a lista", async () => {
+    await renderAt("/perfumes?genero=feminino", catalog)
+    expect(names()).toEqual(["Baccarat"])
+    expect(suggested()).toEqual(unisex.slice(0, 8).map((p) => p.name))
+    fireEvent.click(within(block()!).getByRole("link", { name: "Ver todos os unissex (10)" }))
+    expect([address(), names().length, block()]).toEqual(["/perfumes?genero=unissex", 10, null])
+  })
+
+  it("segue os outros filtros, e aparece mesmo se a lista ficar vazia", async () => {
+    await renderAt("/perfumes?genero=feminino&max=100", catalog)
+    expect(screen.getByRole("heading", { name: "Nenhuma fragrância encontrada" })).toBeTruthy()
+    expect(suggested()).toEqual(["U0", "U1", "U2", "U3", "U4"])
+    expect(within(block()!).queryByRole("link")).toBeNull()
+  })
+
+  it.each(["/perfumes", "/perfumes?genero=unissex", "/body-splash?genero=feminino", "/promocoes?genero=feminino"])("não aparece em %s", async (path) => {
+    await renderAt(path, catalog)
+    expect(block()).toBeNull()
   })
 })
 

@@ -56,8 +56,12 @@ export interface CatalogView {
   /** Só os body splash, nas páginas que têm os dois tipos. */
   bodySplash: boolean
   sort: SortKey
-  pageNumber: number
+  /** Quantos produtos a lista mostra: cresce com "Mostrar mais". */
+  limit: number
 }
+
+/** Produtos da primeira leva e de cada "Mostrar mais". */
+export const BATCH_SIZE = 24
 
 const oneOf = <T extends string>(options: readonly { value: T }[], value: string | null): T | null =>
   options.find((option) => option.value === value)?.value ?? null
@@ -73,7 +77,7 @@ const hasBothKinds = (page: CatalogPageId) => page === "sale" || page === "searc
 
 export function readView(params: URLSearchParams, page: CatalogPageId): CatalogView {
   const sort = (Object.keys(SORT_PARAMS) as SortKey[]).find((key) => SORT_PARAMS[key] === params.get("ordem"))
-  const pageNumber = Number(params.get("pagina"))
+  const limit = Number(params.get("mostrar"))
   return {
     search: page === "search" ? (params.get("q") ?? "").trim() : "",
     gender: oneOf(GENDERS, params.get("genero")),
@@ -82,17 +86,17 @@ export function readView(params: URLSearchParams, page: CatalogPageId): CatalogV
     max: priceParam(params.get("max")),
     bodySplash: hasBothKinds(page) && params.get("tipo") === "body-splash",
     sort: sort ?? defaultSort(page),
-    pageNumber: Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1,
+    limit: Number.isInteger(limit) && limit > BATCH_SIZE ? limit : BATCH_SIZE,
   }
 }
 
-export type CatalogParam = "q" | "genero" | "familia" | "min" | "max" | "tipo" | "ordem" | "pagina"
+export type CatalogParam = "q" | "genero" | "familia" | "min" | "max" | "tipo" | "ordem" | "mostrar"
 export type CatalogParamChanges = Partial<Record<CatalogParam, string | null>>
 
-/** O endereço com as mudanças; `null` ou vazio tira o parâmetro. Mudar um filtro volta à primeira página. */
+/** O endereço com as mudanças; `null` ou vazio tira o parâmetro. Mudar um filtro volta à primeira leva. */
 export function changeParams(params: URLSearchParams, changes: CatalogParamChanges): URLSearchParams {
   const next = new URLSearchParams(params)
-  for (const [name, value] of Object.entries({ pagina: null, ...changes })) {
+  for (const [name, value] of Object.entries({ mostrar: null, ...changes })) {
     if (value) next.set(name, value)
     else next.delete(name)
   }
@@ -141,6 +145,10 @@ interface SelectContext {
   rankedIds: readonly string[]
   firstId: string | null
 }
+
+/** Em Feminino e Masculino, os unissex também servem: entram num bloco à parte, com os mesmos filtros e ordem. */
+export const suggestsUnisex = (page: CatalogPageId, { gender }: CatalogView) =>
+  page === "perfumes" && (gender === "feminino" || gender === "masculino")
 
 /** Os produtos da página, filtrados e na ordem pedida. */
 export function selectProducts(products: readonly Product[], page: CatalogPageId, view: CatalogView, context: SelectContext): Product[] {
