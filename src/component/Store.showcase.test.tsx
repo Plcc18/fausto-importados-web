@@ -11,7 +11,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 }))
 const { storeRoutes } = await import("./storeRoutes")
 
-// 15 produtos (2 páginas), do mais antigo (P01) ao mais novo (P15); P15 e P02 são destaque
+// 15 produtos, do mais antigo (P01) ao mais novo (P15); P15 e P02 são destaque
 const name = (n: number) => `P${String(n).padStart(2, "0")}`
 const catalog = (featured: number[]) => Array.from({ length: 15 }, (_, i) => i + 1).map((n) => ({
   id: name(n), name: name(n), brand: "Marca", description: "d", price: 100, image: "/x.png", category: "MASCULINO",
@@ -145,7 +145,7 @@ it("favoritos abrem numa lateral, do último ao primeiro; dá para comprar e tir
   const panel = within(await screen.findByRole("dialog"))
   const items = () => panel.queryAllByRole("listitem").map((li) => li.querySelector(".font-medium")?.textContent)
   expect(items()).toEqual(["P02", "P01"])
-  expect(grid().querySelectorAll("h3")).toHaveLength(12)
+  expect(grid().querySelectorAll("h3")).toHaveLength(15)
 
   fireEvent.click(panel.getAllByRole("button", { name: "Adicionar" })[0])
   expect(panel.getByRole("button", { name: /^Adicionado/ })).toBeTruthy()

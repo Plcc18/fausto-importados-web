@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from "react"
-import { ChevronLeft, ChevronRight, RotateCcw, Search, Sparkles, X } from "lucide-react"
+import { ArrowRight, RotateCcw, Search, Sparkles, X } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import {
-  catalogTitle, changeParams, hasFilters, NO_FILTERS, pageProducts, readView, selectProducts,
+  BATCH_SIZE, catalogTitle, changeParams, hasFilters, NO_FILTERS, pageProducts, readView, selectProducts, suggestsUnisex,
   type CatalogPageId, type CatalogParamChanges, type CatalogView,
 } from "@/lib/catalogPages"
 import { usePageTitle } from "@/lib/usePageTitle"
+import type { Product } from "@/lib/types"
 import { ROUTES } from "@/routes"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -16,9 +17,11 @@ import { ShopProductCard } from "./ShopProductCard"
 import { useShop } from "./useShop"
 import { useUrlText } from "./useUrlText"
 
-const PRODUCTS_PER_PAGE = 12
+/** Quantos unissex o bloco mostra antes do link para todos. */
+const UNISEX_PREVIEW_SIZE = 8
+const GRID = "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"
 
-/** Página de produtos da loja. Filtros, ordenação, busca e número da página ficam no endereço. */
+/** Página de produtos da loja. Filtros, ordenação, busca e quantos produtos já foram mostrados ficam no endereço. */
 export function CatalogPage({ page }: { page: CatalogPageId }) {
   const { products, status, isFromCache, refreshFailed, errorCode, retry, bestSellerIds } = useShop()
   const [params, setParams] = useSearchParams()
@@ -27,7 +30,8 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
   usePageTitle(title)
 
   const change = (changes: CatalogParamChanges, typing = false) => setParams(changeParams(params, changes), { replace: typing })
-  const goToPage = (number: number) => setParams(changeParams(params, { pagina: number > 1 ? String(number) : null }), { state: FROM_TOP })
+  // `replace`: o "voltar" sai da lista, em vez de desfazer cada "Mostrar mais"
+  const showMore = () => setParams(changeParams(params, { mostrar: String(view.limit + BATCH_SIZE) }), { replace: true })
 
   // Link compartilhado (`?produto=`): o produto vem primeiro, e os detalhes dele abrem uma vez
   const sharedId = page === "search" ? params.get("produto") : null
@@ -35,14 +39,13 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
   const ackHighlight = useCallback(() => setOpenedId(sharedId), [sharedId])
 
   const available = useMemo(() => pageProducts(products, page), [products, page])
-  const results = useMemo(
-    () => selectProducts(products, page, view, { rankedIds: bestSellerIds, firstId: sharedId }),
-    [products, page, view, bestSellerIds, sharedId],
+  const context = useMemo(() => ({ rankedIds: bestSellerIds, firstId: sharedId }), [bestSellerIds, sharedId])
+  const results = useMemo(() => selectProducts(products, page, view, context), [products, page, view, context])
+  const unisex = useMemo(
+    () => (suggestsUnisex(page, view) ? selectProducts(products, page, { ...view, gender: "unissex" }, context) : []),
+    [products, page, view, context],
   )
-  const totalPages = Math.max(1, Math.ceil(results.length / PRODUCTS_PER_PAGE))
-  const pageNumber = Math.min(view.pageNumber, totalPages)
-  const start = (pageNumber - 1) * PRODUCTS_PER_PAGE
-  const shown = results.slice(start, start + PRODUCTS_PER_PAGE)
+  const shown = results.slice(0, view.limit)
 
   // Vazio com cache ainda não confirmado pela API pode ser só dado velho: nunca vira "nada encontrado"
   const emptyFromCache = status === "success" && isFromCache && results.length === 0
@@ -57,7 +60,6 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
           <p className="mt-2 min-h-6 text-muted-foreground">
             {status === "success" && !isLoading && !hasFailed && (<>
               {results.length} {results.length === 1 ? "fragrância" : "fragrâncias"}
-              {totalPages > 1 && ` · página ${pageNumber} de ${totalPages}`}
             </>)}
           </p>
         </div>
@@ -74,7 +76,7 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
       </div>
 
       {isLoading ? (
-        <CatalogSkeleton count={PRODUCTS_PER_PAGE} />
+        <CatalogSkeleton count={12} />
       ) : hasFailed ? (
         <CatalogError code={errorCode ?? "connection"} onRetry={retry} />
       ) : results.length === 0 ? (
@@ -82,7 +84,7 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
       ) : (
         <>
           {isFromCache && <CatalogCacheNotice refreshFailed={refreshFailed} onRetry={retry} />}
-          <div data-testid="catalogo" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          <div data-testid="catalogo" className={GRID}>
             {shown.map((product) => (
               <ShopProductCard
                 key={product.id}
@@ -92,38 +94,42 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
               />
             ))}
           </div>
-          {totalPages > 1 && (
-            <nav aria-label="Páginas" className="mt-12 flex flex-col items-center gap-3">
-              <p className="text-xs text-muted-foreground">Exibindo {start + 1}–{start + shown.length} de {results.length} produtos</p>
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" aria-label="Página anterior" onClick={() => goToPage(pageNumber - 1)} disabled={pageNumber === 1}>
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                {pageButtons(pageNumber, totalPages).map((number, i) =>
-                  number === null ? (
-                    <span key={`e-${i}`} className="px-1 text-xs text-muted-foreground">…</span>
-                  ) : (
-                    <Button key={number} variant={number === pageNumber ? "default" : "ghost"} size="icon" className="text-xs"
-                      aria-current={number === pageNumber ? "page" : undefined} onClick={() => goToPage(number)}>{number}</Button>
-                  ),
-                )}
-                <Button variant="ghost" size="icon" aria-label="Próxima página" onClick={() => goToPage(pageNumber + 1)} disabled={pageNumber === totalPages}>
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </nav>
+          {results.length > BATCH_SIZE && (
+            <div className="mt-10 flex flex-col items-center gap-4">
+              <p role="status" className="text-sm text-muted-foreground">Mostrando {shown.length} de {results.length}</p>
+              {shown.length < results.length && (
+                <Button variant="outline" size="lg" className="rounded-full px-8" onClick={showMore}>Mostrar mais</Button>
+              )}
+            </div>
           )}
         </>
+      )}
+      {!isLoading && !hasFailed && unisex.length > 0 && (
+        <UnisexBlock products={unisex} allHref={`?${changeParams(params, { genero: "unissex" })}`} />
       )}
     </section>
   )
 }
 
-/** Primeira, última e as vizinhas da atual; `null` é o "…" entre elas. */
-function pageButtons(current: number, total: number): (number | null)[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  const middle = [current - 1, current, current + 1].filter((n) => n > 1 && n < total)
-  return [1, ...(current > 3 ? [null] : []), ...middle, ...(current < total - 2 ? [null] : []), total]
+function UnisexBlock({ products, allHref }: { products: Product[]; allHref: string }) {
+  return (
+    <section aria-labelledby="unissex" className="mt-16 border-t border-border pt-12">
+      <h2 id="unissex" className="mb-6 font-serif text-2xl font-medium tracking-tight md:text-3xl">Unissex que também combinam</h2>
+      <div className={GRID}>
+        {products.slice(0, UNISEX_PREVIEW_SIZE).map((product) => <ShopProductCard key={product.id} product={product} />)}
+      </div>
+      {products.length > UNISEX_PREVIEW_SIZE && (
+        <div className="mt-10 text-center">
+          <Button asChild variant="outline" size="lg" className="rounded-full">
+            <Link to={allHref} state={FROM_TOP}>
+              Ver todos os unissex ({products.length})
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      )}
+    </section>
+  )
 }
 
 function SearchField({ value, onChange }: { value: string; onChange: (term: string) => void }) {
