@@ -187,9 +187,11 @@ export function ErrorScreen({
           className="block transition-opacity duration-300 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
           <img
-            src="/logoLoja.png"
+            src="/logo-480.webp"
+            width={480}
+            height={281}
             alt="Fausto Importados"
-            className={cn("mx-auto w-auto object-contain drop-shadow-[0_6px_28px_rgba(193,154,75,0.18)]", variant === "quiet" ? "h-32 sm:h-40" : "h-24 sm:h-28")}
+            className={cn("mx-auto w-auto object-contain drop-shadow-[0_6px_28px_rgba(193,154,75,0.18)]", variant === "quiet" ? "h-24 sm:h-30" : "h-18 sm:h-21")}
           />
         </Link>
       </header>

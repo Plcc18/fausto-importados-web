@@ -5,6 +5,7 @@ import {
   BATCH_SIZE, catalogTitle, changeParams, hasFilters, NO_FILTERS, pageProducts, readView, selectProducts, suggestsUnisex,
   type CatalogPageId, type CatalogParamChanges, type CatalogView,
 } from "@/lib/catalogPages"
+import { hasProductInRange } from "@/lib/priceRanges"
 import { searchProducts } from "@/lib/productSearch"
 import { sortProducts } from "@/lib/showcase"
 import { usePageTitle } from "@/lib/usePageTitle"
@@ -28,7 +29,7 @@ const GRID = "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"
 
 /** Página de produtos da loja. Filtros, ordenação, busca e quantos produtos já foram mostrados ficam no endereço. */
 export function CatalogPage({ page }: { page: CatalogPageId }) {
-  const { products, status, isFromCache, refreshFailed, errorCode, retry, bestSellerIds, setIsSearchOpen } = useShop()
+  const { products, status, isFromCache, refreshFailed, errorCode, retry, bestSellerIds, priceRanges, setIsSearchOpen } = useShop()
   const [params, setParams] = useSearchParams()
   const view = useMemo(() => readView(params, page), [params, page])
   const title = catalogTitle(page, view)
@@ -39,6 +40,11 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
   const showMore = () => setParams(changeParams(params, { mostrar: String(view.limit + BATCH_SIZE) }), { replace: true })
 
   const available = useMemo(() => pageProducts(products, page), [products, page])
+  // Faixa do painel sem nenhum perfume não vira atalho
+  const priceShortcuts = page !== "perfumes" ? [] : [
+    { label: "Presente", range: priceRanges.gift },
+    { label: "Luxo", range: priceRanges.luxury },
+  ].filter(({ range }) => (range.min !== null || range.max !== null) && hasProductInRange(available, range))
   const results = useMemo(() => selectProducts(products, page, view, bestSellerIds), [products, page, view, bestSellerIds])
   const unisex = useMemo(
     () => (suggestsUnisex(page, view) ? selectProducts(products, page, { ...view, gender: "unissex" }, bestSellerIds) : []),
@@ -74,6 +80,7 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
           params={params}
           hasBestSellers={bestSellerIds.length > 0}
           hasBothKinds={(page === "sale" || page === "search") && available.some((p) => p.bodySplash) && available.some((p) => !p.bodySplash)}
+          priceShortcuts={priceShortcuts}
           onChange={change}
         />
         {hasFilters(view) && <ActiveFilterTags view={view} onChange={change} />}

@@ -403,7 +403,7 @@ describe("imagens de divulgação", () => {
     expect(screen.getByRole("img", { name: "mesma URL da primeira" })).toBeTruthy()
   })
 
-  it("com o banner da campanha, ficam entre os atalhos e as coleções", async () => {
+  it("com o banner da campanha, ficam entre as categorias e as coleções", async () => {
     const IMG = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/banner.jpg"
     withCampaign({
       content: {
@@ -421,10 +421,10 @@ describe("imagens de divulgação", () => {
     } as Partial<PublicCampaign>)
     await renderStore()
 
-    const quickFilter = screen.getByRole("link", { name: /Presente/ })
+    const categories = screen.getByRole("navigation", { name: "Categorias" })
     const promos = screen.getByTestId("campaign-promo-images")
     const collections = screen.getByTestId("campaign-collections")
-    expect(quickFilter.compareDocumentPosition(promos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(categories.compareDocumentPosition(promos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(promos.compareDocumentPosition(collections) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 

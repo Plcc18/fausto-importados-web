@@ -19,13 +19,13 @@ const catalog = (featured: number[]) => Array.from({ length: 15 }, (_, i) => i +
 }))
 
 /** `ranking` ausente: a API falha nos mais vendidos (ou ainda não tem a rota). */
-async function renderStore(featured: number[], ranking?: number[], launches: Record<string, number[]> = {}, path = "/") {
+async function renderStore(featured: number[], ranking?: number[], launches: Record<string, number[]> = {}, path = "/", splashes: number[] = []) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url.endsWith("/api/launches")) {
       const body = Object.entries(launches).map(([title, numbers]) => ({ id: title.toLowerCase().replaceAll(" ", "-"), title, productIds: numbers.map(name) }))
       return { ok: true, status: 200, json: async () => ({ launches: body }) } as Response
     }
-    if (!url.endsWith("/best-sellers")) return { ok: true, status: 200, json: async () => ({ content: catalog(featured) }) } as Response
+    if (!url.endsWith("/best-sellers")) return { ok: true, status: 200, json: async () => ({ content: catalog(featured).map((p, i) => ({ ...p, bodySplash: splashes.includes(i + 1) })) }) } as Response
     return { ok: ranking !== undefined, status: ranking ? 200 : 500, json: async () => ({ productIds: ranking?.map(name) }) } as Response
   }))
   render(<MemoryRouter initialEntries={[path]}><Routes>{storeRoutes}</Routes></MemoryRouter>)
@@ -106,9 +106,9 @@ it("sem resposta dos mais vendidos, a loja segue sem a seção; com a última gu
   expect(names(region("Mais vendidos"))).toEqual(["P01", "P02", "P03", "P04"])
 })
 
-it("a ordem é destaques, mais vendidos e novidades; cada uma mostra o que foi escolhido, mesmo repetindo", async () => {
+it("a ordem é destaques, novidades e mais vendidos; cada uma mostra o que foi escolhido, mesmo repetindo", async () => {
   await renderStore([15], [15, 1, 2, 3], { "Coleção Verão": [8, 15], "Novidade Árabe": [6, 1] })
-  expect(titles()).toEqual(["Destaques", "Mais vendidos", "Coleção Verão", "Novidade Árabe"])
+  expect(titles()).toEqual(["Destaques", "Coleção Verão", "Novidade Árabe", "Mais vendidos", "Como comprar"])
   expect(names(region("Mais vendidos"))[0]).toBe("P15")
   expect(names(region("Coleção Verão"))).toEqual(["P08", "P15"])
   // a etiqueta não repete o que o nome já diz
@@ -122,17 +122,26 @@ it("os produtos das novidades levam o selo \"Novo\", também na lista completa; 
   expect(within(grid()).queryByText("Destaque")).toBeNull()
 })
 
-it("\"Novidades\" leva até a primeira novidade e a abre; sem nenhuma, o atalho não aparece", async () => {
-  await renderStore([15])
-  expect(screen.getByRole("link", { name: /Presente/ })).toBeTruthy()
-  expect(screen.queryByRole("link", { name: /Novidades/ })).toBeNull()
-  cleanup()
+it("body splash têm seção própria, e \"Ver todos\" abre a página deles", async () => {
+  await renderStore([1], [1, 2, 3, 4], { "Verão": [5, 6] }, "/", [7, 8, 9, 10, 11])
+  expect(titles()).toEqual(["Destaques", "Verão", "Body Splash", "Mais vendidos", "Como comprar"])
+  const splash = within(region("Body Splash"))
+  expect(names(region("Body Splash"))).toEqual(["P07", "P08", "P09", "P10"])
+  expect(splash.getByTestId("ver-todos-fim").getAttribute("href")).toBe("/body-splash")
+  fireEvent.click(splash.getByRole("link", { name: "Ver todos: Body Splash" }))
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Body Splash")
+})
 
-  await renderStore([], undefined, { "Verão": [1, 2, 3, 4, 5], "Body Splash": [6] })
-  fireEvent.click(screen.getByRole("link", { name: /Novidades/ }))
-  const scroll = vi.mocked(Element.prototype.scrollIntoView)
-  expect((scroll.mock.contexts as Element[]).map((e) => e.id)).toEqual(["secao-novidade-verão"])
-  expect(names(region("Verão"))).toHaveLength(5)
+it("as categorias usam a foto de um produto disponível; sem body splash, a dele não aparece", async () => {
+  const categories = () => within(screen.getByRole("navigation", { name: "Categorias" })).getAllByRole("link")
+  await renderStore([])
+  expect(categories().map((a) => [a.textContent, a.getAttribute("href"), a.querySelector("img") !== null])).toEqual([
+    ["Feminino", "/perfumes?genero=feminino", false], ["Masculino", "/perfumes?genero=masculino", true], ["Unissex", "/perfumes?genero=unissex", false],
+  ])
+  cleanup()
+  localStorage.clear()
+  await renderStore([], undefined, {}, "/", [7])
+  expect(categories().at(-1)!.getAttribute("href")).toBe("/body-splash")
 })
 
 it("favoritos abrem numa lateral, do último ao primeiro; dá para comprar e tirar", async () => {

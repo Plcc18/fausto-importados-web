@@ -253,18 +253,28 @@ describe("busca", () => {
   })
 })
 
-describe("atalhos de preço da página inicial", () => {
-  it("usam as faixas do painel, só com perfumes, e somem quando nenhum está nelas", async () => {
-    await renderAt("/", CATALOG, { gift: { min: null, max: 95.5 }, luxury: { min: 1000, max: null } })
-    expect(screen.queryByRole("link", { name: /Luxo/ })).toBeNull()
-    fireEvent.click(screen.getByRole("link", { name: /Presente/ }))
-    expect([address(), names()]).toEqual(["/perfumes?max=95.5", ["Aventus"]])
+describe("atalhos de preço", () => {
+  const shortcut = (name: string) => screen.queryByRole("button", { name })
+
+  it("usam as faixas do painel, só em Perfumes, e somem quando nenhum está nelas", async () => {
+    const ranges = { gift: { min: null, max: 95.5 }, luxury: { min: 1000, max: null } }
+    await renderAt("/perfumes", CATALOG, ranges)
+    expect(shortcut("Luxo")).toBeNull()
+    fireEvent.click(shortcut("Presente")!)
+    expect([address(), names(), shortcut("Presente")!.getAttribute("aria-pressed")]).toEqual(["/perfumes?max=95.5", ["Aventus"], "true"])
     expect(screen.getAllByText("R$ 0 — R$ 95,5").length).toBeGreaterThan(0)
+    fireEvent.click(shortcut("Presente")!)
+    expect(address()).toBe("/perfumes")
+    cleanup()
+    await renderAt("/promocoes", CATALOG, ranges)
+    expect(shortcut("Presente")).toBeNull()
   })
 
   it.each([["sem resposta", undefined], ["com resposta estranha", { gift: { min: "x" } }]])("%s, valem as faixas de sempre", async (_, ranges) => {
-    await renderAt("/", CATALOG, ranges)
-    expect(screen.getByRole("link", { name: /Presente/ }).getAttribute("href")).toBe("/perfumes?min=20&max=100")
-    expect(screen.getByRole("link", { name: /Luxo/ }).getAttribute("href")).toBe("/perfumes?min=200")
+    await renderAt("/perfumes", CATALOG, ranges)
+    fireEvent.click(shortcut("Presente")!)
+    expect(address()).toBe("/perfumes?min=20&max=100")
+    fireEvent.click(shortcut("Luxo")!)
+    expect(address()).toBe("/perfumes?min=200")
   })
 })

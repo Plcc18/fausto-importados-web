@@ -6,7 +6,7 @@ import { applyCampaignPrices, applyCampaignPricesToCart } from "@/lib/campaign/p
 import { campaignBadgeLabel, campaignProductIds, resolveCollections } from "@/lib/campaign/collections"
 import { activeCampaignStore, useActiveCampaign, usePreviewState } from "@/lib/campaign/useActiveCampaign"
 import { BEST_SELLERS, LAUNCHES, PRICE_RANGES, useHomeExtra } from "@/lib/homeExtras"
-import { bestSellersSection, featuredSection, launchSection } from "@/lib/showcase"
+import { bestSellersSection, bodySplashSection, featuredSection, launchSection } from "@/lib/showcase"
 import { useCartReconciliation } from "@/lib/useCartReconciliation"
 import { useProducts } from "@/lib/useProducts"
 import { productPath } from "@/routes"
@@ -38,8 +38,9 @@ function useCatalog() {
   const priceRanges = useHomeExtra(PRICE_RANGES, catalogReady)
   const sections = useMemo(() => [
     featuredSection(products, bestSellerIds),
-    bestSellersSection(products, bestSellerIds),
     ...launches.map((launch) => launchSection(products, launch)),
+    bodySplashSection(products, bestSellerIds),
+    bestSellersSection(products, bestSellerIds),
   ].filter((section) => section !== null), [products, bestSellerIds, launches])
   // Selo "Novo", também na vitrine
   const newIds = useMemo(() => new Set(sections.filter((s) => s.isLaunch).flatMap((s) => s.products.map((p) => p.id))), [sections])

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
+import fs from "node:fs"
+import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, Routes } from "react-router-dom"
-import { Sparkles } from "lucide-react"
 import type { CampaignState } from "@/lib/campaign/store"
 import type { CampaignHero, PublicCampaign } from "@/lib/campaign/types"
-import type { QuickFilter } from "./StoreHero"
 
 // O hook real busca na API; aqui o estado é controlado pelo teste
 const campaignState = vi.hoisted(() => ({ current: { status: "ready", campaign: null } as CampaignState }))
@@ -20,8 +20,6 @@ const { storeRoutes } = await import("./storeRoutes")
 
 const DESKTOP = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/bf-desktop.jpg"
 const MOBILE = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/bf-mobile.jpg"
-
-const quickFilter: QuickFilter = { label: "Novidades", icon: Sparkles, description: "Lançamentos recentes", to: "/?colecao=verao" }
 
 function hero(overrides: Partial<CampaignHero> = {}): CampaignHero {
   return {
@@ -48,7 +46,7 @@ const onSearch = vi.fn()
 function renderHero() {
   return render(
     <MemoryRouter>
-      <StoreHero quickFilters={[quickFilter]} onSearch={onSearch} />
+      <StoreHero onSearch={onSearch} />
     </MemoryRouter>,
   )
 }
@@ -69,9 +67,23 @@ describe("StoreHero sem campanha", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
   })
 
-  it("o campo abre a busca do celular, e os atalhos são links", () => {
+  it("o título é lido com os espaços entre as palavras (C32)", () => {
     renderHero()
-    expect(screen.getByRole("link", { name: /Novidades/ }).getAttribute("href")).toBe("/?colecao=verao")
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("A arte da perfumaria ao seu alcance")
+  })
+
+  it("o logo é leve e reserva o próprio lugar (C33)", () => {
+    renderHero()
+    const logo = screen.getByRole("img", { name: "Fausto Importados" })
+    expect([logo.getAttribute("width"), logo.getAttribute("height")]).toEqual(["240", "140"])
+    for (const file of ["logo-240.webp", "logo-480.webp"]) {
+      expect(logo.getAttribute("srcset")).toContain(file)
+      expect(fs.statSync(path.resolve(__dirname, "../../public", file)).size).toBeLessThan(80_000)
+    }
+  })
+
+  it("o campo abre a busca do celular", () => {
+    renderHero()
     fireEvent.click(openSearch())
     expect(onSearch).toHaveBeenCalledOnce()
   })
@@ -183,7 +195,7 @@ describe("StoreHero com banner da campanha (T23)", () => {
     withHero(hero({ buttons: [...hero().buttons].reverse() }))
     view.rerender(
       <MemoryRouter>
-        <StoreHero quickFilters={[quickFilter]} onSearch={onSearch} />
+        <StoreHero onSearch={onSearch} />
       </MemoryRouter>,
     )
 
@@ -221,13 +233,11 @@ describe("StoreHero com banner da campanha (T23)", () => {
     expect(screen.getByTestId("campaign-banner").querySelectorAll("p, a")).toHaveLength(0)
   })
 
-  it("a busca, os atalhos e os selos continuam abaixo do banner", () => {
+  it("o banner fica no lugar do topo de sempre", () => {
     withHero(hero())
     renderHero()
 
-    expect(openSearch()).toBeTruthy()
-    expect(screen.getByRole("link", { name: /Novidades/ })).toBeTruthy()
-    expect(screen.getByText("100% Original")).toBeTruthy()
+    expect(screen.queryByRole("img", { name: "Fausto Importados" })).toBeNull()
   })
 })
 
