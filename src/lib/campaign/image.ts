@@ -34,19 +34,23 @@ function isTransformation(segment: string): boolean {
 }
 
 /**
- * URL otimizada. O Cloudinary aplica as transformações da esquerda para a direita, então a nossa entra **depois**
- * das que a URL já tiver (um recorte `c_fill,w_1920` depois do limite aumentaria a imagem de novo).
+ * Pede ao Cloudinary a imagem com uma transformação. Ele aplica as transformações da esquerda para a direita, então a
+ * nossa entra **depois** das que a URL já tiver (um recorte `c_fill,w_1920` depois do limite aumentaria a imagem de
+ * novo). Imagem de outro lugar volta como veio.
  */
-export function cloudinaryUrl(url: string, width: number): string {
+export function withTransformation(url: string, transformation: string): string {
   const at = url.indexOf(UPLOAD_SEGMENT)
   if (at < 0) return url
   const start = at + UPLOAD_SEGMENT.length
   const segments = url.slice(start).split("/")
   let existing = 0
   while (existing < segments.length - 1 && isTransformation(segments[existing])) existing++
-  segments.splice(existing, 0, `f_auto,q_auto,c_limit,w_${width}`)
+  segments.splice(existing, 0, transformation)
   return url.slice(0, start) + segments.join("/")
 }
+
+/** URL otimizada, com largura máxima. */
+export const cloudinaryUrl = (url: string, width: number) => withTransformation(url, `f_auto,q_auto,c_limit,w_${width}`)
 
 /**
  * `srcset` com as larguras pedidas. Se a largura real for conhecida, nada maior que ela é oferecido (seriam
