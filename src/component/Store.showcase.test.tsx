@@ -158,3 +158,60 @@ it("favoritos abrem numa lateral, do último ao primeiro, sem filtrar a vitrine;
   fireEvent.click(panel.getByRole("button", { name: /Ver carrinho \(1\)/ }))
   expect(within(await screen.findByRole("dialog")).getByText("Seu Carrinho")).toBeTruthy()
 })
+
+it("a fileira termina num card que também abre a seção; com até 4 produtos, ele não aparece", async () => {
+  await renderStore([], undefined, { "Quatro": [1, 2, 3, 4], "Cinco": [5, 6, 7, 8, 9] })
+  expect(within(region("Quatro")).queryByTestId("ver-todos-fim")).toBeNull()
+
+  const end = within(region("Cinco")).getByTestId("ver-todos-fim")
+  expect(end.textContent).toBe("Ver todos (5)")
+  fireEvent.click(end)
+  expect(names(region("Cinco"))).toHaveLength(5)
+  expect(within(region("Cinco")).queryByTestId("ver-todos-fim")).toBeNull()
+
+  fireEvent.click(within(region("Cinco")).getByRole("button", { name: "Mostrar menos" }))
+  expect(names(region("Cinco"))).toHaveLength(4)
+  expect(within(region("Cinco")).getByTestId("ver-todos-fim")).toBeTruthy()
+})
+
+it("os pontos contam as paradas da fileira e somem com a seção aberta ou quando tudo cabe na tela", async () => {
+  await renderStore([], undefined, { "Dois": [1, 2], "Três": [3, 4, 5], "Cinco": [6, 7, 8, 9, 10] })
+  const dots = (name: string) => within(region(name)).queryByTestId("pontos")?.children.length ?? 0
+  expect(["Dois", "Três", "Cinco"].map(dots)).toEqual([0, 2, 4])
+  fireEvent.click(within(region("Cinco")).getByRole("button", { name: /Ver todos/ }))
+  expect(dots("Cinco")).toBe(0)
+})
+
+it("buscando ou filtrando, a vitrine vira \"Resultados\" e o botão traz a loja completa de volta", async () => {
+  await renderStore([2, 15])
+  const title = () => within(grid()).getByRole("heading", { level: 2 }).textContent
+  const back = () => within(grid()).queryByRole("button", { name: /Voltar à loja completa/ })
+  const search = screen.getByPlaceholderText(/^Buscar por marca/) as HTMLInputElement
+  expect([title(), back()]).toEqual(["Nossa Coleção", null])
+
+  fireEvent.change(search, { target: { value: "P03" } })
+  await vi.waitFor(() => expect(title()).toBe("Resultados"))
+  expect(within(grid()).getByText(/1 fragrância para “P03”/)).toBeTruthy()
+  expect(screen.queryByRole("region", { name: "Destaques" })).toBeNull()
+
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+  fireEvent.click(back()!)
+  // na hora, sem esperar a pausa da digitação: a página rola logo em seguida
+  expect([title(), back(), search.value]).toEqual(["Nossa Coleção", null, ""])
+  expect(names(grid())).toHaveLength(12)
+  await nextFrame()
+  expect((scroll.mock.contexts as Element[])[0].contains(region("Destaques"))).toBe(true)
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Promoções" })[0])
+  expect(title()).toBe("Resultados")
+  expect(back()).toBeTruthy()
+})
+
+it("com uma busca ligada, \"Novidades\" também leva até a novidade", async () => {
+  await renderStore([], undefined, { "Body Splash": [6] })
+  fireEvent.change(screen.getByPlaceholderText(/^Buscar por marca/), { target: { value: "P03" } })
+  await vi.waitFor(() => expect(names(grid())).toEqual(["P03"]))
+  fireEvent.click(screen.getByRole("button", { name: /Novidades/ }))
+  expect(region("Body Splash")).toBeTruthy()
+})

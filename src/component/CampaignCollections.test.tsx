@@ -110,8 +110,10 @@ describe("seções das coleções", () => {
 
     const cells = [...screen.getByRole("region", { name: "Ofertas" }).querySelector(".grid")!.children]
 
-    // some só entre 48rem e 64rem (onde há 3 colunas); no celular (2) e no computador (4) os quatro aparecem
-    expect(cells).toHaveLength(4)
+    // o 4º some só entre 48rem e 64rem (onde há 3 colunas); no celular e no computador os quatro aparecem. O 5º item é
+    // o card "Ver todos" do fim da fileira, só do celular
+    expect(cells).toHaveLength(5)
+    expect(cells[4].className).toContain("md:hidden")
     expect(cells[3].className).toContain("md:max-lg:[&:nth-child(4)]:hidden")
   })
 
@@ -209,7 +211,7 @@ describe("filtros e seções", () => {
     expect(sections.hidden).toBe(true)
     expect(catalogNames()).toEqual(["Rose Absolue"])
 
-    fireEvent.click(screen.getByRole("button", { name: /Limpar/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Voltar à loja completa/ }))
     expect(sections.hidden).toBe(false)
   })
 })
