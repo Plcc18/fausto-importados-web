@@ -296,3 +296,11 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Como reproduzir:* abrir `/admin/novidades` direto pelo endereço e ver a aba ou a rede.
   - *Confirmado no Chrome (31/12/2026).*
   - *Sugestão:* usar `/coroa.png` e `type="image/png"`.
+
+- [x] **C35. No celular, o nome do produto some na lista da coleção da campanha** · Importante
+  - *Corrigido:* 01/01/2027, com largura mínima para o nome: sem espaço, o desconto ou os botões descem de linha.
+  - *Origem:* teste no Chrome a 390 px (01/01/2027), ao diminuir a altura da lista.
+  - *Onde:* [CollectionProducts.tsx](../src/admin/campaigns/collections/CollectionProducts.tsx), a linha de cada produto quando há `onDiscountChange`.
+  - *Problema:* o campo de desconto fica na mesma linha e espreme nome, marca e preço até sobrar um traço: não dá para saber qual produto se está ordenando, descontando ou tirando. As novidades não têm o campo e não são afetadas.
+  - *Como reproduzir:* abrir uma campanha no celular e adicionar produtos a uma coleção.
+  - *Sugestão:* em telas estreitas, levar o desconto para a linha dos botões de ordem.

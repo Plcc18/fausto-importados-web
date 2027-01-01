@@ -38,7 +38,8 @@ export function CollectionProducts({
   onChange: (ids: string[]) => void
 }) {
   return (
-    <ol className="max-h-96 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+    // a altura mostra 4 linhas e meia no computador: a linha cortada indica que há mais para rolar
+    <ol className="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border sm:max-h-64">
       {ids.map((id, index) => {
         const product = byId?.get(id)
         // sem o catálogo ainda não dá para saber se o produto existe
@@ -51,7 +52,8 @@ export function CollectionProducts({
           <li key={id} data-testid={`collection-product-${id}`} className="flex flex-wrap items-center gap-3 p-2">
             <span className="w-6 shrink-0 text-center text-xs text-muted-foreground">{index + 1}</span>
             <ProductThumb src={product?.image} />
-            <span className="min-w-0 flex-1">
+            {/* largura mínima do nome: sem espaço para ele, o desconto ou os botões descem de linha */}
+            <span className="min-w-0 flex-1 basis-24 sm:basis-40">
               <span className="block truncate text-sm font-medium">{name}</span>
               <span className="block truncate text-xs text-muted-foreground">
                 {product
@@ -72,7 +74,7 @@ export function CollectionProducts({
                 onChange={(discount) => onDiscountChange(id, discount)}
               />
             )}
-            <span className="flex w-full shrink-0 justify-end gap-1 sm:w-auto">
+            <span className="ml-auto flex w-full shrink-0 justify-end gap-1 sm:w-auto">
               <Button type="button" variant="ghost" size="icon-sm" disabled={index === 0} aria-label={label("Levar ao início")} title="Levar ao início" onClick={() => onChange(move(ids, index, 0))}>
                 <ArrowUpToLine className="h-4 w-4" aria-hidden="true" />
               </Button>
