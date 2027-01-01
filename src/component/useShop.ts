@@ -162,7 +162,8 @@ export function useShopState() {
   const favorites = useFavorites(shop.products)
   const sharing = useShare()
   const previewing = usePreviewState().id !== null
-  return { ...shop, ...cart, ...favorites, ...sharing, previewing }
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
+  return { ...shop, ...cart, ...favorites, ...sharing, previewing, isSearchOpen, setIsSearchOpen }
 }
 
 export const ShopContext = createContext<ReturnType<typeof useShopState> | null>(null)

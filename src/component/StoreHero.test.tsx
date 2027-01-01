@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
+import { MemoryRouter, Routes } from "react-router-dom"
 import { Sparkles } from "lucide-react"
 import type { CampaignState } from "@/lib/campaign/store"
 import type { CampaignHero, PublicCampaign } from "@/lib/campaign/types"
@@ -44,19 +44,16 @@ function withHero(value: CampaignHero | null) {
   }
 }
 
-function Location() {
-  const { pathname, search } = useLocation()
-  return <output data-testid="location">{pathname + search}</output>
-}
-
+const onSearch = vi.fn()
 function renderHero() {
   return render(
     <MemoryRouter>
-      <StoreHero quickFilters={[quickFilter]} />
+      <StoreHero quickFilters={[quickFilter]} onSearch={onSearch} />
     </MemoryRouter>,
   )
 }
 
+const openSearch = () => screen.getByRole("button", { name: /^Buscar perfume/ })
 const bannerImage = () => screen.getByRole("img", { name: "Frascos com laço vermelho" })
 
 afterEach(() => {
@@ -72,17 +69,11 @@ describe("StoreHero sem campanha", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
   })
 
-  it("a busca leva o que foi digitado para a página de busca, e os atalhos são links", () => {
-    render(
-      <MemoryRouter>
-        <StoreHero quickFilters={[quickFilter]} />
-        <Routes><Route path="*" element={<Location />} /></Routes>
-      </MemoryRouter>,
-    )
+  it("o campo abre a busca do celular, e os atalhos são links", () => {
+    renderHero()
     expect(screen.getByRole("link", { name: /Novidades/ }).getAttribute("href")).toBe("/?colecao=verao")
-    fireEvent.change(screen.getByRole("textbox", { name: "Buscar produtos" }), { target: { value: " bleu & cia " } })
-    fireEvent.click(screen.getByRole("button", { name: "Buscar" }))
-    expect(screen.getByTestId("location").textContent).toBe("/busca?q=bleu+%26+cia")
+    fireEvent.click(openSearch())
+    expect(onSearch).toHaveBeenCalledOnce()
   })
 
   it("campanha sem hero (hero: null): o hero de sempre", () => {
@@ -192,7 +183,7 @@ describe("StoreHero com banner da campanha (T23)", () => {
     withHero(hero({ buttons: [...hero().buttons].reverse() }))
     view.rerender(
       <MemoryRouter>
-        <StoreHero quickFilters={[quickFilter]} />
+        <StoreHero quickFilters={[quickFilter]} onSearch={onSearch} />
       </MemoryRouter>,
     )
 
@@ -234,7 +225,7 @@ describe("StoreHero com banner da campanha (T23)", () => {
     withHero(hero())
     renderHero()
 
-    expect(screen.getByRole("search")).toBeTruthy()
+    expect(openSearch()).toBeTruthy()
     expect(screen.getByRole("link", { name: /Novidades/ })).toBeTruthy()
     expect(screen.getByText("100% Original")).toBeTruthy()
   })
