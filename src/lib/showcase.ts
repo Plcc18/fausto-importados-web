@@ -87,18 +87,20 @@ export type SortKey = "relevance" | "best_sellers" | "newest" | "discount" | "pr
 interface SortContext {
   /** Mais vendidos, do primeiro ao último (`[]` sem vendas ou sem resposta da API). */
   rankedIds: readonly string[]
+  /** Numa busca, quanto cada produto responde a ela: vem antes dos destaques na "Relevância". */
+  scores?: ReadonlyMap<string, number>
 }
 
 /**
  * Ordem da vitrine. "Relevância", a padrão: destaques do painel, mais vendidos e o resto por marca, de A a Z.
  * Em qualquer ordenação, os esgotados vão para o fim, e os empates seguem a relevância.
  */
-export function sortProducts(products: readonly Product[], key: SortKey, { rankedIds }: SortContext): Product[] {
+export function sortProducts(products: readonly Product[], key: SortKey, { rankedIds, scores }: SortContext): Product[] {
   const byRanking = compareRanking(rankedIds)
   const ranked = new Set(rankedIds)
   const group = (p: Product) => (p.featured ? 0 : ranked.has(p.id) ? 1 : 2)
   const byRelevance = (a: Product, b: Product) =>
-    group(a) - group(b) || byRanking(a, b) || (a.featured ? compareNewest(a, b) : 0) || byBrand(a, b)
+    (scores?.get(b.id) ?? 0) - (scores?.get(a.id) ?? 0) || group(a) - group(b) || byRanking(a, b) || (a.featured ? compareNewest(a, b) : 0) || byBrand(a, b)
   const compare: Record<SortKey, (a: Product, b: Product) => number> = {
     relevance: byRelevance,
     best_sellers: byRanking,

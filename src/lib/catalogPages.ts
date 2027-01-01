@@ -4,6 +4,7 @@
  */
 import { isOnSale } from "@/lib/pricing"
 import type { PriceRange } from "@/lib/priceRanges"
+import { searchProducts } from "@/lib/productSearch"
 import { sortProducts, type SortKey } from "@/lib/showcase"
 import type { Product } from "@/lib/types"
 import { ROUTES } from "@/routes"
@@ -148,13 +149,13 @@ export const suggestsUnisex = (page: CatalogPageId, { gender }: CatalogView) =>
 /** Os produtos da página, filtrados e na ordem pedida. */
 export function selectProducts(products: readonly Product[], page: CatalogPageId, view: CatalogView, rankedIds: readonly string[]): Product[] {
   const { search, gender, family, min, max, bodySplash } = view
-  const term = search.toLowerCase()
+  const scores = search ? searchProducts(products, search).scores : undefined
   const matches = pageProducts(products, page).filter((p) =>
-    (!term || [p.name, p.brand, p.olfactiveFamily, p.bodySplash ? "body splash" : ""].join(" ").toLowerCase().includes(term))
+    (!scores || scores.has(p.id))
     && (gender === null || p.category.toLowerCase() === gender)
     && (family === null || (p.olfactiveFamily ?? "").toLowerCase().split(",").some((f) => f.trim() === family))
     && p.price >= (min ?? 0)
     && p.price <= (max ?? Infinity)
     && (!bodySplash || p.bodySplash === true))
-  return sortProducts(matches, view.sort, { rankedIds })
+  return sortProducts(matches, view.sort, { rankedIds, scores })
 }

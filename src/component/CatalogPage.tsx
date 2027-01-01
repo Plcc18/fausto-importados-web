@@ -5,6 +5,7 @@ import {
   BATCH_SIZE, catalogTitle, changeParams, hasFilters, NO_FILTERS, pageProducts, readView, selectProducts, suggestsUnisex,
   type CatalogPageId, type CatalogParamChanges, type CatalogView,
 } from "@/lib/catalogPages"
+import { searchProducts } from "@/lib/productSearch"
 import { usePageTitle } from "@/lib/usePageTitle"
 import type { Product } from "@/lib/types"
 import { ROUTES } from "@/routes"
@@ -39,6 +40,7 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
     () => (suggestsUnisex(page, view) ? selectProducts(products, page, { ...view, gender: "unissex" }, bestSellerIds) : []),
     [products, page, view, bestSellerIds],
   )
+  const correction = useMemo(() => (view.search ? searchProducts(products, view.search).correction : null), [products, view.search])
   const shown = results.slice(0, view.limit)
 
   // Vazio com cache ainda não confirmado pela API pode ser só dado velho: nunca vira "nada encontrado"
@@ -56,6 +58,7 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
               {results.length} {results.length === 1 ? "fragrância" : "fragrâncias"}
             </>)}
           </p>
+          {correction && <p role="status" className="mt-1 wrap-anywhere">Mostrando resultados para <strong className="font-medium">{correction}</strong></p>}
         </div>
         {page === "search" && <SearchField value={params.get("q") ?? ""} onChange={(q) => change({ q }, true)} />}
         <CatalogFilters

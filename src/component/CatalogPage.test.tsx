@@ -220,6 +220,16 @@ describe("busca", () => {
     expect([address(), searchField().value]).toEqual(["/busca", ""])
   })
 
+  it("avisa quando corrige a digitação, e só nesse caso", async () => {
+    await renderAt("/busca?q=avemtus")
+    expect(names()).toEqual(["Aventus"])
+    expect(screen.getByText(/Mostrando resultados para/).textContent).toBe("Mostrando resultados para Aventus")
+    cleanup()
+    await renderAt("/busca?q=aventus")
+    expect(names()).toEqual(["Aventus"])
+    expect(screen.queryByText(/Mostrando resultados para/)).toBeNull()
+  })
+
   it("o que foi digitado durante a pausa não se perde, e o campo acompanha o voltar", async () => {
     await renderAt("/")
     fireEvent.change(searchField(), { target: { value: "brisa" } })
