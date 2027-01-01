@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { ChevronDown } from "lucide-react"
+import { ArrowRight, ChevronDown } from "lucide-react"
 import type { Product } from "@/lib/types"
 import type { ResolvedCollection } from "@/lib/campaign/collections"
 import { SECTION_PREVIEW_SIZE, sectionElementId, type ShowcaseSection } from "@/lib/showcase"
@@ -11,7 +11,7 @@ type RenderProduct = (product: Product, wide: boolean) => ReactNode
 interface CampaignCollectionsProps {
   /** Já cruzadas com o catálogo e sem as vazias (`resolveCollections`). */
   collections: ResolvedCollection[]
-  /** Seções fixas da loja, depois das da campanha. No celular, uma fileira que desliza, para não alongar a página. */
+  /** Seções fixas da loja, depois das da campanha. */
   sections?: ShowcaseSection[]
   /** O card de cada produto vem da loja, com o mesmo carrinho e favoritos da vitrine. */
   renderProduct: RenderProduct
@@ -20,14 +20,17 @@ interface CampaignCollectionsProps {
   onToggle: (slug: string) => void
 }
 
-/** Seções entre o banner e a vitrine: coleções da campanha (T24) e as fixas da loja. Sem nenhuma, não aparece nada. */
+/**
+ * Seções entre o banner e a vitrine: coleções da campanha (T24) e as fixas da loja, todas iguais. Fechadas, mostram
+ * até 4 produtos; no celular, numa fileira que desliza, para não alongar a página. Sem nenhuma, não aparece nada.
+ */
 export function CampaignCollections({ collections, sections = [], renderProduct, expanded, onToggle }: CampaignCollectionsProps) {
   if (collections.length + sections.length === 0) return null
-  const shared = (slug: string) => ({ renderProduct, open: expanded.has(slug), onToggle: () => onToggle(slug) })
   return (
     <div className="space-y-16 px-4 py-12 md:py-16" data-testid="campaign-collections">
-      {collections.map((c) => <Section key={c.slug} section={c} slides={false} {...shared(c.slug)} />)}
-      {sections.map((s) => <Section key={s.slug} section={s} slides {...shared(s.slug)} />)}
+      {[...collections, ...sections].map((s: ShowcaseSection) => (
+        <Section key={s.slug} section={s} renderProduct={renderProduct} open={expanded.has(s.slug)} onToggle={() => onToggle(s.slug)} />
+      ))}
     </div>
   )
 }
@@ -35,16 +38,14 @@ export function CampaignCollections({ collections, sections = [], renderProduct,
 const canAnimate = () =>
   typeof Element.prototype.animate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-/** Altura da lista fechada, medida nela aberta: até a primeira fileira ou, nas coleções no celular (2 colunas), a segunda. */
-function closedHeight(list: HTMLElement, slides: boolean): number {
-  const twoRows = !slides && !window.matchMedia("(min-width: 48rem)").matches
-  const last = list.children[twoRows ? Math.min(SECTION_PREVIEW_SIZE, list.children.length) - 1 : 0]
-  return last ? last.getBoundingClientRect().bottom - list.getBoundingClientRect().top : list.offsetHeight
+/** Altura da lista fechada, medida nela aberta: só a primeira fileira. */
+function closedHeight(list: HTMLElement): number {
+  const first = list.children[0]
+  return first ? first.getBoundingClientRect().bottom - list.getBoundingClientRect().top : list.offsetHeight
 }
 
-function Section({ section, slides, open, onToggle, renderProduct }: {
+function Section({ section, open, onToggle, renderProduct }: {
   section: ShowcaseSection
-  slides: boolean
   open: boolean
   onToggle: () => void
   renderProduct: RenderProduct
@@ -62,6 +63,18 @@ function Section({ section, slides, open, onToggle, renderProduct }: {
   }
   const showAll = open || closing
 
+  // Fileira do celular: cabem exatamente 2 cards, e os pontos embaixo mostram que há mais ao deslizar
+  const hasMore = products.length > SECTION_PREVIEW_SIZE
+  const stops = showAll || wide ? 0 : Math.min(products.length, SECTION_PREVIEW_SIZE) + (hasMore ? 1 : 0) - 1
+  const [stop, setStop] = useState(0)
+  const updateStop = () => {
+    const row = list.current
+    const [first, second] = row?.children ?? []
+    if (!row || !first || !second) return
+    const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left
+    setStop(step > 0 ? Math.round(row.scrollLeft / step) : 0)
+  }
+
   const animatedFor = useRef(open)
   useLayoutEffect(() => {
     const element = list.current
@@ -69,17 +82,18 @@ function Section({ section, slides, open, onToggle, renderProduct }: {
     animatedFor.current = open
     if (!canAnimate()) return
     const full = `${element.offsetHeight}px`
-    const small = `${closedHeight(element, slides)}px`
+    const small = `${closedHeight(element)}px`
     const animation = element.animate(
       { height: open ? [small, full] : [full, small], overflow: ["hidden", "hidden"] },
       { duration: open ? 600 : 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
     )
     animation.onfinish = () => setClosing(false)
     return () => animation.cancel()
-  }, [open, slides])
+  }, [open])
 
   const toggle = () => {
     onToggle()
+    setStop(0) // a fileira sempre recomeça do primeiro
     // Fechando do meio da lista, volta para o começo da seção, em vez de cair no que vem depois dela
     if (open && root.current && root.current.getBoundingClientRect().top < 0) {
       root.current.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -101,11 +115,11 @@ function Section({ section, slides, open, onToggle, renderProduct }: {
             {title}
           </h2>
         </div>
-        {/* Só quando há o que abrir. Com 4, o computador já mostra todos, mas o tablet esconde o último e o celular desliza */}
+        {/* Só quando há o que abrir. Com 4, o computador e o celular já mostram todos, mas o tablet esconde o último */}
         {products.length >= SECTION_PREVIEW_SIZE && (
           <Button
             variant="ghost"
-            className={cn("shrink-0", products.length === SECTION_PREVIEW_SIZE && (slides ? "lg:hidden" : "max-md:hidden lg:hidden"))}
+            className={cn("shrink-0", products.length === SECTION_PREVIEW_SIZE && "max-md:hidden lg:hidden")}
             aria-expanded={open}
             aria-controls={listId}
             onClick={toggle}
@@ -119,11 +133,12 @@ function Section({ section, slides, open, onToggle, renderProduct }: {
       <div
         ref={list}
         id={listId}
+        onScroll={updateStop}
         className={cn(
           "grid gap-3",
           wide ? "grid-cols-1" : "md:grid-cols-3 lg:grid-cols-4",
-          !wide && (slides && !showAll
-            ? "relative -mx-4 snap-x scroll-px-4 auto-cols-[44%] overflow-x-auto px-4 pb-2 max-md:grid-flow-col md:mx-0 md:overflow-visible md:px-0 md:pb-0"
+          !wide && (!showAll
+            ? "relative -mx-4 snap-x scroll-px-4 auto-cols-[calc(50%-0.375rem)] overflow-x-auto px-4 pb-2 max-md:grid-flow-col md:mx-0 md:overflow-visible md:px-0 md:pb-0"
             : "relative grid-cols-2"),
         )}
       >
@@ -146,7 +161,31 @@ function Section({ section, slides, open, onToggle, renderProduct }: {
             </div>
           )
         })}
+        {/* Fim da fileira no celular: sem ele, pareceria que não há mais nada. Repete o botão do título, que já atende
+            teclado e leitor de tela */}
+        {!showAll && hasMore && (
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            data-testid="ver-todos-fim"
+            onClick={toggle}
+            className="flex snap-start flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm font-medium text-card-foreground shadow-sm transition-transform active:scale-[0.98] md:hidden"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <ArrowRight className="h-5 w-5" />
+            </span>
+            {label}
+          </button>
+        )}
       </div>
+      {stops > 1 && (
+        <div aria-hidden="true" data-testid="pontos" className="mt-3 flex justify-center gap-1.5 md:hidden">
+          {Array.from({ length: stops }, (_, i) => (
+            <span key={i} className={cn("h-1.5 rounded-full transition-all duration-300", i === stop ? "w-4 bg-primary" : "w-1.5 bg-foreground/25")} />
+          ))}
+        </div>
+      )}
       {/* Lista comprida: dá para fechar sem voltar ao topo dela */}
       {open && products.length > 2 * SECTION_PREVIEW_SIZE && (
         <div className="mt-6 text-center">

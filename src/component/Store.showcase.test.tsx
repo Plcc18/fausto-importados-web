@@ -159,6 +159,29 @@ it("favoritos abrem numa lateral, do último ao primeiro, sem filtrar a vitrine;
   expect(within(await screen.findByRole("dialog")).getByText("Seu Carrinho")).toBeTruthy()
 })
 
+it("a fileira termina num card que também abre a seção; com até 4 produtos, ele não aparece", async () => {
+  await renderStore([], undefined, { "Quatro": [1, 2, 3, 4], "Cinco": [5, 6, 7, 8, 9] })
+  expect(within(region("Quatro")).queryByTestId("ver-todos-fim")).toBeNull()
+
+  const end = within(region("Cinco")).getByTestId("ver-todos-fim")
+  expect(end.textContent).toBe("Ver todos (5)")
+  fireEvent.click(end)
+  expect(names(region("Cinco"))).toHaveLength(5)
+  expect(within(region("Cinco")).queryByTestId("ver-todos-fim")).toBeNull()
+
+  fireEvent.click(within(region("Cinco")).getByRole("button", { name: "Mostrar menos" }))
+  expect(names(region("Cinco"))).toHaveLength(4)
+  expect(within(region("Cinco")).getByTestId("ver-todos-fim")).toBeTruthy()
+})
+
+it("os pontos contam as paradas da fileira e somem com a seção aberta ou quando tudo cabe na tela", async () => {
+  await renderStore([], undefined, { "Dois": [1, 2], "Três": [3, 4, 5], "Cinco": [6, 7, 8, 9, 10] })
+  const dots = (name: string) => within(region(name)).queryByTestId("pontos")?.children.length ?? 0
+  expect(["Dois", "Três", "Cinco"].map(dots)).toEqual([0, 2, 4])
+  fireEvent.click(within(region("Cinco")).getByRole("button", { name: /Ver todos/ }))
+  expect(dots("Cinco")).toBe(0)
+})
+
 it("buscando ou filtrando, a vitrine vira \"Resultados\" e o botão traz a loja completa de volta", async () => {
   await renderStore([2, 15])
   const title = () => within(grid()).getByRole("heading", { level: 2 }).textContent
