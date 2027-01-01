@@ -1,12 +1,14 @@
 import { useMemo } from "react"
-import { ArrowRight, RotateCcw, Search, Sparkles, X } from "lucide-react"
+import { ArrowRight, MessageCircle, RotateCcw, Search, Sparkles, X } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import {
   BATCH_SIZE, catalogTitle, changeParams, hasFilters, NO_FILTERS, pageProducts, readView, selectProducts, suggestsUnisex,
   type CatalogPageId, type CatalogParamChanges, type CatalogView,
 } from "@/lib/catalogPages"
 import { searchProducts } from "@/lib/productSearch"
+import { sortProducts } from "@/lib/showcase"
 import { usePageTitle } from "@/lib/usePageTitle"
+import { notFoundLink } from "@/lib/whatsapp"
 import type { Product } from "@/lib/types"
 import { ROUTES } from "@/routes"
 import { Button } from "@/Shadcn-Components/ui/button"
@@ -14,6 +16,8 @@ import { Input } from "@/Shadcn-Components/ui/input"
 import { ActiveFilterTags, CatalogFilters } from "./CatalogFilters"
 import { CatalogCacheNotice, CatalogError, CatalogSkeleton } from "./CatalogStates"
 import { FROM_TOP } from "@/lib/fromTop"
+import { SEARCH_PLACEHOLDER } from "./searchText"
+import { SearchOpener } from "./SearchOpener"
 import { ShopProductCard } from "./ShopProductCard"
 import { useShop } from "./useShop"
 import { useUrlText } from "./useUrlText"
@@ -24,7 +28,7 @@ const GRID = "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"
 
 /** Página de produtos da loja. Filtros, ordenação, busca e quantos produtos já foram mostrados ficam no endereço. */
 export function CatalogPage({ page }: { page: CatalogPageId }) {
-  const { products, status, isFromCache, refreshFailed, errorCode, retry, bestSellerIds } = useShop()
+  const { products, status, isFromCache, refreshFailed, errorCode, retry, bestSellerIds, setIsSearchOpen } = useShop()
   const [params, setParams] = useSearchParams()
   const view = useMemo(() => readView(params, page), [params, page])
   const title = catalogTitle(page, view)
@@ -60,7 +64,10 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
           </p>
           {correction && <p role="status" className="mt-1 wrap-anywhere">Mostrando resultados para <strong className="font-medium">{correction}</strong></p>}
         </div>
-        {page === "search" && <SearchField value={params.get("q") ?? ""} onChange={(q) => change({ q }, true)} />}
+        {/* No computador, o campo fica no cabeçalho */}
+        {page === "search"
+          ? <SearchField value={params.get("q") ?? ""} onChange={(q) => change({ q }, true)} />
+          : <SearchOpener onClick={() => setIsSearchOpen(true)} />}
         <CatalogFilters
           page={page}
           view={view}
@@ -77,7 +84,17 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
       ) : hasFailed ? (
         <CatalogError code={errorCode ?? "connection"} onRetry={retry} />
       ) : results.length === 0 ? (
-        <NothingFound page={page} view={view} onRemoveFilters={() => change(NO_FILTERS)} />
+        <>
+          <NothingFound page={page} view={view} onRemoveFilters={() => change(NO_FILTERS)} />
+          {view.search && !hasFilters(view) && (
+            <section aria-labelledby="sugestoes" className="border-t border-border pt-12">
+              <h2 id="sugestoes" className="mb-6 font-serif text-2xl font-medium tracking-tight md:text-3xl">Conheça também</h2>
+              <div className={GRID}>
+                {sortProducts(products.filter((p) => p.inStock), "relevance", { rankedIds: bestSellerIds }).slice(0, 4).map((product) => <ShopProductCard key={product.id} product={product} />)}
+              </div>
+            </section>
+          )}
+        </>
       ) : (
         <>
           {isFromCache && <CatalogCacheNotice refreshFailed={refreshFailed} onRetry={retry} />}
@@ -127,14 +144,14 @@ function SearchField({ value, onChange }: { value: string; onChange: (term: stri
   return (
     <form
       role="search"
-      className="relative w-full sm:w-96"
+      className="relative w-full sm:w-96 lg:hidden"
       onSubmit={(event) => {
         event.preventDefault()
         commitNow()
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // recolhe o teclado do celular
       }}
     >
-      <Input type="text" enterKeyHint="search" aria-label="Buscar produtos" placeholder="Buscar por marca, nome ou família" value={draft}
+      <Input type="text" enterKeyHint="search" aria-label="Buscar produtos" placeholder={SEARCH_PLACEHOLDER} value={draft}
         onChange={(event) => setDraft(event.target.value)} className="rounded-2xl pl-9 pr-9 text-ellipsis" />
       <Search aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 my-auto h-4 w-4 text-muted-foreground" />
       {draft && (
@@ -166,9 +183,19 @@ function NothingFound({ page, view, onRemoveFilters }: { page: CatalogPageId; vi
           Remover filtros
         </Button>
       ) : (
-        <Button asChild variant="outline" className="mt-8 rounded-full bg-transparent px-6">
-          <Link to={ROUTES.perfumes} state={FROM_TOP}>Ver todos os perfumes</Link>
-        </Button>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {view.search && (
+            <Button asChild className="rounded-full px-6">
+              <a href={notFoundLink(view.search)} target="_blank" rel="noopener noreferrer">
+                <MessageCircle aria-hidden="true" className="h-4 w-4" />
+                Perguntar no WhatsApp
+              </a>
+            </Button>
+          )}
+          <Button asChild variant="outline" className="rounded-full bg-transparent px-6">
+            <Link to={ROUTES.perfumes} state={FROM_TOP}>Ver todos os perfumes</Link>
+          </Button>
+        </div>
       )}
     </div>
   )

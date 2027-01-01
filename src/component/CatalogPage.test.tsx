@@ -56,6 +56,7 @@ const names = () => within(screen.queryByTestId("catalogo") ?? document.createEl
 const title = () => screen.getByRole("heading", { level: 1 }).textContent
 const menu = (name: string) => within(within(screen.getByRole("banner")).getByRole("navigation")).getByRole("link", { name })
 const searchField = () => screen.getByRole("textbox", { name: "Buscar produtos" }) as HTMLInputElement
+const pageSearch = () => within(screen.getByRole("main")).getByRole("search")
 const back = () => act(async () => { fireEvent.click(screen.getByText("voltar do navegador")) })
 const pick = (button: string, option: string) => {
   fireEvent.click(screen.getByRole("button", { name: button }))
@@ -214,7 +215,7 @@ describe("busca", () => {
     await vi.waitFor(() => expect(names()).toEqual(["Aventus"]))
 
     fireEvent.change(searchField(), { target: { value: "citrus" } })
-    fireEvent.submit(screen.getByRole("search"))
+    fireEvent.submit(pageSearch())
     expect([address(), names()]).toEqual(["/busca?q=citrus", ["Citrus"]])
     fireEvent.click(screen.getByRole("button", { name: "Limpar a busca" }))
     expect([address(), searchField().value]).toEqual(["/busca", ""])
@@ -230,10 +231,18 @@ describe("busca", () => {
     expect(screen.queryByText(/Mostrando resultados para/)).toBeNull()
   })
 
+  it("sem resultado: pergunta no WhatsApp com o termo e sugere outros produtos", async () => {
+    await renderAt("/busca?q=malbec")
+    const main = within(screen.getByRole("main"))
+    expect(decodeURIComponent(main.getByRole("link", { name: "Perguntar no WhatsApp" }).getAttribute("href")!)).toContain('"malbec"')
+    expect(within(main.getByRole("region", { name: "Conheça também" })).getAllByRole("heading", { level: 3 })).toHaveLength(4)
+  })
+
   it("o que foi digitado durante a pausa não se perde, e o campo acompanha o voltar", async () => {
     await renderAt("/")
-    fireEvent.change(searchField(), { target: { value: "brisa" } })
-    fireEvent.submit(screen.getByRole("search"))
+    const header = screen.getByRole("combobox", { name: "Buscar na loja" })
+    fireEvent.change(header, { target: { value: "brisa" } })
+    fireEvent.submit(header.closest("form")!)
     expect([address(), searchField().value]).toEqual(["/busca?q=brisa", "brisa"])
     fireEvent.change(searchField(), { target: { value: "bacc" } })
     await vi.waitFor(() => expect(address()).toBe("/busca?q=bacc"))

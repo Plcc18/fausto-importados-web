@@ -14,11 +14,12 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.unstubAllGlobals()
 })
 
 function renderHeader(overrides: Partial<Parameters<typeof StoreHeader>[0]> = {}, path = "/") {
-  const props = { hasBodySplash: true, favoritesCount: 0, cartCount: 0, onOpenFavorites: vi.fn(), onOpenCart: vi.fn(), ...overrides }
+  const props = { hasBodySplash: true, favoritesCount: 0, cartCount: 0, onOpenSearch: vi.fn(), onOpenFavorites: vi.fn(), onOpenCart: vi.fn(), ...overrides }
   render(
     <MemoryRouter initialEntries={[path]}>
       <StoreHeader {...props} />
@@ -36,8 +37,10 @@ const MENU = [
 const links = (root: HTMLElement) => within(root).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])
 
 describe("StoreHeader", () => {
-  it("favoritos e carrinho avisam a loja", () => {
+  it("busca, favoritos e carrinho avisam a loja", () => {
     const props = renderHeader()
+    fireEvent.click(screen.getByRole("button", { name: "Buscar produtos" }))
+    expect(props.onOpenSearch).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByTitle("Meus favoritos"))
     fireEvent.click(screen.getByRole("button", { name: /Carrinho/ }))
     expect(props.onOpenFavorites).toHaveBeenCalledOnce()
@@ -83,6 +86,14 @@ describe("StoreHeader", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it("o tema também fica no menu do celular, e os dois botões andam juntos", () => {
+    renderHeader()
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Tema escuro" }))
+    expect(screen.getAllByTitle("Mudar para tema claro")).toHaveLength(2)
+    expect(document.documentElement.classList.contains("dark")).toBe(true)
+  })
+
   it("o coração diz o nome e quantos há", () => {
     renderHeader({ favoritesCount: 3 })
     expect(screen.getByRole("button", { name: "Meus favoritos (3)" })).toBeTruthy()
@@ -92,7 +103,7 @@ describe("StoreHeader", () => {
   })
 
   it("o coração reage quando um favorito entra, e não ao abrir a loja nem ao tirar", () => {
-    const props = { hasBodySplash: false, cartCount: 0, onOpenFavorites: vi.fn(), onOpenCart: vi.fn() }
+    const props = { hasBodySplash: false, cartCount: 0, onOpenSearch: vi.fn(), onOpenFavorites: vi.fn(), onOpenCart: vi.fn() }
     const tree = (favoritesCount: number) => <MemoryRouter><StoreHeader {...props} favoritesCount={favoritesCount} /></MemoryRouter>
     const view = render(tree(2))
     expect(screen.queryByTestId("favorite-added")).toBeNull()

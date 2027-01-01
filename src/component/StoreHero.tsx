@@ -3,7 +3,7 @@ import { Check, ShoppingBag, Star } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useActiveCampaign } from "@/lib/campaign/useActiveCampaign"
 import { CampaignBanner } from "./CampaignBanner"
-import { HomeSearch } from "./HomeSearch"
+import { SearchOpener } from "./SearchOpener"
 
 /** Atalho do topo da página inicial. */
 export interface QuickFilter {
@@ -15,6 +15,8 @@ export interface QuickFilter {
 
 interface StoreHeroProps {
   quickFilters: QuickFilter[]
+  /** Abre a busca do celular; no computador, o campo fica no cabeçalho. */
+  onSearch: () => void
 }
 
 /**
@@ -38,8 +40,8 @@ export function StoreHero(props: StoreHeroProps) {
         {/* A busca e os atalhos da loja continuam durante a campanha */}
         <section className="px-4 pb-12 pt-10 md:py-16">
           <div className="mx-auto max-w-4xl text-center">
-            <HomeSearch />
-            <QuickFilters spacing="mt-6" {...props} />
+            <SearchOpener onClick={props.onSearch} />
+            <QuickFilters spacing="mt-6 lg:mt-0" {...props} />
             <TrustBadges spacing="mt-12" />
           </div>
         </section>
@@ -77,15 +79,15 @@ function DefaultHero(props: StoreHeroProps) {
           <br className="hidden sm:block" />
           ao seu alcance
         </h1>
-        <HomeSearch className="mt-12" />
-        <QuickFilters spacing="mt-6" {...props} />
+        <SearchOpener onClick={props.onSearch} className="mt-12" />
+        <QuickFilters spacing="mt-6 lg:mt-12" {...props} />
         <TrustBadges spacing="mt-16" />
       </div>
     </section>
   )
 }
 
-function QuickFilters({ spacing, quickFilters }: StoreHeroProps & { spacing: string }) {
+function QuickFilters({ spacing, quickFilters }: Pick<StoreHeroProps, "quickFilters"> & { spacing: string }) {
   return (
     <div className={`${spacing} flex flex-wrap items-center justify-center gap-3`}>
       {quickFilters.map(({ label, description, icon: Icon, to }) => (

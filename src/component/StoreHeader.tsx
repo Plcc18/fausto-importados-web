@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { Heart, Menu, ShoppingBag } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import { Heart, Menu, Search, ShoppingBag } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/Shadcn-Components/ui/sheet"
 import { cn } from "@/lib/utils"
@@ -14,12 +14,15 @@ interface StoreHeaderProps {
   hasBodySplash: boolean
   favoritesCount: number
   cartCount: number
+  /** Campo de busca do computador. No celular, o ícone abre a busca por cima da página (`onOpenSearch`). */
+  search?: ReactNode
+  onOpenSearch: () => void
   onOpenFavorites: () => void
   onOpenCart: () => void
 }
 
-/** Cabeçalho fixo da loja: faixa superior, menu (com a versão de celular), marca, tema, conta, favoritos e carrinho. */
-export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, onOpenFavorites, onOpenCart }: StoreHeaderProps) {
+/** Cabeçalho fixo da loja: faixa superior, menu (com a versão de celular), marca, busca, tema, conta, favoritos e carrinho. */
+export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, search, onOpenSearch, onOpenFavorites, onOpenCart }: StoreHeaderProps) {
   const location = useLocation()
   const menu = storeMenu(hasBodySplash).map((item) => ({ ...item, isCurrent: isCurrentItem(item.to, location) }))
   // Só o cabeçalho usa: o menu do celular fecha depois de qualquer escolha
@@ -61,6 +64,9 @@ export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, onOpenFa
                     </Link>
                   ))}
                 </nav>
+                <div className="border-t border-border p-4">
+                  <ThemeToggle withLabel className="h-11 w-full justify-start gap-3 rounded-lg" />
+                </div>
               </div>
             </SheetContent>
           </Sheet>
@@ -74,16 +80,22 @@ export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, onOpenFa
             <nav className="hidden items-center gap-1 lg:flex">
               {menu.map(({ label, to, isCurrent }) => (
                 <Link key={to} to={to} state={FROM_TOP} aria-current={isCurrent ? "page" : undefined}
-                  className={cn('whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-all duration-200', isCurrent ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                  className={cn('whitespace-nowrap rounded-full px-3 py-2 xl:px-4 text-sm font-medium transition-all duration-200', isCurrent ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
                   {label}
                 </Link>
               ))}
             </nav>
           </div>
 
+          {search && <div className="hidden min-w-0 max-w-sm flex-1 lg:block">{search}</div>}
+
           {/* Right Actions */}
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <button onClick={onOpenSearch} aria-label="Buscar produtos" aria-haspopup="dialog"
+              className="flex h-9 items-center rounded-full border border-border px-3 text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted lg:hidden">
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <ThemeToggle className="hidden lg:inline-flex" />
             <AuthMenu />
             <button onClick={onOpenFavorites}
               className="relative flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-sm font-medium text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted"

@@ -29,7 +29,7 @@ export function Store() {
 
 /** Página inicial: banner, busca, atalhos e as seções da campanha e da loja. O catálogo fica em `/perfumes`. */
 function HomePage() {
-  const { products, status, isFromCache, refreshFailed, errorCode, retry, campaign, collections, sections, priceRanges } = useShop()
+  const { products, status, isFromCache, refreshFailed, errorCode, retry, campaign, collections, sections, priceRanges, setIsSearchOpen } = useShop()
 
   // Atalho que não levaria a nada não aparece. Com o catálogo carregando, os de preço ficam
   const perfumes = products.filter((p) => !p.bodySplash)
@@ -85,7 +85,7 @@ function HomePage() {
 
   return (
     <>
-      <StoreHero quickFilters={quickFilters} />
+      <StoreHero quickFilters={quickFilters} onSearch={() => setIsSearchOpen(true)} />
       {/* Logo abaixo do banner e dos atalhos: lê como continuação do banner */}
       <CampaignPromoImages promoImages={campaign?.content.promoImages ?? []} />
       <CampaignCollections

@@ -2,11 +2,12 @@ import type { ReactNode } from "react"
 import { Outlet } from "react-router-dom"
 import { Cart } from "./Cart"
 import { Favorites } from "./Favorites"
+import { SearchDialog } from "./SearchDialog"
 import { StoreFrame } from "./StoreFrame"
 import { ShopContext, useShopState } from "./useShop"
 
 /**
- * Estado comum das páginas da loja, com as laterais do carrinho e dos favoritos. Fica acima das rotas: trocar de
+ * Estado comum das páginas da loja, com as laterais do carrinho e dos favoritos e a busca do celular. Fica acima das rotas: trocar de
  * página não perde o carrinho nem busca o catálogo de novo.
  */
 export function ShopProvider({ children }: { children: ReactNode }) {
@@ -14,6 +15,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   return (
     <ShopContext value={shop}>
       {children}
+      <SearchDialog />
       <Favorites
         isOpen={shop.isFavoritesOpen}
         onClose={() => shop.setIsFavoritesOpen(false)}
