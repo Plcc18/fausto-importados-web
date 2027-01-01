@@ -253,6 +253,12 @@ describe("busca", () => {
   })
 })
 
+it.each(["/perfumes", "/body-splash", "/promocoes", "/busca?q=brisa"])("%s tem \"Início\" no topo, para voltar sem depender do logo", async (path) => {
+  await renderAt(path)
+  fireEvent.click(within(screen.getByRole("main")).getByRole("link", { name: "Início" }))
+  expect(address()).toBe("/")
+})
+
 describe("atalhos de preço", () => {
   const shortcut = (name: string) => screen.queryByRole("button", { name })
 

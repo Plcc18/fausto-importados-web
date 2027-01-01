@@ -28,6 +28,7 @@ function renderHeader(overrides: Partial<Parameters<typeof StoreHeader>[0]> = {}
   return props
 }
 const MENU = [
+  ["Início", "/"],
   ["Feminino", "/perfumes?genero=feminino"],
   ["Masculino", "/perfumes?genero=masculino"],
   ["Unissex", "/perfumes?genero=unissex"],
@@ -52,7 +53,7 @@ describe("StoreHeader", () => {
     ["/body-splash", "Body Splash"],
     ["/promocoes?genero=masculino", "Promoções"],
     ["/perfumes", undefined],
-    ["/", undefined],
+    ["/", "Início"],
   ])("em %s, o item marcado é %s", (path, current) => {
     renderHeader({}, path)
     const marked = within(screen.getByRole("navigation")).queryAllByRole("link", { current: "page" })

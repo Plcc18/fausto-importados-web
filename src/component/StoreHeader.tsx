@@ -80,7 +80,8 @@ export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, search, 
             <nav className="hidden items-center gap-1 lg:flex">
               {menu.map(({ label, to, isCurrent }) => (
                 <Link key={to} to={to} state={FROM_TOP} aria-current={isCurrent ? "page" : undefined}
-                  className={cn('whitespace-nowrap rounded-full px-3 py-2 xl:px-4 text-sm font-medium transition-all duration-200', isCurrent ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                  // entre 1024 e 1279 px falta espaço para a busca; as páginas têm "Início" no topo
+                  className={cn(to === ROUTES.home && 'hidden xl:block', 'whitespace-nowrap rounded-full px-3 py-2 xl:px-4 text-sm font-medium transition-all duration-200', isCurrent ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
                   {label}
                 </Link>
               ))}

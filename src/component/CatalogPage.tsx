@@ -14,6 +14,7 @@ import type { Product } from "@/lib/types"
 import { ROUTES } from "@/routes"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { Input } from "@/Shadcn-Components/ui/input"
+import { Breadcrumb } from "./Breadcrumb"
 import { ActiveFilterTags, CatalogFilters } from "./CatalogFilters"
 import { CatalogCacheNotice, CatalogError, CatalogSkeleton } from "./CatalogStates"
 import { FROM_TOP } from "@/lib/fromTop"
@@ -59,8 +60,9 @@ export function CatalogPage({ page }: { page: CatalogPageId }) {
   const hasFailed = status === "error" || (emptyFromCache && refreshFailed)
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 md:py-16">
-      <div className="mb-10 flex flex-col gap-6">
+    <section className="mx-auto max-w-7xl px-4 pb-10 pt-2 md:pb-16 md:pt-4">
+      <Breadcrumb current={page === "search" ? "Busca" : title} />
+      <div className="mb-10 mt-3 md:mt-5 flex flex-col gap-6">
         <div>
           <h1 className="text-3xl font-light tracking-tight text-foreground wrap-anywhere md:text-4xl">{title}</h1>
           <p className="mt-2 min-h-6 text-muted-foreground">

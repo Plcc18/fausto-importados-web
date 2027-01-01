@@ -8,6 +8,7 @@ export interface StoreMenuItem {
 
 /** Menu da loja, igual no cabeçalho, no celular e no rodapé. Sem body splash no catálogo, o item não aparece. */
 export const storeMenu = (hasBodySplash: boolean): StoreMenuItem[] => [
+  { label: "Início", to: ROUTES.home },
   ...GENDERS.map(({ value, label }) => ({ label, to: genderPath(value) })),
   ...(hasBodySplash ? [{ label: "Body Splash", to: ROUTES.bodySplash }] : []),
   { label: "Promoções", to: ROUTES.sale },
