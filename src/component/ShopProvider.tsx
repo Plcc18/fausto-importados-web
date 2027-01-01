@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Outlet } from "react-router-dom"
 import { Cart } from "./Cart"
 import { Favorites } from "./Favorites"
+import { StoreFrame } from "./StoreFrame"
 import { ShopContext, useShopState } from "./useShop"
 
 /**
@@ -41,5 +42,5 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
 /** Rota-mãe das páginas da loja. */
 export function ShopLayout() {
-  return <ShopProvider><Outlet /></ShopProvider>
+  return <ShopProvider><StoreFrame><Outlet /></StoreFrame></ShopProvider>
 }

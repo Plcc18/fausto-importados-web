@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { Store } from '@/component/Store'
-import { ShopLayout } from '@/component/ShopProvider'
+import { ScrollToTop } from '@/component/ScrollToTop'
+import { storeRoutes } from '@/component/storeRoutes'
 import { Toaster } from 'sonner'
 import { Termos } from "./component/Termos"
 import { Privacidade } from "./component/Privacidade"
@@ -112,13 +112,12 @@ export function App() {
         }
       />
       <NoticeHost />
+      <ScrollToTop />
       <AppErrorBoundary resetKey={pathname}>
       {/* Dentro do boundary: se a página quebrar, a tela de erro aparece com o tema padrão */}
       <CampaignThemeHost />
       <Routes>
-        <Route element={<ShopLayout />}>
-          <Route path={ROUTES.home} element={<Store />} />
-        </Route>
+        {storeRoutes}
         <Route
           path={ROUTES.login}
           element={

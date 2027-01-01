@@ -26,6 +26,10 @@ const NOT_FOUND = "Esta fragrância não está por aqui."
 /** O que cada rota mostra e se o tema de campanha vale nela (decisão T02: só nas páginas públicas). */
 const SCREENS: Record<keyof typeof ROUTES, { shows: { heading: string | RegExp } | { screen: string }; themed: boolean }> = {
   home: { shows: { heading: /./ }, themed: true },
+  perfumes: { shows: { heading: "Perfumes" }, themed: true },
+  bodySplash: { shows: { heading: "Body Splash" }, themed: true },
+  sale: { shows: { heading: "Promoções" }, themed: true },
+  search: { shows: { heading: "Todos os produtos" }, themed: true },
   terms: { shows: { heading: "Termos de Uso" }, themed: true },
   privacy: { shows: { heading: "Política de Privacidade" }, themed: true },
   cookies: { shows: { heading: /Cookies/ }, themed: true },

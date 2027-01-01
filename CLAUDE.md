@@ -25,7 +25,7 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 ## Arquitetura
 
 ### Rotas
-`src/routes.ts` é a fonte única das rotas. O fallback de SPA no `vercel.json` é restrito a elas (URL inexistente precisa dar 404 real). Rota nova exige: `ROUTES`, rewrite no `vercel.json` e `<Route>` em `App.tsx`. `src/routes.test.ts` falha se ficarem fora de sincronia.
+`src/routes.ts` é a fonte única das rotas. O fallback de SPA no `vercel.json` é restrito a elas (URL inexistente precisa dar 404 real). Rota nova exige: `ROUTES`, rewrite no `vercel.json` e `<Route>` em `App.tsx` (páginas da loja: `src/component/storeRoutes.tsx`). Se for pública, também `THEMED_PATHS` (`src/lib/campaign/theme.ts`) e a lista do script em `index.html`. `src/routes.test.ts` falha se ficarem fora de sincronia.
 
 ### Painel administrativo
 - Telas do painel e de login são carregadas com `React.lazy`; o chunk do painel só é baixado depois que `RequireAdmin` confirma o papel `ADMIN` na API. Código ou chamadas exclusivas do painel não podem ser importados pelo bundle público. `src/build.test.ts` faz um build real e procura marcadores (`ADMIN_ONLY_MARKERS`): endpoint administrativo novo entra nessa lista.
@@ -38,9 +38,9 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 - Edições do painel enviam a `version` lida da API (409 `version_conflict` → atualizar a lista, nunca sobrescrever). POSTs sensíveis enviam `Idempotency-Key` (`src/lib/idempotency.ts`); rota nova desse tipo também deve enviar. Em produção a API exige os dois (`REQUIRE_VERSION` / `REQUIRE_IDEMPOTENCY_KEY` ligadas): sem eles a chamada é recusada.
 
 ### Catálogo, carrinho e pedidos
-- Catálogo, campanha, carrinho e favoritos vivem no `ShopProvider` (`src/component/useShop.ts`), acima das rotas da loja (`ShopLayout` em `App.tsx`). Página nova da loja entra nessa rota-mãe, lê tudo por `useShop()` e mostra produtos com `ShopProductCard`; nunca chame `useProducts` nela, para não buscar o catálogo de novo.
+- Catálogo, campanha, carrinho e favoritos vivem no `ShopProvider` (`src/component/useShop.ts`), acima das rotas da loja (`ShopLayout` em `storeRoutes.tsx`). Página nova da loja entra nessa rota-mãe, lê tudo por `useShop()` e mostra produtos com `ShopProductCard`; nunca chame `useProducts` nela, para não buscar o catálogo de novo.
 - `useProducts` faz stale-while-revalidate com cache em `localStorage`, retentativas e timeout longo (a API no Render pode levar cerca de 1 minuto para acordar). Falha de atualização não pode derrubar o catálogo já exibido.
-- Filtros, ordenação e paginação da loja são feitos no cliente sobre a lista completa de `/api/product`.
+- `/perfumes`, `/body-splash`, `/promocoes` e `/busca` são a mesma `CatalogPage`; as regras estão em `src/lib/catalogPages.ts`. Filtros, ordenação e paginação são feitos no cliente sobre a lista completa de `/api/product` e ficam no endereço, nunca em estado do componente.
 - A API devolve `category` em maiúsculas, embora `src/lib/types.ts` declare minúsculas; compare normalizando.
 - O carrinho vive em `localStorage` (`src/lib/store.ts`) e é reconciliado com a API por `useCartReconciliation`. O pedido é enviado a `/api/orders` e finalizado pelo WhatsApp; a API recalcula preços e total.
 - As funções de produto em `src/lib/store.ts`, `products-data.ts` e `decreaseStock.ts` são resquícios: produtos reais vêm da API.

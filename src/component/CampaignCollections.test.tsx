@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { MemoryRouter, useLocation } from "react-router-dom"
+import { MemoryRouter, useLocation, Routes } from "react-router-dom"
 import type { CampaignState } from "@/lib/campaign/store"
 import type { PublicCampaign } from "@/lib/campaign/types"
 
@@ -17,6 +17,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
   activeCampaignStore: { refresh: () => {} },
 }))
 
+const { storeRoutes } = await import("./storeRoutes")
 const { Store } = await import("./Store")
 const { ShopProvider } = await import("./ShopProvider")
 
@@ -62,18 +63,12 @@ function Location() {
 async function renderStore(path = "/") {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <ShopProvider><Store /></ShopProvider>
+      <Routes>{storeRoutes}</Routes>
       <Location />
     </MemoryRouter>,
   )
   await act(async () => {}) // catálogo da API
 }
-
-/** Os cards da vitrine (a seção `#colecao`), sem os das seções da campanha. */
-const catalogNames = () =>
-  within(document.getElementById("colecao")!)
-    .queryAllByRole("heading", { level: 3 })
-    .map((heading) => heading.textContent)
 
 beforeEach(() => {
   localStorage.clear()
@@ -134,11 +129,11 @@ describe("seções das coleções", () => {
     expect(screen.queryByText("Black Friday")).toBeNull()
   })
 
-  it("selo nos produtos participantes, também na vitrine", async () => {
+  it("selo nos produtos participantes, também nas páginas de produtos", async () => {
     withCampaign()
-    await renderStore()
+    await renderStore("/perfumes")
 
-    const catalog = document.getElementById("colecao")!
+    const catalog = screen.getByTestId("catalogo")
     const card = (name: string) => within(catalog).getByText(name).closest("[data-slot='card']")!
     expect(within(card("Oud Royal") as HTMLElement).getByText("Black Friday")).toBeTruthy()
     expect(within(card("Fora da campanha") as HTMLElement).queryByText("Black Friday")).toBeNull()
@@ -160,7 +155,7 @@ const offers = () => within(screen.getByRole("region", { name: "Ofertas" }))
 const offerNames = () => offers().getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
 
 describe("\"Ver todos\"", () => {
-  it("abre a coleção no lugar, sem filtrar a vitrine nem mudar a URL; \"Mostrar menos\" fecha", async () => {
+  it("abre a coleção no lugar, sem mudar a URL; \"Mostrar menos\" fecha", async () => {
     withCampaign()
     await renderStore()
     const scroll = vi.mocked(Element.prototype.scrollIntoView)
@@ -169,7 +164,6 @@ describe("\"Ver todos\"", () => {
     fireEvent.click(offers().getByRole("button", { name: /Ver todos \(5\)/ }))
 
     expect(offerNames()).toEqual(ALL_OFFERS)
-    expect(catalogNames()).toHaveLength(6)
     expect(screen.getByTestId("search").textContent).toBe("")
     expect(scroll).not.toHaveBeenCalled()
 
@@ -201,29 +195,12 @@ describe("\"Ver todos\"", () => {
   })
 })
 
-describe("filtros e seções", () => {
-  it("com filtro ou busca, as seções somem e voltam ao limpar", async () => {
-    withCampaign()
-    await renderStore()
-    const sections = screen.getByTestId("campaign-collections").parentElement!
-    expect(sections.hidden).toBe(false)
-
-    fireEvent.click(screen.getAllByRole("button", { name: "feminino" })[0])
-    expect(sections.hidden).toBe(true)
-    expect(catalogNames()).toEqual(["Rose Absolue"])
-
-    fireEvent.click(screen.getByRole("button", { name: /Voltar à loja completa/ }))
-    expect(sections.hidden).toBe(false)
-  })
-})
-
 describe("?colecao=", () => {
-  it("o link direto abre a seção e rola até ela, sem filtrar a vitrine", async () => {
+  it("o link direto abre a seção e rola até ela", async () => {
     withCampaign()
     await renderStore("/?colecao=ofertas")
 
     expect(offerNames()).toEqual(ALL_OFFERS)
-    expect(catalogNames()).toHaveLength(6)
     const scrolled = vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[]
     expect(scrolled.map((e) => e.id)).toEqual(["secao-ofertas"])
   })
@@ -232,21 +209,19 @@ describe("?colecao=", () => {
     withCampaign()
     await renderStore("/?colecao=natal-2025")
 
-    expect(catalogNames()).toHaveLength(6)
     expect(offerNames()).toHaveLength(4)
   })
 
-  it("clicar de novo no link da coleção já aberta leva até ela outra vez, e tira os filtros", async () => {
+  it("o link da faixa leva à coleção de qualquer página, e de novo quando ela já está aberta", async () => {
     withCampaign({ content: { topBar: { text: "Ver ofertas", link: "/?colecao=ofertas" }, hero: null, promoImages: [], decorations: [] } } as unknown as Partial<PublicCampaign>)
-    await renderStore("/?colecao=ofertas")
-    fireEvent.click(screen.getAllByRole("button", { name: "feminino" })[0])
+    await renderStore("/perfumes")
     const scroll = vi.mocked(Element.prototype.scrollIntoView)
-    scroll.mockClear()
-
-    fireEvent.click(screen.getByRole("link", { name: /Ver ofertas/ }))
-
-    expect(catalogNames()).toHaveLength(6)
-    expect((scroll.mock.contexts as Element[]).map((e) => e.id)).toContain("secao-ofertas")
+    for (let click = 0; click < 2; click++) {
+      scroll.mockClear()
+      fireEvent.click(screen.getByRole("link", { name: /Ver ofertas/ }))
+      expect(offerNames()).toEqual(ALL_OFFERS)
+      expect((scroll.mock.contexts as Element[]).map((e) => e.id)).toContain("secao-ofertas")
+    }
   })
 
   it.each([
@@ -273,28 +248,18 @@ describe("?colecao=", () => {
     expect(scroll.mock.calls.length > 0).toBe(!interacted)
   })
 
-  it("com /#colecao, rola de novo até a vitrine quando as seções da campanha aparecem acima dela", async () => {
-    window.history.replaceState(null, "", "/#colecao")
+  it("/#colecao, o endereço antigo da vitrine, leva a /perfumes", async () => {
     await renderStore("/#colecao")
-    const scroll = vi.mocked(Element.prototype.scrollIntoView)
-    scroll.mockClear()
-
-    withCampaign()
-    // Nova renderização com a campanha (como quando ela chega da API)
-    cleanup()
-    await renderStore("/#colecao")
-
-    expect(scroll).toHaveBeenCalled()
-    window.history.replaceState(null, "", "/")
+    expect(screen.getByRole("heading", { level: 1, name: "Perfumes" })).toBeTruthy()
   })
 })
 
 describe("selo no card", () => {
   it("é uma faixa no topo da foto (embaixo ficam favorito e compartilhar), com a largura do card, cortada se for longa", async () => {
     withCampaign({ type: "VALENTINES_DAY" } as Partial<PublicCampaign>)
-    await renderStore()
+    await renderStore("/perfumes")
 
-    const badge = within(document.getElementById("colecao")!).getAllByTitle("Dia dos Namorados")[0]
+    const badge = within(screen.getByTestId("catalogo")).getAllByTitle("Dia dos Namorados")[0]
     expect(badge.className.split(" ")).toEqual(expect.arrayContaining(["absolute", "top-0", "inset-x-0", "w-full"]))
     expect(badge.querySelector(".truncate")?.textContent).toBe("Dia dos Namorados")
   })
@@ -306,9 +271,9 @@ describe("selo no card", () => {
     CATALOG[2] = onSale
     try {
       withCampaign()
-      await renderStore()
+      await renderStore("/perfumes")
 
-      const text = within(document.getElementById("colecao")!).getByText(/^Oferta/)
+      const text = within(screen.getByTestId("catalogo")).getByText(/^Oferta/)
       const tag = text.closest("[data-slot=badge]") as HTMLElement
       const badge = within(tag.parentElement!).getByTitle("Black Friday")
       expect(badge.className).toContain("top-0")
@@ -316,16 +281,6 @@ describe("selo no card", () => {
     } finally {
       CATALOG[2] = original
     }
-  })
-})
-
-describe("rolagem até a vitrine", () => {
-  it("deixa espaço para o cabeçalho fixo não cobrir o título", async () => {
-    await renderStore()
-
-    expect(document.getElementById("colecao")!.className.split(" ")).toEqual(
-      expect.arrayContaining(["scroll-mt-16", "md:scroll-mt-10"]),
-    )
   })
 })
 
@@ -344,13 +299,13 @@ describe("imagens de divulgação", () => {
       },
     } as Partial<PublicCampaign>)
 
-  it("ficam antes das coleções e da vitrine", async () => {
+  it("ficam antes das coleções e do link para todos os perfumes", async () => {
     withPromos(1)
     await renderStore()
 
     const promos = screen.getByTestId("campaign-promo-images")
     const collections = screen.getByTestId("campaign-collections")
-    const catalog = document.getElementById("colecao")!
+    const catalog = screen.getByRole("link", { name: "Ver todos os perfumes" })
     expect(promos.compareDocumentPosition(collections) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(collections.compareDocumentPosition(catalog) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -448,7 +403,7 @@ describe("imagens de divulgação", () => {
     expect(screen.getByRole("img", { name: "mesma URL da primeira" })).toBeTruthy()
   })
 
-  it("com o banner da campanha, ficam entre os filtros rápidos e as coleções", async () => {
+  it("com o banner da campanha, ficam entre os atalhos e as coleções", async () => {
     const IMG = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/banner.jpg"
     withCampaign({
       content: {
@@ -466,7 +421,7 @@ describe("imagens de divulgação", () => {
     } as Partial<PublicCampaign>)
     await renderStore()
 
-    const quickFilter = screen.getByRole("button", { name: /Presente/ })
+    const quickFilter = screen.getByRole("link", { name: /Presente/ })
     const promos = screen.getByTestId("campaign-promo-images")
     const collections = screen.getByTestId("campaign-collections")
     expect(quickFilter.compareDocumentPosition(promos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

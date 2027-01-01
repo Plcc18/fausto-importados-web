@@ -39,6 +39,7 @@ beforeEach(async () => {
   localStorage.clear()
   fetchMock.mockClear()
   vi.stubGlobal("fetch", fetchMock)
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }))
   render(
     <MemoryRouter initialEntries={["/a"]}>
       <Routes>

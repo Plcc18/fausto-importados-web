@@ -54,7 +54,8 @@ Os itens C01 a C09 vieram do `/code-review` de 27/11/2026, no PR #35; os itens C
   - *Como reproduzir:* clicar em um botão para `/?colecao=ofertas`, subir a página e clicar de novo. O mesmo ao entrar direto por essa URL.
   - *Sugestão:* rolar a cada navegação (por exemplo, dependendo de `location.key`).
 
-- [ ] **C03. Termos, Privacidade e Cookies podem abrir no meio ou no fim** · Importante
+- [x] **C03. Termos, Privacidade e Cookies podem abrir no meio ou no fim** · Importante
+  - *Corrigido:* 01/01/2027: toda página nova abre no topo ([ScrollToTop.tsx](../src/component/ScrollToTop.tsx)).
   - *Onde:* [CampaignLink.tsx](../src/component/CampaignLink.tsx).
   - *Problema:* a navegação usa o `Link` do React Router, e a revisão não encontrou nada no app que volte a rolagem ao topo.
   - *Como reproduzir:* rolar bastante a loja e clicar em um link de campanha para `/termos`.
@@ -266,7 +267,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado com o axe (28/11/2026).*
   - *Sugestão:* envolver o conteúdo em `<main>`, nomear as navegações e as janelas e acertar os títulos.
 
-- [ ] **C31. Título e descrição iguais em todas as páginas públicas** · Menor (anterior às campanhas)
+- [x] **C31. Título e descrição iguais em todas as páginas públicas** · Menor (anterior às campanhas)
+  - *Corrigido:* 01/01/2027: título por página ([usePageTitle.ts](../src/lib/usePageTitle.ts)) e uma descrição no `index.html`.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [index.html](../index.html); [Termos.tsx](../src/component/Termos.tsx), [Privacidade.tsx](../src/component/Privacidade.tsx), [Cookies.tsx](../src/component/Cookies.tsx) e [Login.tsx](../src/component/Login.tsx).
   - *Problema:* a aba e os buscadores mostram só "Fausto Importados" (as telas de erro têm título próprio), e não há `meta description`.

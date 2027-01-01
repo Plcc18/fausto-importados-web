@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import { Sparkles } from "lucide-react"
 import type { CampaignState } from "@/lib/campaign/store"
 import type { CampaignHero, PublicCampaign } from "@/lib/campaign/types"
-import type { QuickFilter } from "./storeTypes"
+import type { QuickFilter } from "./StoreHero"
 
 // O hook real busca na API; aqui o estado é controlado pelo teste
 const campaignState = vi.hoisted(() => ({ current: { status: "ready", campaign: null } as CampaignState }))
@@ -16,20 +16,12 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 }))
 
 const { StoreHero } = await import("./StoreHero")
-const { Store } = await import("./Store")
-const { ShopProvider } = await import("./ShopProvider")
+const { storeRoutes } = await import("./storeRoutes")
 
 const DESKTOP = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/bf-desktop.jpg"
 const MOBILE = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/bf-mobile.jpg"
 
-const quickFilter: QuickFilter = {
-  id: "lancamentos",
-  label: "Novidades",
-  icon: Sparkles,
-  description: "Lançamentos recentes",
-  apply: (filters) => filters,
-  isActive: () => false,
-}
+const quickFilter: QuickFilter = { label: "Novidades", icon: Sparkles, description: "Lançamentos recentes", to: "/?colecao=verao" }
 
 function hero(overrides: Partial<CampaignHero> = {}): CampaignHero {
   return {
@@ -52,10 +44,15 @@ function withHero(value: CampaignHero | null) {
   }
 }
 
-function renderHero(onQuickFilter = vi.fn(), activeQuickFilterId: string | null = null) {
+function Location() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="location">{pathname + search}</output>
+}
+
+function renderHero() {
   return render(
     <MemoryRouter>
-      <StoreHero quickFilters={[quickFilter]} activeQuickFilterId={activeQuickFilterId} onQuickFilter={onQuickFilter} />
+      <StoreHero quickFilters={[quickFilter]} />
     </MemoryRouter>,
   )
 }
@@ -75,15 +72,17 @@ describe("StoreHero sem campanha", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
   })
 
-  it("avisa a loja ao escolher um filtro rápido e destaca o ativo", () => {
-    const onQuickFilter = vi.fn()
-    renderHero(onQuickFilter, "lancamentos")
-    const button = screen.getByRole("button", { name: /Novidades/ })
-
-    fireEvent.click(button)
-
-    expect(onQuickFilter).toHaveBeenCalledWith(quickFilter)
-    expect(button.className).toContain("bg-primary")
+  it("a busca leva o que foi digitado para a página de busca, e os atalhos são links", () => {
+    render(
+      <MemoryRouter>
+        <StoreHero quickFilters={[quickFilter]} />
+        <Routes><Route path="*" element={<Location />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole("link", { name: /Novidades/ }).getAttribute("href")).toBe("/?colecao=verao")
+    fireEvent.change(screen.getByRole("textbox", { name: "Buscar produtos" }), { target: { value: " bleu & cia " } })
+    fireEvent.click(screen.getByRole("button", { name: "Buscar" }))
+    expect(screen.getByTestId("location").textContent).toBe("/busca?q=bleu+%26+cia")
   })
 
   it("campanha sem hero (hero: null): o hero de sempre", () => {
@@ -193,7 +192,7 @@ describe("StoreHero com banner da campanha (T23)", () => {
     withHero(hero({ buttons: [...hero().buttons].reverse() }))
     view.rerender(
       <MemoryRouter>
-        <StoreHero quickFilters={[quickFilter]} activeQuickFilterId={null} onQuickFilter={vi.fn()} />
+        <StoreHero quickFilters={[quickFilter]} />
       </MemoryRouter>,
     )
 
@@ -231,14 +230,12 @@ describe("StoreHero com banner da campanha (T23)", () => {
     expect(screen.getByTestId("campaign-banner").querySelectorAll("p, a")).toHaveLength(0)
   })
 
-  it("os filtros rápidos e os selos continuam abaixo do banner", () => {
+  it("a busca, os atalhos e os selos continuam abaixo do banner", () => {
     withHero(hero())
-    const onQuickFilter = vi.fn()
-    renderHero(onQuickFilter)
+    renderHero()
 
-    fireEvent.click(screen.getByRole("button", { name: /Novidades/ }))
-
-    expect(onQuickFilter).toHaveBeenCalledWith(quickFilter)
+    expect(screen.getByRole("search")).toBeTruthy()
+    expect(screen.getByRole("link", { name: /Novidades/ })).toBeTruthy()
     expect(screen.getByText("100% Original")).toBeTruthy()
   })
 })
@@ -258,7 +255,7 @@ describe("loja inteira", () => {
 
     render(
       <MemoryRouter>
-        <ShopProvider><Store /></ShopProvider>
+        <Routes>{storeRoutes}</Routes>
       </MemoryRouter>,
     )
 

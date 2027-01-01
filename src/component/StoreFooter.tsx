@@ -1,14 +1,17 @@
 import { Separator } from "@/Shadcn-Components/ui/separator"
-import type { GenderFilter } from "./storeTypes"
+import { Link } from "react-router-dom"
+import { ROUTES } from "@/routes"
+import { FROM_TOP } from "@/lib/fromTop"
+import { storeMenu } from "./storeMenu"
 
-/** Rodapé da loja. Como o cabeçalho, só avisa o clique; a página decide o que fazer. */
-export function StoreFooter({ onSelectGender }: { onSelectGender: (gender: GenderFilter) => void }) {
+/** Rodapé das páginas da loja. */
+export function StoreFooter({ hasBodySplash }: { hasBodySplash: boolean }) {
   return (
     <footer className="border-t border-border bg-linear-to-b from-background to-muted/30 px-4 py-20">
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-12 grid-cols-2 lg:grid-cols-4 lg:gap-8">
           <div className="col-span-2 lg:col-span-1">
-            <a href="/"><span className="font-serif text-2xl font-medium tracking-tight">Fausto</span><span className="block text-[10px] uppercase tracking-[0.35em] text-muted-foreground mt-0.5">Importados</span></a>
+            <Link to={ROUTES.home} state={FROM_TOP}><span className="font-serif text-2xl font-medium tracking-tight">Fausto</span><span className="block text-[10px] uppercase tracking-[0.35em] text-muted-foreground mt-0.5">Importados</span></Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">Curadoria de fragrâncias importadas 100% originais. Autenticidade garantida desde 2024.</p>
             <div className="mt-6 flex gap-3">
               <a href="https://www.instagram.com/faustoimportados/" className="flex h-9 w-9 items-center justify-center rounded-full border border-border transition-colors hover:bg-muted" target="_blank" rel="noopener noreferrer" title="Instagram">
@@ -22,8 +25,8 @@ export function StoreFooter({ onSelectGender }: { onSelectGender: (gender: Gende
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider">Navegue</h4>
             <nav className="mt-6 flex flex-col gap-3 text-sm text-muted-foreground">
-              {(['feminino', 'masculino', 'unissex'] as GenderFilter[]).map((g) => (
-                <button key={g} onClick={() => onSelectGender(g)} className="text-left capitalize transition-colors hover:text-foreground">{g}</button>
+              {storeMenu(hasBodySplash).map(({ label, to }) => (
+                <Link key={to} to={to} state={FROM_TOP} className="w-fit transition-colors hover:text-foreground">{label}</Link>
               ))}
             </nav>
           </div>
@@ -39,9 +42,9 @@ export function StoreFooter({ onSelectGender }: { onSelectGender: (gender: Gende
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
           <p className="text-xs text-muted-foreground">© 2026 Fausto Importados. Todos os direitos reservados.</p>
           <div className="flex items-center gap-6 text-xs text-muted-foreground">
-            <a href="/termos" className="transition-colors hover:text-foreground">Termos de Uso</a>
-            <a href="/privacidade" className="transition-colors hover:text-foreground">Privacidade</a>
-            <a href="/cookies" className="transition-colors hover:text-foreground">Cookies</a>
+            <Link to={ROUTES.terms} className="transition-colors hover:text-foreground">Termos de Uso</Link>
+            <Link to={ROUTES.privacy} className="transition-colors hover:text-foreground">Privacidade</Link>
+            <Link to={ROUTES.cookies} className="transition-colors hover:text-foreground">Cookies</Link>
           </div>
         </div>
       </div>

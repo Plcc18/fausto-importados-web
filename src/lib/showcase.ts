@@ -5,6 +5,7 @@
  */
 import type { ResolvedCollection } from "@/lib/campaign/collections"
 import type { Launch } from "@/lib/homeExtras"
+import { isOnSale } from "@/lib/pricing"
 import type { Product } from "@/lib/types"
 
 /** Quantos produtos cada seção mostra antes do "Ver todos". */
@@ -70,6 +71,9 @@ const byBrand = (a: Product, b: Product) => alphabetical.compare(a.brand.trim(),
 
 const isSoldOut = (p: Product) => !p.inStock || (p.stockQuantity !== undefined && p.stockQuantity <= 0)
 
+/** Quanto o preço está abaixo do original, de 0 (sem promoção) a 1. */
+const discountRate = (p: Product) => (isOnSale(p) ? (p.originalPrice - p.price) / p.originalPrice : 0)
+
 /** Compara pela posição na classificação; quem não está nela vem depois, empatado. */
 function compareRanking(rankedIds: readonly string[]) {
   const rank = new Map(rankedIds.map((id, i) => [id, i]))
@@ -77,7 +81,7 @@ function compareRanking(rankedIds: readonly string[]) {
   return (a: Product, b: Product) => position(a) - position(b)
 }
 
-export type SortKey = "relevance" | "best_sellers" | "newest" | "price_asc" | "price_desc" | "name"
+export type SortKey = "relevance" | "best_sellers" | "newest" | "discount" | "price_asc" | "price_desc" | "name"
 
 interface SortContext {
   /** Mais vendidos, do primeiro ao último (`[]` sem vendas ou sem resposta da API). */
@@ -101,6 +105,7 @@ export function sortProducts(products: readonly Product[], key: SortKey, { ranke
     relevance: byRelevance,
     best_sellers: byRanking,
     newest: compareNewest,
+    discount: (a, b) => discountRate(b) - discountRate(a),
     price_asc: (a, b) => a.price - b.price,
     price_desc: (a, b) => b.price - a.price,
     name: byName,
