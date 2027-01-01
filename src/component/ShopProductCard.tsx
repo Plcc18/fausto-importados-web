@@ -17,8 +17,6 @@ export function ShopProductCard({ product, ...display }: ShopProductCardProps) {
       onAddToCart={shop.addToCartWithToast}
       isFavorite={shop.favorites.includes(product.id)}
       onToggleFavorite={shop.toggleFavorite}
-      onShare={shop.share}
-      copiedId={shop.copiedId}
       isNew={shop.newIds.has(product.id)}
       campaignBadge={shop.participantIds.has(product.id) ? shop.campaignBadge : null}
     />

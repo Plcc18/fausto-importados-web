@@ -53,7 +53,7 @@ function cardsOf(name: string, root: HTMLElement = document.body): HTMLElement[]
     return el!
   })
 }
-const pricesIn = (card: HTMLElement) => card.textContent!.match(/R\$\s?[\d.]+,\d{2}/g) ?? []
+const pricesIn = (card: HTMLElement) => card.textContent!.replace(/\u00a0/g, " ").match(/R\$\s?[\d.]+,\d{2}/g) ?? []
 const hasOfferBadge = (card: HTMLElement) => within(card).queryAllByText(/^Oferta/).length > 0
 
 /** Sem as rotas: o estado da campanha é simulado, e um elemento novo refaz a página quando ele muda. */

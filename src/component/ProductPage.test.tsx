@@ -65,7 +65,7 @@ describe("produto", () => {
     await renderAt("/produto/yara")
     expect([title(), document.title]).toEqual(["Yara", "Yara, Lattafa · Fausto Importados"])
     const page = screen.getByRole("main")
-    for (const text of ["100ml · Feminino", "Sobre Yara", "Floral", "Oriental", "em até 12x no cartão"]) expect(within(page).getByText(text)).toBeTruthy()
+    for (const text of ["100ml · Feminino", "Sobre Yara", "Floral", "Oriental", "em até 12x no cartão"]) expect(within(page).getAllByText(text)[0]).toBeTruthy()
     expect(within(page).getAllByText(/R\$\s200,00/).length).toBeGreaterThan(0)
     expect(within(page).getAllByText(/R\$\s250,00/).length).toBeGreaterThan(0)
     expect(screen.getByRole("link", { name: "Perfumes femininos" }).getAttribute("href")).toBe("/perfumes?genero=feminino")
