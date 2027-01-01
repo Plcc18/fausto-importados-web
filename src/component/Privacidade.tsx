@@ -2,8 +2,10 @@ import { useNavigate } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { ROUTES } from "@/routes"
+import { usePageTitle } from "@/lib/usePageTitle"
 
 export function Privacidade() {
+  usePageTitle("Política de Privacidade")
   const navigate = useNavigate()
 
   return (

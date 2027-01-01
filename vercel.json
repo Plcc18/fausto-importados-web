@@ -1,6 +1,10 @@
 {
   "rewrites": [
     { "source": "/auth/:path*", "destination": "/api/auth?path=:path*" },
+    { "source": "/perfumes", "destination": "/index.html" },
+    { "source": "/body-splash", "destination": "/index.html" },
+    { "source": "/promocoes", "destination": "/index.html" },
+    { "source": "/busca", "destination": "/index.html" },
     { "source": "/termos", "destination": "/index.html" },
     { "source": "/privacidade", "destination": "/index.html" },
     { "source": "/cookies", "destination": "/index.html" },

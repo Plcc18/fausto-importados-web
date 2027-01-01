@@ -1,14 +1,20 @@
-import { useState } from "react"
+import { useState, type ElementType } from "react"
 import { Check, ShoppingBag, Star } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Link } from "react-router-dom"
 import { useActiveCampaign } from "@/lib/campaign/useActiveCampaign"
 import { CampaignBanner } from "./CampaignBanner"
-import type { QuickFilter } from "./storeTypes"
+import { HomeSearch } from "./HomeSearch"
+
+/** Atalho do topo da página inicial. */
+export interface QuickFilter {
+  label: string
+  description: string
+  icon: ElementType
+  to: string
+}
 
 interface StoreHeroProps {
   quickFilters: QuickFilter[]
-  activeQuickFilterId: string | null
-  onQuickFilter: (filter: QuickFilter) => void
 }
 
 /**
@@ -29,10 +35,11 @@ export function StoreHero(props: StoreHeroProps) {
     return (
       <>
         <CampaignBanner hero={hero} onImageError={() => setFailedImages(imagesKey)} />
-        {/* A navegação da loja continua durante a campanha */}
+        {/* A busca e os atalhos da loja continuam durante a campanha */}
         <section className="px-4 pb-12 pt-10 md:py-16">
           <div className="mx-auto max-w-4xl text-center">
-            <QuickFilters spacing="mt-0" {...props} />
+            <HomeSearch />
+            <QuickFilters spacing="mt-6" {...props} />
             <TrustBadges spacing="mt-12" />
           </div>
         </section>
@@ -70,29 +77,26 @@ function DefaultHero(props: StoreHeroProps) {
           <br className="hidden sm:block" />
           ao seu alcance
         </h1>
-        <QuickFilters spacing="mt-12" {...props} />
+        <HomeSearch className="mt-12" />
+        <QuickFilters spacing="mt-6" {...props} />
         <TrustBadges spacing="mt-16" />
       </div>
     </section>
   )
 }
 
-function QuickFilters({ spacing, quickFilters, activeQuickFilterId, onQuickFilter }: StoreHeroProps & { spacing: string }) {
+function QuickFilters({ spacing, quickFilters }: StoreHeroProps & { spacing: string }) {
   return (
     <div className={`${spacing} flex flex-wrap items-center justify-center gap-3`}>
-      {quickFilters.map((filter) => {
-        const Icon = filter.icon
-        const isActive = activeQuickFilterId === filter.id
-        return (
-          <button key={filter.id} onClick={() => onQuickFilter(filter)}
-            className={cn('group relative flex items-center gap-2.5 overflow-hidden rounded-full border px-6 py-3 text-sm font-medium transition-all duration-300', isActive ? 'border-primary bg-primary text-primary-foreground shadow-lg' : 'border-border/60 bg-background/80 text-foreground shadow-sm backdrop-blur-sm hover:border-primary/40 hover:bg-background hover:shadow-md')}>
-            <Icon className={cn('h-4 w-4 transition-all duration-300 group-hover:scale-110', isActive ? 'text-primary-foreground' : 'text-muted-foreground group-hover:text-foreground')} />
-            {filter.label}
-            {/* com campanha, sem transparência: as cores dela não garantem a leitura de um texto apagado */}
-            <span className="text-xs opacity-60 [[data-campaign-theme]_&]:opacity-100">{filter.description}</span>
-          </button>
-        )
-      })}
+      {quickFilters.map(({ label, description, icon: Icon, to }) => (
+        <Link key={label} to={to}
+          className="group relative flex items-center gap-2.5 overflow-hidden rounded-full border border-border/60 bg-background/80 px-6 py-3 text-sm font-medium text-foreground shadow-sm backdrop-blur-sm transition-all duration-300 hover:border-primary/40 hover:bg-background hover:shadow-md">
+          <Icon className="h-4 w-4 text-muted-foreground transition-all duration-300 group-hover:scale-110 group-hover:text-foreground" />
+          {label}
+          {/* com campanha, sem transparência: as cores dela não garantem a leitura de um texto apagado */}
+          <span className="text-xs opacity-60 [[data-campaign-theme]_&]:opacity-100">{description}</span>
+        </Link>
+      ))}
     </div>
   )
 }

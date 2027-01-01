@@ -7,6 +7,7 @@ import { Label } from "@/Shadcn-Components/ui/label"
 import { ThemeToggle } from "@/component/ThemeToggle"
 import { authClient, type MfaSetupInfo } from "@/lib/auth"
 import { ROUTES, safeNextPath } from "@/routes"
+import { usePageTitle } from "@/lib/usePageTitle"
 
 type Step =
   | { name: "credentials" }
@@ -27,6 +28,7 @@ const waitText = (seconds: number) => {
  * Nenhuma mensagem diz se foi o e-mail ou a senha que errou.
  */
 export function Login() {
+  usePageTitle("Entrar")
   const navigate = useNavigate()
   const [params] = useSearchParams()
 

@@ -66,7 +66,7 @@ describe("404", () => {
     expect(screen.getByText("Parece que o caminho que você procurava não existe ou foi descontinuado.")).toBeTruthy()
     expect(screen.getByText("404")).toBeTruthy() // número no mesmo padrão das demais telas
     expect(screen.getByRole("link", { name: "Voltar à loja" }).getAttribute("href")).toBe("/")
-    expect(screen.getByRole("link", { name: "Explorar fragrâncias" }).getAttribute("href")).toBe("/#colecao")
+    expect(screen.getByRole("link", { name: "Explorar fragrâncias" }).getAttribute("href")).toBe("/perfumes")
     expect(fetchMock).not.toHaveBeenCalled() // não consulta a API em uma rota inexistente
   })
 
@@ -312,7 +312,7 @@ describe("ErrorView embutido", () => {
   })
 })
 
-describe("catálogo (vitrine)", () => {
+describe("catálogo", () => {
   const products = [{
     id: "1", name: "Perfume 1", brand: "Marca", description: "", price: 100, image: "",
     category: "unissex", size: "100", inStock: true, concentration: "edp", olfactiveFamily: "floral",
@@ -321,7 +321,7 @@ describe("catálogo (vitrine)", () => {
   it("503 só aparece após as retentativas (antes disso, skeleton); retry recupera o catálogo", async () => {
     vi.useFakeTimers()
     fetchMock.mockResolvedValue(json({}, 503))
-    renderApp("/")
+    renderApp("/perfumes")
 
     await act(async () => {})
     expect(document.querySelector('[aria-busy="true"]')).toBeTruthy() // ainda carregando

@@ -9,6 +9,7 @@ import { BEST_SELLERS, LAUNCHES, PRICE_RANGES, useHomeExtra } from "@/lib/homeEx
 import { bestSellersSection, featuredSection, launchSection } from "@/lib/showcase"
 import { useCartReconciliation } from "@/lib/useCartReconciliation"
 import { useProducts } from "@/lib/useProducts"
+import { ROUTES } from "@/routes"
 
 const FAVORITES_KEY = "fausto_favorites"
 
@@ -20,8 +21,8 @@ function saveFavorites(ids: string[]) {
   localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids))
 }
 function buildShareUrl(productId: string): string {
-  const url = new URL(window.location.href)
-  url.search = ""                          // remove filtros ativos da URL
+  // sempre pela página inicial: é ela que abre os detalhes, seja qual for a página de onde se compartilha
+  const url = new URL(ROUTES.home, window.location.origin)
   url.searchParams.set("produto", productId)
   return url.toString()
 }

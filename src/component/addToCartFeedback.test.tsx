@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, Routes } from "react-router-dom"
 import type { CampaignState } from "@/lib/campaign/store"
 
 const campaignState = vi.hoisted(() => ({ current: { status: "ready", campaign: null } as CampaignState }))
@@ -17,8 +17,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 const toastSuccess = vi.hoisted(() => vi.fn())
 vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn() } }))
 
-const { Store } = await import("./Store")
-const { ShopProvider } = await import("./ShopProvider")
+const { storeRoutes } = await import("./storeRoutes")
 
 const CATALOG = [
   { id: "p1", name: "Bleu Intense", brand: "Marca", description: "d", price: 100, image: "/x.png", category: "MASCULINO",
@@ -43,7 +42,7 @@ afterEach(() => {
 })
 
 async function renderStore() {
-  render(<MemoryRouter><ShopProvider><Store /></ShopProvider></MemoryRouter>)
+  render(<MemoryRouter initialEntries={["/perfumes"]}><Routes>{storeRoutes}</Routes></MemoryRouter>)
   await act(async () => {})
   await screen.findAllByText("Bleu Intense")
 }

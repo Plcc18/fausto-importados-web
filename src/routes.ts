@@ -11,6 +11,10 @@
  */
 export const ROUTES = {
   home: "/",
+  perfumes: "/perfumes",
+  bodySplash: "/body-splash",
+  sale: "/promocoes",
+  search: "/busca",
   terms: "/termos",
   privacy: "/privacidade",
   cookies: "/cookies",
@@ -26,8 +30,8 @@ export const ROUTES = {
 export const ERROR_ROUTE_PATTERN = "/erro/:codigo"
 export const ERROR_ROUTE_CODES = ["403", "500", "502", "503", "504", "conexao"] as const
 
-/** Âncora da vitrine na home (destino de "Explorar fragrâncias"). */
-export const COLLECTION_HASH_ROUTE = `${ROUTES.home}#colecao`
+/** `/#colecao` era a vitrine na página inicial: campanhas e links antigos ainda apontam para ela, que leva a `/perfumes`. */
+export const OLD_CATALOG_HASH = "#colecao"
 
 /**
  * Destino seguro para "voltar para onde eu estava" depois do login: só caminhos internos

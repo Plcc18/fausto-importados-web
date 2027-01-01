@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, Routes } from "react-router-dom"
 import type { CampaignState } from "@/lib/campaign/store"
 import { DECORATION_TYPES, type DecorationType, type PublicCampaign } from "@/lib/campaign/types"
 import { DECORATION_KINDS } from "@/lib/campaign/decorations"
@@ -17,8 +17,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 }))
 
 const { CampaignDecorations } = await import("./CampaignDecorations")
-const { Store } = await import("./Store")
-const { ShopProvider } = await import("./ShopProvider")
+const { storeRoutes } = await import("./storeRoutes")
 
 const layer = () => screen.queryByTestId("campaign-decorations")
 const particles = (type?: DecorationType) =>
@@ -127,8 +126,8 @@ describe("na loja", () => {
 
   async function renderStore() {
     render(
-      <MemoryRouter>
-        <ShopProvider><Store /></ShopProvider>
+      <MemoryRouter initialEntries={["/perfumes"]}>
+        <Routes>{storeRoutes}</Routes>
       </MemoryRouter>,
     )
     await act(async () => {})

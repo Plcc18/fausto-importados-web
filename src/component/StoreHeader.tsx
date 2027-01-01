@@ -1,45 +1,27 @@
 import { useState } from "react"
 import { Heart, Menu, ShoppingBag } from "lucide-react"
+import { Link, useLocation } from "react-router-dom"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/Shadcn-Components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/component/ThemeToggle"
 import { AuthMenu } from "@/component/AuthMenu"
+import { ROUTES } from "@/routes"
 import { StoreTopBar } from "./StoreTopBar"
-import type { GenderFilter } from "./storeTypes"
-
-const GENDERS: GenderFilter[] = ["feminino", "masculino", "unissex"]
+import { FROM_TOP } from "@/lib/fromTop"
+import { isCurrentItem, storeMenu } from "./storeMenu"
 
 interface StoreHeaderProps {
-  gender: GenderFilter
-  onSale: boolean
-  /** `null` = nenhum body splash no catálogo: o item não aparece. */
-  bodySplash: boolean | null
+  hasBodySplash: boolean
   favoritesCount: number
   cartCount: number
-  /** O cabeçalho só avisa o clique; a loja decide o que filtrar e se rola a página até a vitrine. */
-  onSelectGender: (gender: GenderFilter) => void
-  onToggleSale: () => void
-  onToggleBodySplash: () => void
   onOpenFavorites: () => void
   onOpenCart: () => void
 }
 
-/**
- * Cabeçalho fixo da loja: faixa superior, menu (com a versão de celular), marca, atalhos de filtro, tema, conta,
- * favoritos e carrinho. Não guarda os filtros: recebe o que mostrar e avisa a loja pelos callbacks.
- */
-export function StoreHeader({
-  gender,
-  onSale,
-  bodySplash,
-  favoritesCount,
-  cartCount,
-  onSelectGender,
-  onToggleSale,
-  onToggleBodySplash,
-  onOpenFavorites,
-  onOpenCart,
-}: StoreHeaderProps) {
+/** Cabeçalho fixo da loja: faixa superior, menu (com a versão de celular), marca, tema, conta, favoritos e carrinho. */
+export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, onOpenFavorites, onOpenCart }: StoreHeaderProps) {
+  const location = useLocation()
+  const menu = storeMenu(hasBodySplash).map((item) => ({ ...item, isCurrent: isCurrentItem(item.to, location) }))
   // Só o cabeçalho usa: o menu do celular fecha depois de qualquer escolha
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   // Só ao aumentar: abrir a loja com favoritos guardados, ou tirar um, não comemora nada
@@ -72,22 +54,12 @@ export function StoreHeader({
                   <span className="block text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Importados</span>
                 </div>
                 <nav className="flex flex-col p-4">
-                  {bodySplash !== null && (
-                    <button onClick={() => { onToggleBodySplash(); setIsMobileMenuOpen(false) }}
-                      className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', bodySplash ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                      Body Splash
-                    </button>
-                  )}
-                  {GENDERS.map((g) => (
-                    <button key={g} onClick={() => { onSelectGender(g); setIsMobileMenuOpen(false) }}
-                      className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors capitalize', gender === g ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                      {g}
-                    </button>
+                  {menu.map(({ label, to, isCurrent }) => (
+                    <Link key={to} to={to} state={FROM_TOP} aria-current={isCurrent ? "page" : undefined} onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', isCurrent ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+                      {label}
+                    </Link>
                   ))}
-                  <button onClick={() => { onToggleSale(); setIsMobileMenuOpen(false) }}
-                    className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', onSale ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                    Promoções
-                  </button>
                 </nav>
               </div>
             </SheetContent>
@@ -95,27 +67,17 @@ export function StoreHeader({
 
           {/* Brand + Nav */}
           <div className="flex items-center gap-8">
-            <a href="/" className="group flex flex-col items-center transition-opacity hover:opacity-80 md:items-start">
+            <Link to={ROUTES.home} state={FROM_TOP} className="group flex flex-col items-center transition-opacity hover:opacity-80 md:items-start">
               <span className="font-serif text-xl font-medium tracking-tight">Fausto</span>
               <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Importados</span>
-            </a>
+            </Link>
             <nav className="hidden items-center gap-1 lg:flex">
-              {bodySplash !== null && (
-                <button onClick={onToggleBodySplash}
-                  className={cn('whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-all duration-200', bodySplash ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                  Body Splash
-                </button>
-              )}
-              {GENDERS.map((g) => (
-                <button key={g} onClick={() => onSelectGender(g)}
-                  className={cn('rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 capitalize', gender === g ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                  {g}
-                </button>
+              {menu.map(({ label, to, isCurrent }) => (
+                <Link key={to} to={to} state={FROM_TOP} aria-current={isCurrent ? "page" : undefined}
+                  className={cn('whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-all duration-200', isCurrent ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                  {label}
+                </Link>
               ))}
-              <button onClick={onToggleSale}
-                className={cn('rounded-full px-4 py-2 text-sm font-medium transition-all duration-200', onSale ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                Promoções
-              </button>
             </nav>
           </div>
 
