@@ -65,7 +65,6 @@ export function ProductCard({
 
   const hasDiscount = isOnSale(product)
   const percentOff = discountPercent(product)
-  const isFeatured = product.featured === true
   const isOutOfStock =
     !product.inStock ||
     (product.stockQuantity !== undefined && product.stockQuantity <= 0)
@@ -153,19 +152,16 @@ export function ProductCard({
             className={`w-full h-full object-contain p-3 transition-transform duration-500 group-hover:scale-105 ${wide ? "absolute inset-0" : ""}`}
           />
 
-          {/* "Oferta"/"Destaque" ficam no canto de cima; com o selo da campanha, descem para abrir espaço para a faixa. */}
+          {/* "Oferta"/"Novo" ficam no canto de cima; com o selo da campanha, descem para abrir espaço para a faixa. */}
           {hasDiscount && (
             <OfferBadge percent={percentOff} className={`absolute right-3 ${campaignBadge ? "top-10" : "top-3"}`} />
           )}
           {isNew && (
             <Badge className={`absolute left-3 bg-primary text-primary-foreground ${campaignBadge ? "top-10" : "top-3"}`}>Novo</Badge>
           )}
-          {isFeatured && !hasDiscount && !isNew && (
-            <Badge className={`absolute left-3 bg-primary text-primary-foreground ${campaignBadge ? "top-10" : "top-3"}`}>Destaque</Badge>
-          )}
           {campaignBadge && (
             // Faixa no topo da foto, com a largura toda do card (no celular ele é estreito) e sempre no mesmo lugar,
-            // com ou sem "Oferta"/"Destaque". Só é cortada com reticências se nem assim couber; o nome inteiro está
+            // com ou sem "Oferta"/"Novo". Só é cortada com reticências se nem assim couber; o nome inteiro está
             // nos detalhes. Embaixo ficam favorito e compartilhar.
             <Badge
               title={campaignBadge}

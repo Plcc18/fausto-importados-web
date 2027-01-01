@@ -56,6 +56,22 @@ it("sem destaque marcado, não há seção e a vitrine vai de A a Z", async () =
   expect(names(grid()).slice(0, 3)).toEqual(["P01", "P02", "P03"])
 })
 
+it("a vitrine abre pelos destaques e mais vendidos; o cliente pode trocar a ordem, e \"Mais vendidos\" só existe com vendas", async () => {
+  await renderStore([7, 9], [12, 7])
+  expect(names(grid()).slice(0, 5)).toEqual(["P07", "P09", "P12", "P01", "P02"])
+  fireEvent.click(within(grid()).getByRole("button", { name: "Relevância" }))
+  const options = () => within(screen.getByRole("dialog")).getAllByRole("button").map((b) => b.textContent)
+  expect(options()).toEqual(["Relevância", "Mais vendidos", "Novidades", "Menor preço", "Maior preço", "Nome (A–Z)"])
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Novidades" }))
+  expect(names(grid()).slice(0, 3)).toEqual(["P15", "P14", "P13"])
+  cleanup()
+  localStorage.clear()
+
+  await renderStore([])
+  fireEvent.click(within(grid()).getByRole("button", { name: "Relevância" }))
+  expect(options()).not.toContain("Mais vendidos")
+})
+
 it("\"Ver todos\" abre a seção no lugar, sem mexer na vitrine", async () => {
   await renderStore([2, 4, 6, 8, 15])
   expect(names(region("Destaques"))).toEqual(["P15", "P08", "P06", "P04"])
@@ -111,10 +127,10 @@ it("a ordem é destaques, mais vendidos e novidades; cada uma mostra o que foi e
   expect(within(region("Novidade Árabe")).queryByText("Novidade")).toBeNull()
 })
 
-it("os produtos das novidades levam o selo \"Novo\", também na vitrine, no lugar do \"Destaque\"", async () => {
+it("os produtos das novidades levam o selo \"Novo\", também na vitrine; destaque não leva selo", async () => {
   await renderStore([3, 4], undefined, { "Body Splash": [3, 5] })
   expect(within(grid()).getAllByText("Novo")).toHaveLength(2)
-  expect(within(grid()).getAllByText("Destaque")).toHaveLength(1)
+  expect(within(grid()).queryByText("Destaque")).toBeNull()
 })
 
 it("o botão \"Novidades\" tira os filtros e leva até a primeira novidade, sem filtrar", async () => {

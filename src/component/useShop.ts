@@ -41,7 +41,7 @@ function useCatalog() {
   const launches = useHomeExtra(LAUNCHES, catalogReady)
   const priceRanges = useHomeExtra(PRICE_RANGES, catalogReady)
   const sections = useMemo(() => [
-    featuredSection(products),
+    featuredSection(products, bestSellerIds),
     bestSellersSection(products, bestSellerIds),
     ...launches.map((launch) => launchSection(products, launch)),
   ].filter((section) => section !== null), [products, bestSellerIds, launches])

@@ -1,7 +1,7 @@
 'use client'
 
 import { isOnSale } from "@/lib/pricing"
-import { compareNewest, defaultOrder, sectionElementId, sortByRanking } from "@/lib/showcase"
+import { sectionElementId, sortProducts, type SortKey } from "@/lib/showcase"
 import { hasProductInRange, type PriceRange } from "@/lib/priceRanges"
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react'
 import { Input } from "@/Shadcn-Components/ui/input"
@@ -32,7 +32,7 @@ import { CampaignPromoImages } from "./CampaignPromoImages"
 import { CampaignDecorations } from "./CampaignDecorations"
 import { useLocation } from "react-router-dom"
 
-import type { Filters, GenderFilter, OlfativeFamily, QuickFilter, SortKey } from './storeTypes'
+import type { Filters, GenderFilter, OlfativeFamily, QuickFilter } from './storeTypes'
 
 const PRODUCTS_PER_PAGE = 12
 const NO_FILTERS: Filters = {
@@ -55,7 +55,7 @@ export function Store() {
   // Apagar a busca vale na hora: as seções precisam já estar na tela quando a página rola até elas
   const activeSearch = searchTerm.trim() === '' ? '' : debouncedSearch.trim()
 
-  const [sortKey, setSortKey] = useState<SortKey>('default')
+  const [sortKey, setSortKey] = useState<SortKey>('relevance')
   const [currentPage, setCurrentPage] = useState(1)
 
   const collectionRef = useRef<HTMLDivElement | null>(null)
@@ -131,12 +131,13 @@ export function Store() {
   ]
 
   const sortOptions: { value: SortKey; label: string }[] = [
-    { value: 'default', label: 'Marca (A–Z)' },
-    { value: 'price_asc', label: 'Menor preço' },
-    { value: 'price_desc', label: 'Maior preço' },
-    { value: 'newest', label: 'Mais recentes' },
+    { value: 'relevance', label: 'Relevância' },
     // Sem vendas para classificar (ou sem resposta da API), a opção não teria efeito
     ...(bestSellerIds.length > 0 ? [{ value: 'best_sellers' as const, label: 'Mais vendidos' }] : []),
+    { value: 'newest', label: 'Novidades' },
+    { value: 'price_asc', label: 'Menor preço' },
+    { value: 'price_desc', label: 'Maior preço' },
+    { value: 'name', label: 'Nome (A–Z)' },
   ]
 
   // ── Filter + Sort + Paginate ─────────────────────────────────────────────────
@@ -160,12 +161,7 @@ export function Store() {
     result = result.filter((p) => p.price >= min && p.price <= max)
     if (filters.onSale) result = result.filter(isOnSale)
     if (filters.bodySplash) result = result.filter((p) => p.bodySplash)
-    result = defaultOrder(result, sharedProductId)
-    if (sortKey === 'price_asc') result.sort((a, b) => a.price - b.price)
-    else if (sortKey === 'price_desc') result.sort((a, b) => b.price - a.price)
-    else if (sortKey === 'newest') result.sort(compareNewest)
-    else if (sortKey === 'best_sellers') result = sortByRanking(result, bestSellerIds)
-    return result
+    return sortProducts(result, sortKey, { rankedIds: bestSellerIds, firstId: sharedProductId })
   }, [products, filters, activeSearch, sortKey, sharedProductId, bestSellerIds])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
@@ -180,7 +176,7 @@ export function Store() {
     setFilters(NO_FILTERS)
     setActiveQuickFilter(null)
     setSearchTerm('')
-    setSortKey('default')
+    setSortKey('relevance')
   }, [])
 
   const handleQuickFilter = (filter: QuickFilter) => {
@@ -383,7 +379,7 @@ export function Store() {
 
               <Popover>
                 <PopoverTrigger asChild>
-                  <button className={cn('flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all', sortKey !== 'default' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-transparent text-foreground hover:border-primary/50')}>
+                  <button className={cn('flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all', sortKey !== 'relevance' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-transparent text-foreground hover:border-primary/50')}>
                     <ArrowUpDown className="h-3.5 w-3.5 opacity-60" />
                     {sortOptions.find((s) => s.value === sortKey)?.label ?? 'Ordenar'}
                   </button>
