@@ -18,6 +18,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 }))
 
 const { Store } = await import("./Store")
+const { ShopProvider } = await import("./ShopProvider")
 
 const PROMO = "https://res.cloudinary.com/fausto/image/upload/v1/campaigns/promo.jpg"
 
@@ -61,7 +62,7 @@ function Location() {
 async function renderStore(path = "/") {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Store />
+      <ShopProvider><Store /></ShopProvider>
       <Location />
     </MemoryRouter>,
   )
@@ -255,7 +256,7 @@ describe("?colecao=", () => {
     campaignState.current = { status: "loading", campaign: null }
     const tree = () => (
       <MemoryRouter initialEntries={["/?colecao=ofertas"]}>
-        <Store />
+        <ShopProvider><Store /></ShopProvider>
       </MemoryRouter>
     )
     const view = render(tree())
@@ -411,7 +412,7 @@ describe("imagens de divulgação", () => {
     withPromos(1)
     const tree = () => (
       <MemoryRouter>
-        <Store />
+        <ShopProvider><Store /></ShopProvider>
       </MemoryRouter>
     )
     const view = render(tree())

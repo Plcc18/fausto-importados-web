@@ -19,6 +19,7 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 }))
 
 const { Store } = await import("./Store")
+const { ShopProvider } = await import("./ShopProvider")
 
 const base = {
   description: "Notas", image: "/x.png", category: "MASCULINO", size: "100", inStock: true, stockQuantity: 5,
@@ -54,7 +55,7 @@ const hasOfferBadge = (card: HTMLElement) => within(card).queryAllByText(/^Ofert
 
 async function renderStore(withCampaign: boolean | StoreCampaign) {
   campaignState.current = { status: "ready", campaign: withCampaign === true ? campaign : withCampaign || null }
-  const view = render(<MemoryRouter><Store /></MemoryRouter>)
+  const view = render(<MemoryRouter><ShopProvider><Store /></ShopProvider></MemoryRouter>)
   await act(async () => {})
   await screen.findAllByText("Sauvage")
   return view
@@ -156,7 +157,7 @@ describe("preço promocional da campanha (T43)", () => {
   }
   const endCampaign = (view: Awaited<ReturnType<typeof renderStore>>) => {
     campaignState.current = { status: "ready", campaign: null }
-    view.rerender(<MemoryRouter><Store /></MemoryRouter>)
+    view.rerender(<MemoryRouter><ShopProvider><Store /></ShopProvider></MemoryRouter>)
   }
   const send = () => {
     fireEvent.click(screen.getByRole("button", { name: /finalizar compra/i }))

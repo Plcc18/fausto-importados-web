@@ -307,7 +307,7 @@ export function Cart({
                   </span>
                 )}
               </SheetTitle>
-              <button onClick={onClose} className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+              <button onClick={onClose} aria-label="Fechar carrinho" className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -324,7 +324,7 @@ export function Cart({
                     : `${stockChangedIds.length} produtos foram ajustados por falta de estoque.`}
                 </p>
               </div>
-              <button onClick={onStockChangedAck} className="ml-auto shrink-0 rounded-full p-0.5 hover:bg-yellow-200 dark:hover:bg-yellow-800">
+              <button onClick={onStockChangedAck} aria-label="Dispensar o aviso de estoque" className="ml-auto shrink-0 rounded-full p-0.5 hover:bg-yellow-200 dark:hover:bg-yellow-800">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -370,17 +370,18 @@ export function Cart({
                                   </p>
                                 )}
                               </div>
-                              <button onClick={() => onRemove(item.product.id)} className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                              <button onClick={() => onRemove(item.product.id)} aria-label={`Tirar ${item.product.name} do carrinho`} className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                                 <X className="h-4 w-4" />
                               </button>
                             </div>
                             <div className="mt-auto flex items-center justify-between pt-2">
                               <div className="flex items-center rounded-full border border-border">
-                                <button onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)} className="flex h-7 w-7 items-center justify-center rounded-l-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                                <button onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)} aria-label={`Diminuir a quantidade de ${item.product.name}`} className="flex h-7 w-7 items-center justify-center rounded-l-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                                   <Minus className="h-3 w-3" />
                                 </button>
                                 <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
                                 <button
+                                  aria-label={`Aumentar a quantidade de ${item.product.name}`}
                                   onClick={() => { const max = item.product.stockQuantity ?? Infinity; if (item.quantity < max) onUpdateQuantity(item.product.id, item.quantity + 1) }}
                                   disabled={item.product.stockQuantity !== undefined && item.quantity >= item.product.stockQuantity}
                                   className="flex h-7 w-7 items-center justify-center rounded-r-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"

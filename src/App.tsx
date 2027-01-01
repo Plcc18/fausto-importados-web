@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Store } from '@/component/Store'
+import { ShopLayout } from '@/component/ShopProvider'
 import { Toaster } from 'sonner'
 import { Termos } from "./component/Termos"
 import { Privacidade } from "./component/Privacidade"
@@ -115,7 +116,9 @@ export function App() {
       {/* Dentro do boundary: se a página quebrar, a tela de erro aparece com o tema padrão */}
       <CampaignThemeHost />
       <Routes>
-        <Route path={ROUTES.home} element={<Store />} />
+        <Route element={<ShopLayout />}>
+          <Route path={ROUTES.home} element={<Store />} />
+        </Route>
         <Route
           path={ROUTES.login}
           element={
