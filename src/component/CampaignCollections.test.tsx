@@ -211,7 +211,7 @@ describe("filtros e seções", () => {
     expect(sections.hidden).toBe(true)
     expect(catalogNames()).toEqual(["Rose Absolue"])
 
-    fireEvent.click(screen.getByRole("button", { name: /Limpar/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Voltar à loja completa/ }))
     expect(sections.hidden).toBe(false)
   })
 })

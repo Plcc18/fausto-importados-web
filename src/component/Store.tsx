@@ -107,6 +107,8 @@ export function Store() {
   const [activeQuickFilter, setActiveQuickFilter] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const debouncedSearch = useDebounce(searchTerm, 300)
+  // Apagar a busca vale na hora: as seções precisam já estar na tela quando a página rola até elas
+  const activeSearch = searchTerm.trim() === '' ? '' : debouncedSearch.trim()
 
   const [sortKey, setSortKey] = useState<SortKey>('default')
   const [currentPage, setCurrentPage] = useState(1)
@@ -137,13 +139,13 @@ export function Store() {
 
   // Volta para a página 1 sempre que um filtro mudar (ajuste de estado durante a
   // renderização, evitando um efeito só para sincronizar estado interno)
-  const [prevPageFilters, setPrevPageFilters] = useState({ debouncedSearch, filters, sortKey })
+  const [prevPageFilters, setPrevPageFilters] = useState({ activeSearch, filters, sortKey })
   if (
-    prevPageFilters.debouncedSearch !== debouncedSearch ||
+    prevPageFilters.activeSearch !== activeSearch ||
     prevPageFilters.filters !== filters ||
     prevPageFilters.sortKey !== sortKey
   ) {
-    setPrevPageFilters({ debouncedSearch, filters, sortKey })
+    setPrevPageFilters({ activeSearch, filters, sortKey })
     setCurrentPage(1)
   }
 
@@ -198,8 +200,8 @@ export function Store() {
   // ── Filter + Sort + Paginate ─────────────────────────────────────────────────
   const filteredProducts = useMemo(() => {
     let result = products
-    if (debouncedSearch.trim()) {
-      const term = debouncedSearch.toLowerCase().trim()
+    if (activeSearch) {
+      const term = activeSearch.toLowerCase()
       result = result.filter((p) =>
         [p.name, p.brand, p.olfactiveFamily, p.bodySplash ? 'body splash' : ''].join(' ').toLowerCase().includes(term)
       )
@@ -222,7 +224,7 @@ export function Store() {
     else if (sortKey === 'newest') result.sort(compareNewest)
     else if (sortKey === 'best_sellers') result = sortByRanking(result, bestSellerIds)
     return result
-  }, [products, filters, debouncedSearch, sortKey, sharedProductId, bestSellerIds])
+  }, [products, filters, activeSearch, sortKey, sharedProductId, bestSellerIds])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
   const safePage = Math.min(currentPage, totalPages)
@@ -334,17 +336,6 @@ export function Store() {
     || filters.minPrice !== '' || filters.maxPrice !== '' || filters.onSale || filters.bodySplash,
     [filters])
 
-  const activeFiltersCount = useMemo(() => {
-    let count = 0
-    if (filters.gender !== 'todos') count++
-    if (filters.family !== 'todos') count++
-    if (filters.concentration !== 'todos') count++
-    if (filters.minPrice !== '' || filters.maxPrice !== '') count++
-    if (filters.onSale) count++
-    if (filters.bodySplash) count++
-    return count
-  }, [filters])
-
   // No quadro seguinte: o clique pode ter escondido ou mostrado as seções, o que muda a posição do destino
   const scrollToCollection = () => {
     requestAnimationFrame(() => collectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -356,7 +347,7 @@ export function Store() {
   // Filtrando ou buscando, só o resultado: as seções somem, para nenhum produto aparecer repetido. A vitrine fica
   // parada na tela de quem já está nela (escrevendo na busca, por exemplo). `hidden` direto no elemento, para medir
   // antes e depois na mesma passada
-  const hideSections = hasActiveFilters || debouncedSearch.trim() !== ''
+  const hideSections = hasActiveFilters || activeSearch !== ''
   const sectionsRef = useRef<HTMLDivElement | null>(null)
   useLayoutEffect(() => {
     const element = sectionsRef.current
@@ -366,6 +357,12 @@ export function Store() {
     element.hidden = hideSections
     if (before < window.innerHeight) window.scrollBy({ top: shelf.getBoundingClientRect().top - before, behavior: 'instant' })
   }, [hideSections])
+
+  // Sai dos resultados: tira filtros e busca e mostra as seções, que voltam acima da vitrine
+  const backToFullStore = () => {
+    resetFilters()
+    requestAnimationFrame(() => sectionsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
 
   // ── Seções abertas ("Ver todos") e o link `?colecao=` ───────────────────────
   const [expandedSections, setExpandedSections] = useState<ReadonlySet<string>>(new Set())
@@ -467,7 +464,7 @@ export function Store() {
 
       {/* Logo abaixo do banner e dos filtros rápidos: lê como continuação do banner */}
       <CampaignPromoImages promoImages={campaign?.content.promoImages ?? []} />
-      <div ref={sectionsRef}>
+      <div ref={sectionsRef} className="scroll-mt-16 md:scroll-mt-10">
         <CampaignCollections
           collections={collections}
           sections={sections}
@@ -494,26 +491,26 @@ export function Store() {
       <section id="colecao" ref={collectionRef} className="scroll-mt-16 px-4 py-16 md:scroll-mt-10 md:py-24">
         <div className="mx-auto max-w-7xl">
           <div className="mb-12 flex flex-col gap-8">
-            <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-              <div>
+            <div>
+              {/* O botão divide a linha com o título, e a busca longa é cortada: nada aqui empurra o campo de quem digita */}
+              <div className="flex items-center justify-between gap-3">
                 <h2 className="text-3xl font-light tracking-tight text-foreground md:text-4xl">
-                  Nossa Coleção
+                  {hideSections ? 'Resultados' : 'Nossa Coleção'}
                 </h2>
-                <p className="mt-2 min-h-6 text-muted-foreground">
-                  {productsStatus === 'success' && (<>
-                    {filteredProducts.length} fragrância{filteredProducts.length !== 1 ? 's' : ''}{' '}
-                    selecionada{filteredProducts.length !== 1 ? 's' : ''}
-                    {totalPages > 1 && ` · página ${safePage} de ${totalPages}`}
-                  </>)}
-                </p>
+                {hideSections && (
+                  <Button variant="outline" size="sm" className="shrink-0 gap-2" aria-label="Voltar à loja completa" onClick={backToFullStore}>
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Voltar à loja<span className="hidden sm:inline"> completa</span></span>
+                  </Button>
+                )}
               </div>
-              {hasActiveFilters && (
-                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground" onClick={resetFilters}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Limpar filtros
-                  {activeFiltersCount > 0 && <Badge variant="secondary" className="ml-1">{activeFiltersCount}</Badge>}
-                </Button>
-              )}
+              <p className={cn('mt-2 min-h-6 text-muted-foreground', activeSearch && 'truncate')}>
+                {productsStatus === 'success' && (<>
+                  {filteredProducts.length} fragrância{filteredProducts.length !== 1 ? 's' : ''}{' '}
+                  {activeSearch ? `para “${activeSearch}”` : `selecionada${filteredProducts.length !== 1 ? 's' : ''}`}
+                  {totalPages > 1 && ` · página ${safePage} de ${totalPages}`}
+                </>)}
+              </p>
             </div>
 
             {/* Search + Sort + Filters */}
