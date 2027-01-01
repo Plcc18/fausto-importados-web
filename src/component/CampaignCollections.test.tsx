@@ -255,7 +255,7 @@ describe("?colecao=", () => {
 })
 
 describe("selo no card", () => {
-  it("é uma faixa no topo da foto (embaixo ficam favorito e compartilhar), com a largura do card, cortada se for longa", async () => {
+  it("é uma faixa no topo da foto (embaixo fica o coração), com a largura do card, cortada se for longa", async () => {
     withCampaign({ type: "VALENTINES_DAY" } as Partial<PublicCampaign>)
     await renderStore("/perfumes")
 
