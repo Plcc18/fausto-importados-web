@@ -61,7 +61,7 @@ it("o menu e o filtro da vitrine mostram só os body splash, e somam com o gêne
   fireEvent.click(within(grid()).getByRole("button", { name: "Tirar o filtro Body Splash" }))
   expect(names()).toEqual(["Baccarat", "Brisa"])
   fireEvent.click(pill())
-  fireEvent.click(within(grid()).getByRole("button", { name: /Limpar filtros/ }))
+  fireEvent.click(within(grid()).getByRole("button", { name: /Voltar à loja completa/ }))
   expect(names()).toHaveLength(4)
 })
 
