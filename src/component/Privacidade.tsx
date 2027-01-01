@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/Shadcn-Components/ui/button"
+import { ROUTES } from "@/routes"
 
 export function Privacidade() {
   const navigate = useNavigate()
@@ -21,76 +22,105 @@ export function Privacidade() {
 
       <main className="mx-auto max-w-3xl px-4 py-12">
         <h1 className="font-serif text-3xl font-medium tracking-tight">Política de Privacidade</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Última atualização: abril de 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Última atualização: janeiro de 2027</p>
 
         <div className="mt-10 space-y-8 text-sm leading-relaxed text-foreground/80">
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">1. Informações que Coletamos</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">1. Informações que coletamos</h2>
+            <ul className="mt-3 space-y-2 pl-4">
+              <li className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">No pedido:</strong> nome, número de WhatsApp, forma de pagamento preferida, produtos escolhidos e valor total. O site não pede dados de cartão.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">No atendimento:</strong> o que você nos informar pelo WhatsApp para combinar pagamento e entrega, como o endereço.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">Na navegação:</strong> dados técnicos, como endereço IP, página visitada, localização aproximada, navegador e tipo de aparelho, usados para proteger o site e medir as visitas.</span>
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="mb-3 text-base font-semibold text-foreground">2. Como usamos suas informações</h2>
             <p>
-              Ao utilizar nosso site, podemos coletar informações como nome, endereço de e-mail, telefone,
-              endereço de entrega e dados de navegação. Essas informações são utilizadas exclusivamente para
-              processar pedidos e melhorar sua experiência de compra.
+              Usamos esses dados para registrar e entregar o seu pedido, falar com você sobre ele,
+              responder dúvidas, acompanhar as vendas da loja, proteger o site contra abusos e
+              melhorar o seu funcionamento. Só enviaremos promoções e novidades com o seu
+              consentimento.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">2. Como Usamos suas Informações</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">3. Com quem compartilhamos</h2>
             <p>
-              As informações coletadas são utilizadas para processar e entregar seus pedidos, enviar atualizações
-              sobre o status da compra, responder suas dúvidas e, com seu consentimento, enviar comunicações
-              sobre promoções e novidades.
+              Não vendemos nem alugamos seus dados. Compartilhamos apenas o necessário com:
+            </p>
+            <ul className="mt-3 space-y-2 pl-4">
+              <li className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">WhatsApp:</strong> por onde o pedido é enviado e o atendimento acontece.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">Empresas de tecnologia:</strong> que hospedam o site, as imagens e o banco de dados da loja. Elas podem guardar os dados fora do Brasil.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">Entrega e pagamento:</strong> transportadoras e serviços de pagamento, quando necessários para concluir a sua compra.</span>
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="mb-3 text-base font-semibold text-foreground">4. Cookies e dados no seu aparelho</h2>
+            <p>
+              O carrinho, os favoritos e o tema ficam guardados no seu próprio aparelho. Veja os detalhes na{" "}
+              <a href={ROUTES.cookies} className="underline underline-offset-4 hover:text-foreground">Política de Cookies</a>.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">3. Compartilhamento de Dados</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">5. Por quanto tempo guardamos</h2>
             <p>
-              A Fausto Importados não vende, aluga ou compartilha seus dados pessoais com terceiros para fins
-              comerciais. Podemos compartilhar informações estritamente necessárias com transportadoras e
-              processadores de pagamento para viabilizar a entrega e a cobrança dos pedidos.
+              Guardamos os dados dos pedidos enquanto forem necessários para o atendimento, o
+              controle das vendas e o cumprimento de obrigações legais. Você pode pedir a exclusão,
+              e manteremos apenas o que a lei exigir.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">4. Cookies</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">6. Segurança</h2>
             <p>
-              Utilizamos cookies para melhorar a navegação e lembrar preferências do usuário, como itens
-              adicionados ao carrinho. Você pode desativar os cookies nas configurações do seu navegador,
-              mas isso pode afetar algumas funcionalidades do site.
+              Adotamos medidas técnicas e organizacionais para proteger suas informações, como
+              conexão segura (HTTPS) em todas as páginas e acesso aos pedidos restrito à nossa
+              equipe.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">5. Segurança</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">7. Seus direitos (LGPD)</h2>
             <p>
-              Adotamos medidas técnicas e organizacionais para proteger suas informações contra acesso não
-              autorizado, alteração, divulgação ou destruição. Nosso site utiliza conexão segura (HTTPS) em
-              todas as páginas.
+              A Lei Geral de Proteção de Dados (Lei nº 13.709/2018) garante a você, entre outros
+              direitos, confirmar se tratamos seus dados, acessá-los, corrigi-los, pedir a exclusão
+              e retirar um consentimento. Para isso, fale conosco pelo WhatsApp.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">6. Seus Direitos (LGPD)</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">8. Alterações nesta política</h2>
             <p>
-              Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você tem o direito
-              de acessar, corrigir ou solicitar a exclusão dos seus dados pessoais a qualquer momento.
-              Para exercer esses direitos, entre em contato conosco pelo WhatsApp.
+              Esta política pode ser atualizada. A data da última versão fica no início da página.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">7. Alterações nesta Política</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">9. Contato</h2>
             <p>
-              Esta política pode ser atualizada periodicamente. Recomendamos que você a revise regularmente.
-              Alterações significativas serão comunicadas através do site ou por e-mail.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">8. Contato</h2>
-            <p>
-              Em caso de dúvidas sobre esta Política de Privacidade, entre em contato pelo WhatsApp ou pelos
-              canais disponíveis na página principal. Estamos localizados em Redenção, Ceará, Brasil.
+              A responsável pelos dados é a Fausto Importados, de Redenção, Ceará, Brasil. Para
+              falar sobre privacidade, use o WhatsApp ou os canais disponíveis na página principal.
             </p>
           </section>
         </div>
