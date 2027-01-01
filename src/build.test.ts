@@ -3,6 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { build } from "vite"
+import { PREVIEW_BLOCK } from "./server/linkPreview"
 
 /**
  * Faz o build de produção de verdade e confere o que seria publicado:
@@ -62,6 +63,10 @@ describe("build de produção", () => {
   it("o index.html carrega um bundle de entrada", () => {
     expect(entryFile).toMatch(/assets[\\/].+\.js$/)
     expect(entry.length).toBeGreaterThan(10_000)
+  })
+
+  it("o index.html publicado mantém o trecho que a prévia dos links de produto troca", () => {
+    expect(indexHtml).toMatch(PREVIEW_BLOCK)
   })
 
   it("o painel administrativo está em chunk(s) SEPARADO(S) do bundle público", () => {
