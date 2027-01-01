@@ -70,7 +70,7 @@ describe("produto", () => {
     expect(within(page).getAllByText(/R\$\s250,00/).length).toBeGreaterThan(0)
     expect(screen.getByRole("link", { name: "Perfumes femininos" }).getAttribute("href")).toBe("/perfumes?genero=feminino")
 
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }))
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar à sacola" }))
     expect(screen.getByRole("button", { name: /1\s*item/ })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Favoritar" }))
     expect(screen.getByRole("button", { name: "Meus favoritos (1)" })).toBeTruthy()
@@ -83,7 +83,7 @@ describe("produto", () => {
     const more = screen.getByRole("button", { name: "Aumentar a quantidade" })
     expect(less.disabled).toBe(true)
     for (const button of [more, more, less]) fireEvent.click(button)
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }))
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar à sacola" }))
     expect([stored(), less.disabled]).toEqual([2, true])
 
     act(() => onIntersect({ isIntersecting: false, boundingClientRect: { top: -80 } }))

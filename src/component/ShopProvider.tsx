@@ -20,7 +20,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         isOpen={shop.isFavoritesOpen}
         onClose={() => shop.setIsFavoritesOpen(false)}
         products={shop.favoriteProducts}
-        // sem o aviso flutuante: ele cobriria o "Ver carrinho" da lateral, e o próprio botão já confirma
+        // sem o aviso flutuante: ele cobriria o "Ver sacola" da lateral, e o próprio botão já confirma
         onAddToCart={shop.addProduct}
         onRemove={shop.toggleFavorite}
         cartCount={shop.cartCount}

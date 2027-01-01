@@ -45,6 +45,7 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 - `/perfumes`, `/body-splash`, `/promocoes` e `/busca` são a mesma `CatalogPage`; as regras estão em `src/lib/catalogPages.ts`. Filtros, ordenação e "Mostrar mais" são feitos no cliente sobre a lista completa de `/api/product` e ficam no endereço, nunca em estado do componente.
 - A busca é feita no cliente, em `src/lib/productSearch.ts` (pesos, apelidos, marcas árabes e correção de digitação). Marca árabe nova entra em `ARABIC_BRANDS`. O campo é o `StoreSearch`: no cabeçalho, no computador; no `SearchDialog`, no celular (o ícone e os `SearchOpener` das páginas só o abrem).
 - A API devolve `category` em maiúsculas, embora `src/lib/types.ts` declare minúsculas; compare normalizando.
+- Para o cliente, o carrinho se chama "sacola" em todos os textos; no código, continua carrinho/`cart`.
 - O carrinho vive em `localStorage` (`src/lib/store.ts`) e é reconciliado com a API por `useCartReconciliation`. O pedido é enviado a `/api/orders` e finalizado pelo WhatsApp; a API recalcula preços e total.
 - As funções de produto em `src/lib/store.ts`, `products-data.ts` e `decreaseStock.ts` são resquícios: produtos reais vêm da API.
 

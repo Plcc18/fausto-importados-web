@@ -311,3 +311,11 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Problema:* o campo de desconto fica na mesma linha e espreme nome, marca e preço até sobrar um traço: não dá para saber qual produto se está ordenando, descontando ou tirando. As novidades não têm o campo e não são afetadas.
   - *Como reproduzir:* abrir uma campanha no celular e adicionar produtos a uma coleção.
   - *Sugestão:* em telas estreitas, levar o desconto para a linha dos botões de ordem.
+
+- [ ] **C36. O aviso "adicionado à sacola" cobre o "Finalizar Compra"** · Menor
+  - *Origem:* teste no Chrome a 360 e 1440 px (01/01/2027), ao trocar "carrinho" por "sacola".
+  - *Onde:* [useShop.ts](../src/component/useShop.ts), `addToCartWithToast`, e a lateral em [Cart.tsx](../src/component/Cart.tsx).
+  - *Problema:* ao abrir a sacola logo depois de adicionar um produto, o aviso continua na tela por alguns segundos e cobre parte do botão. Ele some sozinho.
+  - *Como reproduzir:* adicionar um produto e tocar na sacola do cabeçalho em seguida.
+  - *Confirmado no Chrome (01/01/2027).*
+  - *Sugestão:* fechar o aviso (`toast.dismiss("cart-add")`) quando a sacola abrir.

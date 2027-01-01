@@ -112,6 +112,9 @@ export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, search, 
               {favoritesCount > 0 && <span className="text-xs">{favoritesCount}</span>}
             </button>
             <button onClick={onOpenCart}
+              // no celular, sem itens, só há o ícone
+              aria-label={cartCount > 0 ? `Sacola, ${cartCount} ${cartCount === 1 ? 'item' : 'itens'}` : 'Sacola'}
+              aria-haspopup="dialog"
               className={cn('group relative flex items-center gap-2 rounded-full border px-3 py-2 transition-all duration-300', cartCount > 0 ? 'border-primary bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-[1.02]' : 'border-border bg-transparent text-foreground hover:border-primary/50 hover:bg-muted')}>
               <div className="relative">
                 <ShoppingBag className={cn('h-4.5 w-4.5 transition-transform duration-300', cartCount > 0 ? 'group-hover:scale-110' : '')} />
@@ -129,7 +132,7 @@ export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, search, 
                   <span className="hidden text-xs opacity-80 sm:block">{cartCount === 1 ? 'item' : 'itens'}</span>
                 </div>
               ) : (
-                <span className="hidden text-sm font-medium sm:block">Carrinho</span>
+                <span className="hidden text-sm font-medium sm:block">Sacola</span>
               )}
               {cartCount > 0 && (
                 <div className="hidden items-center gap-1 border-l border-background/30 pl-2 md:flex">

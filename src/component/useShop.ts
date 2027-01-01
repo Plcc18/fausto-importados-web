@@ -74,9 +74,9 @@ function useCart({ catalog, campaign, retry }: ReturnType<typeof useCatalog>) {
   }
   const addToCartWithToast = (product: Product, quantity = 1) => {
     addProduct(product, quantity)
-    toast.success(quantity > 1 ? `${quantity}× ${product.name} adicionados ao carrinho` : `${product.name} adicionado ao carrinho`, {
+    toast.success(quantity > 1 ? `${quantity}× ${product.name} adicionados à sacola` : `${product.name} adicionado à sacola`, {
       id: "cart-add", // vários toques seguidos atualizam o mesmo aviso, sem empilhar
-      action: { label: "Ver carrinho", onClick: () => setIsCartOpen(true) },
+      action: { label: "Ver sacola", onClick: () => setIsCartOpen(true) },
     })
   }
 

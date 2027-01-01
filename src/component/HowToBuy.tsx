@@ -3,7 +3,7 @@ import { Link } from "react-router-dom"
 import { ROUTES } from "@/routes"
 
 const STEPS = [
-  { title: "Escolha", text: "Adicione ao carrinho os perfumes que quiser." },
+  { title: "Escolha", text: "Adicione à sacola os perfumes que quiser." },
   { title: "Envie pelo WhatsApp", text: "O pedido vai pronto na mensagem, com os produtos e o total." },
   { title: "Combine e receba", text: "Acertamos com você o pagamento, em até 12x no cartão, e a entrega." },
 ]

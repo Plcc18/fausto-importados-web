@@ -43,7 +43,7 @@ describe("StoreHeader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Buscar produtos" }))
     expect(props.onOpenSearch).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByTitle("Meus favoritos"))
-    fireEvent.click(screen.getByRole("button", { name: /Carrinho/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Sacola" }))
     expect(props.onOpenFavorites).toHaveBeenCalledOnce()
     expect(props.onOpenCart).toHaveBeenCalledOnce()
   })
@@ -64,7 +64,7 @@ describe("StoreHeader", () => {
     renderHeader({ favoritesCount: 3, cartCount: 2 })
 
     expect(screen.getByTitle("Meus favoritos").textContent).toBe("3")
-    expect(screen.getByText("itens")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Sacola, 2 itens" })).toBeTruthy()
   })
 
   it("o menu é o mesmo no computador e no celular, e Body Splash só aparece quando há algum", () => {

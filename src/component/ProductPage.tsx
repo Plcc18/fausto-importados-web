@@ -135,7 +135,7 @@ function ProductDetails({ product }: { product: Product }) {
                 </Button>
               </div>
             )}
-            <AddToCartButton product={product} onAdd={add} size="lg" className="h-12 min-w-0 flex-1 px-4" label={soldOut ? "Esgotado" : "Adicionar ao carrinho"} />
+            <AddToCartButton product={product} onAdd={add} size="lg" className="h-12 min-w-0 flex-1 px-4" label={soldOut ? "Esgotado" : "Adicionar à sacola"} />
           </div>
           <Button asChild variant="outline" size="lg" className="mt-3 h-12 w-full">
             <a href={whatsappLink(question)} target="_blank" rel="noopener noreferrer">

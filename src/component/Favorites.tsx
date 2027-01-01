@@ -60,7 +60,7 @@ export function Favorites({ isOpen, onClose, products, onAddToCart, onRemove, ca
           <div className="border-t border-border p-6">
             <Button variant="outline" className="w-full gap-2" onClick={onOpenCart}>
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              Ver carrinho ({cartCount})
+              Ver sacola ({cartCount})
             </Button>
           </div>
         )}
@@ -108,7 +108,7 @@ function FavoriteItem({ product, onAdd, onRemove }: { product: Product; onAdd: (
           >
             {justAdded ? <Check className="h-4 w-4" aria-hidden="true" /> : <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
             {soldOut ? "Esgotado" : justAdded ? "Adicionado" : "Adicionar"}
-            <span role="status" className="sr-only">{justAdded ? "Produto adicionado ao carrinho" : ""}</span>
+            <span role="status" className="sr-only">{justAdded ? "Produto adicionado à sacola" : ""}</span>
           </Button>
         </div>
       </div>

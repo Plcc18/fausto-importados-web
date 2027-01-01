@@ -146,14 +146,14 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPric
           title: previewing ? 'Isto é uma prévia' : 'O preço mudou',
           text: previewing
             ? 'Os preços desta campanha só valem quando ela estiver no ar. Saia da prévia para fazer um pedido.'
-            : 'O valor de um dos produtos mudou enquanto você comprava. Abra o carrinho, confira o novo total e envie novamente.',
+            : 'O valor de um dos produtos mudou enquanto você comprava. Abra a sacola, confira o novo total e envie novamente.',
         })
         return
       }
       notify({
         icon: 'warning',
         title: 'Pedido não enviado',
-        text: 'Algum produto do carrinho não está mais disponível. Abra o carrinho para atualizá-lo e envie novamente.',
+        text: 'Algum produto da sacola não está mais disponível. Abra a sacola para atualizá-la e envie novamente.',
       })
       return
     }
@@ -298,14 +298,14 @@ export function Cart({
             <div className="flex items-center justify-between">
               <SheetTitle className="flex items-center gap-2 text-lg font-medium">
                 <ShoppingBag className="h-5 w-5" />
-                Seu Carrinho
+                Sua Sacola
                 {items.length > 0 && (
                   <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
                     {items.reduce((sum, item) => sum + item.quantity, 0)}
                   </span>
                 )}
               </SheetTitle>
-              <button onClick={onClose} aria-label="Fechar carrinho" className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+              <button onClick={onClose} aria-label="Fechar sacola" className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -318,7 +318,7 @@ export function Cart({
                 <p className="font-medium">Disponibilidade atualizada</p>
                 <p className="text-xs mt-0.5">
                   {stockChangedIds.length === 1
-                    ? 'Um produto no seu carrinho teve a quantidade ajustada por falta de estoque.'
+                    ? 'Um produto na sua sacola teve a quantidade ajustada por falta de estoque.'
                     : `${stockChangedIds.length} produtos foram ajustados por falta de estoque.`}
                 </p>
               </div>
@@ -334,7 +334,7 @@ export function Cart({
                 <ShoppingBag className="h-10 w-10 text-muted-foreground" />
               </div>
               <div className="text-center">
-                <h3 className="text-lg font-medium">Carrinho vazio</h3>
+                <h3 className="text-lg font-medium">Sacola vazia</h3>
                 <p className="mt-1 text-sm text-muted-foreground">Adicione fragrâncias para começar suas compras</p>
               </div>
               <Button onClick={onClose} className="mt-4 rounded-full">Explorar Fragrâncias</Button>
@@ -368,7 +368,7 @@ export function Cart({
                                   </p>
                                 )}
                               </div>
-                              <button onClick={() => onRemove(item.product.id)} aria-label={`Tirar ${item.product.name} do carrinho`} className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                              <button onClick={() => onRemove(item.product.id)} aria-label={`Tirar ${item.product.name} da sacola`} className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                                 <X className="h-4 w-4" />
                               </button>
                             </div>
@@ -417,17 +417,17 @@ export function Cart({
                   <div className="w-full">
                     <Button variant="outline" className="w-full gap-2" onClick={() => setClearConfirmOpen(true)}>
                       <Trash2 className="h-4 w-4" />
-                      Limpar Carrinho
+                      Esvaziar sacola
                     </Button>
                     <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
                       <DialogContent className="max-w-sm">
-                        <DialogHeader><DialogTitle>Limpar carrinho</DialogTitle></DialogHeader>
-                        <p className="text-muted-foreground">Tem certeza que deseja remover todos os itens do carrinho?</p>
+                        <DialogHeader><DialogTitle>Esvaziar sacola</DialogTitle></DialogHeader>
+                        <p className="text-muted-foreground">Tem certeza que deseja remover todos os itens da sacola?</p>
                         <DialogFooter>
                           <Button variant="outline" onClick={() => setClearConfirmOpen(false)}>Cancelar</Button>
                           <Button variant="destructive" onClick={() => {
                             onClear(); setClearConfirmOpen(false); onClose()
-                            notify({ icon: 'success', title: 'Carrinho limpo', text: 'Todos os itens foram removidos do seu carrinho.', timer: 2000 })
+                            notify({ icon: 'success', title: 'Sacola vazia', text: 'Todos os itens foram removidos da sua sacola.', timer: 2000 })
                           }}>Limpar</Button>
                         </DialogFooter>
                       </DialogContent>

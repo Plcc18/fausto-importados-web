@@ -79,7 +79,7 @@ export function Privacidade() {
           <section>
             <h2 className="mb-3 text-base font-semibold text-foreground">4. Cookies e dados no seu aparelho</h2>
             <p>
-              O carrinho, os favoritos e o tema ficam guardados no seu próprio aparelho. Veja os detalhes na{" "}
+              A sacola, os favoritos e o tema ficam guardados no seu próprio aparelho. Veja os detalhes na{" "}
               <a href={ROUTES.cookies} className="underline underline-offset-4 hover:text-foreground">Política de Cookies</a>.
             </p>
           </section>

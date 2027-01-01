@@ -56,8 +56,8 @@ describe("confirmação ao adicionar ao carrinho", () => {
     fireEvent.click(button)
 
     expect(toastSuccess).toHaveBeenCalledTimes(1)
-    expect(toastSuccess.mock.calls[0][0]).toBe("Bleu Intense adicionado ao carrinho")
-    expect(toastSuccess.mock.calls[0][1]).toMatchObject({ id: "cart-add", action: { label: "Ver carrinho" } })
+    expect(toastSuccess.mock.calls[0][0]).toBe("Bleu Intense adicionado à sacola")
+    expect(toastSuccess.mock.calls[0][1]).toMatchObject({ id: "cart-add", action: { label: "Ver sacola" } })
     expect(button.textContent).toContain("Adicionado")
 
     await act(async () => { vi.advanceTimersByTime(2000) })
