@@ -69,7 +69,8 @@ const alphabetical = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: 
 const byName = (a: Product, b: Product) => alphabetical.compare(a.name.trim(), b.name.trim())
 const byBrand = (a: Product, b: Product) => alphabetical.compare(a.brand.trim(), b.brand.trim()) || byName(a, b)
 
-const isSoldOut = (p: Product) => !p.inStock || (p.stockQuantity !== undefined && p.stockQuantity <= 0)
+/** A quantidade só chega ao painel; na loja, vale o `inStock`. */
+export const isSoldOut = (p: Product) => !p.inStock || (p.stockQuantity !== undefined && p.stockQuantity <= 0)
 
 /** Quanto o preço está abaixo do original, de 0 (sem promoção) a 1. */
 const discountRate = (p: Product) => (isOnSale(p) ? (p.originalPrice - p.price) / p.originalPrice : 0)
@@ -86,21 +87,18 @@ export type SortKey = "relevance" | "best_sellers" | "newest" | "discount" | "pr
 interface SortContext {
   /** Mais vendidos, do primeiro ao último (`[]` sem vendas ou sem resposta da API). */
   rankedIds: readonly string[]
-  /** Link compartilhado (`?produto=`): na relevância, antes de todos, porque os detalhes só abrem se o card estiver na página 1. */
-  firstId?: string | null
 }
 
 /**
  * Ordem da vitrine. "Relevância", a padrão: destaques do painel, mais vendidos e o resto por marca, de A a Z.
  * Em qualquer ordenação, os esgotados vão para o fim, e os empates seguem a relevância.
  */
-export function sortProducts(products: readonly Product[], key: SortKey, { rankedIds, firstId = null }: SortContext): Product[] {
+export function sortProducts(products: readonly Product[], key: SortKey, { rankedIds }: SortContext): Product[] {
   const byRanking = compareRanking(rankedIds)
   const ranked = new Set(rankedIds)
   const group = (p: Product) => (p.featured ? 0 : ranked.has(p.id) ? 1 : 2)
   const byRelevance = (a: Product, b: Product) =>
     group(a) - group(b) || byRanking(a, b) || (a.featured ? compareNewest(a, b) : 0) || byBrand(a, b)
-  const isFirst = (p: Product) => (key === "relevance" && p.id === firstId ? 1 : 0)
   const compare: Record<SortKey, (a: Product, b: Product) => number> = {
     relevance: byRelevance,
     best_sellers: byRanking,
@@ -111,5 +109,5 @@ export function sortProducts(products: readonly Product[], key: SortKey, { ranke
     name: byName,
   }
   return [...products].sort((a, b) =>
-    isFirst(b) - isFirst(a) || Number(isSoldOut(a)) - Number(isSoldOut(b)) || compare[key](a, b) || byRelevance(a, b))
+    Number(isSoldOut(a)) - Number(isSoldOut(b)) || compare[key](a, b) || byRelevance(a, b))
 }

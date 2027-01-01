@@ -20,6 +20,7 @@ import { RadioGroup, RadioGroupItem } from '@/Shadcn-Components/ui/radio-group'
 import { notify } from '@/lib/notice'
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '@/lib/idempotency'
 import { API_URL } from "@/lib/api"
+import { whatsappLink } from "@/lib/whatsapp"
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 interface CartProps {
@@ -79,8 +80,6 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPric
 
   const formatPrice = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
-
-  const whatsappBusinessNumber = import.meta.env.VITE_WHATSAPP_NUMBER ?? '5585996375030'
 
   const generateOrderMessage = () => {
     const itemsList = items
@@ -160,8 +159,7 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPric
     }
 
     // Falhas do servidor ou de rede não impedem a venda: o pedido segue pelo WhatsApp
-    const message = encodeURIComponent(generateOrderMessage())
-    window.open(`https://wa.me/${whatsappBusinessNumber}?text=${message}`, '_blank')
+    window.open(whatsappLink(generateOrderMessage()), '_blank')
     setIsSending(false)
     onOpenChange(false)
     onCloseCart()

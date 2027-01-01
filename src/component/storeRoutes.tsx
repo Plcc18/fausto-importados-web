@@ -1,6 +1,7 @@
 import { Route } from "react-router-dom"
-import { ROUTES } from "@/routes"
+import { PRODUCT_ROUTE_PATTERN, ROUTES } from "@/routes"
 import { CatalogPage } from "./CatalogPage"
+import { ProductPage } from "./ProductPage"
 import { ShopLayout } from "./ShopProvider"
 import { Store } from "./Store"
 
@@ -12,5 +13,6 @@ export const storeRoutes = (
     <Route path={ROUTES.bodySplash} element={<CatalogPage key="bodySplash" page="bodySplash" />} />
     <Route path={ROUTES.sale} element={<CatalogPage key="sale" page="sale" />} />
     <Route path={ROUTES.search} element={<CatalogPage key="search" page="search" />} />
+    <Route path={PRODUCT_ROUTE_PATTERN} element={<ProductPage />} />
   </Route>
 )

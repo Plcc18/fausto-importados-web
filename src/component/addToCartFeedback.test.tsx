@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /**
- * Confirmação visual ao adicionar ao carrinho: aviso na tela (card e modal de detalhes), "Adicionado" no botão do
+ * Confirmação visual ao adicionar ao carrinho: aviso na tela, "Adicionado" no botão do
  * card e a quantidade certa no carrinho.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, Routes } from "react-router-dom"
 import type { CampaignState } from "@/lib/campaign/store"
 
@@ -47,8 +47,6 @@ async function renderStore() {
   await screen.findAllByText("Bleu Intense")
 }
 
-const storedQuantity = () => JSON.parse(localStorage.getItem("perfumaria_cart") ?? "[]")
-
 describe("confirmação ao adicionar ao carrinho", () => {
   it("no card: aviso com o nome do produto, botão \"Adicionado\" e volta ao normal depois", async () => {
     await renderStore()
@@ -65,20 +63,6 @@ describe("confirmação ao adicionar ao carrinho", () => {
     await act(async () => { vi.advanceTimersByTime(2000) })
     expect(button.textContent).toContain("Adicionar")
     expect(button.textContent).not.toContain("Adicionado")
-  })
-
-  it("no modal de detalhes: um aviso só, com a quantidade escolhida", async () => {
-    await renderStore()
-    fireEvent.click(screen.getAllByRole("heading", { level: 3, name: "Bleu Intense" })[0])
-    const dialog = await screen.findByRole("dialog")
-
-    const plus = within(dialog).getAllByRole("button").find((b) => b.querySelector("svg.lucide-plus"))!
-    fireEvent.click(plus)
-    fireEvent.click(within(dialog).getByRole("button", { name: /Adicionar ao Carrinho/ }))
-
-    expect(toastSuccess).toHaveBeenCalledTimes(1)
-    expect(toastSuccess.mock.calls[0][0]).toBe("2× Bleu Intense adicionados ao carrinho")
-    expect(JSON.stringify(storedQuantity())).toContain('"quantity":2')
   })
 
   it("\"Ver carrinho\" no aviso abre o carrinho", async () => {

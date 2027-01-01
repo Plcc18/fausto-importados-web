@@ -97,5 +97,5 @@ const THEMED_PATHS: ReadonlySet<string> = new Set([
 
 export function isCampaignThemeRoute(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname
-  return THEMED_PATHS.has(normalized)
+  return THEMED_PATHS.has(normalized) || /^\/produto\/[^/]+$/.test(normalized)
 }

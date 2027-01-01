@@ -5,8 +5,6 @@ import { useShop } from "./useShop"
 interface ShopProductCardProps {
   product: Product
   wide?: boolean
-  highlight?: boolean
-  onHighlightAck?: () => void
 }
 
 /** Card já ligado ao carrinho, aos favoritos e aos selos da loja: igual em todas as listas. */

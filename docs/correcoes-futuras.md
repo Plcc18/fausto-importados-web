@@ -234,7 +234,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado no Chrome (28/11/2026),* nas duas versões.
   - *Sugestão:* trocar o `md:hidden` do botão do menu por `lg:hidden`.
 
-- [ ] **C27. Detalhes do produto não abrem pelo teclado** · Importante (anterior às campanhas)
+- [x] **C27. Detalhes do produto não abrem pelo teclado** · Importante (anterior às campanhas)
+  - *Corrigido:* 01/01/2027: o nome no card é um link para a página do produto.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [ProductCard.tsx](../src/component/ProductCard.tsx), `onClick` do `Card`.
   - *Problema:* os detalhes só abrem com clique no card, que não recebe foco. Quem usa teclado ou leitor de tela não lê a descrição nem escolhe a quantidade.

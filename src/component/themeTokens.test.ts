@@ -27,7 +27,8 @@ const SEMANTIC_FAMILIES: Record<string, string> = {
 /** Exceções de um arquivo só. */
 const FILE_EXCEPTIONS: Record<string, { families?: string[]; raw?: string[]; reason: string }> = {
   "StoreHeader.tsx": { families: ["red"], reason: "coração de favorito" },
-  "ProductCard.tsx": { families: ["red"], raw: ["#3CB371", "#ffffff"], reason: "coração de favorito e toast de sucesso" },
+  "ProductCard.tsx": { families: ["red"], reason: "coração de favorito" },
+  "ProductPage.tsx": { families: ["red"], reason: "coração de favorito" },
   "StoreHero.tsx": { raw: ["rgba(0,0,0,0.18)"], reason: "sombra neutra do logo" },
 }
 
@@ -69,11 +70,9 @@ describe("componentes da loja usam os tokens de cor", () => {
   })
 
   it("as etiquetas \"Oferta\" usam o token da campanha", () => {
-    const source = readFileSync(join(COMPONENTS_DIR, "ProductCard.tsx"), "utf-8")
-    // As duas etiquetas (card e detalhes) vêm do mesmo componente, que carrega as cores da campanha
-    expect(source.match(/<OfferBadge /g)).toHaveLength(2)
-    const component = source.match(/function OfferBadge[\s\S]*?\r?\n}\r?\n/)?.[0] ?? ""
-    expect(component).toContain("bg-campaign-badge text-campaign-badge-foreground")
+    // No card e na página do produto, a etiqueta é o mesmo componente, que carrega as cores da campanha
+    for (const file of ["ProductCard.tsx", "ProductPage.tsx"]) expect(readFileSync(join(COMPONENTS_DIR, file), "utf-8")).toContain("<OfferBadge ")
+    expect(readFileSync(join(COMPONENTS_DIR, "OfferBadge.tsx"), "utf-8")).toContain("bg-campaign-badge text-campaign-badge-foreground")
   })
 
   it("o token tem valor padrão (sem campanha, a etiqueta segue o destaque da paleta)", () => {

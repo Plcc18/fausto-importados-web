@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation } from "react-router-dom"
 import { priceRangePath } from "@/lib/catalogPages"
 import { hasProductInRange, type PriceRange } from "@/lib/priceRanges"
 import { sectionElementId } from "@/lib/showcase"
-import { OLD_CATALOG_HASH, ROUTES } from "@/routes"
+import { OLD_CATALOG_HASH, productPath, ROUTES } from "@/routes"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { CampaignCollections } from "./CampaignCollections"
 import { CampaignPromoImages } from "./CampaignPromoImages"
@@ -17,9 +17,12 @@ import { useShop } from "./useShop"
 export function Store() {
   const location = useLocation()
   if (location.hash === OLD_CATALOG_HASH) return <Navigate to={ROUTES.perfumes} replace />
-  // Link compartilhado: os detalhes abrem na página que tem os dois tipos de produto
-  if (new URLSearchParams(location.search).has("produto")) {
-    return <Navigate to={{ pathname: ROUTES.search, search: location.search }} replace />
+  // Link de produto de antes da página própria. O resto do endereço (de onde veio a visita) continua
+  const params = new URLSearchParams(location.search)
+  const sharedId = params.get("produto")
+  if (sharedId) {
+    params.delete("produto")
+    return <Navigate to={{ pathname: productPath(sharedId), search: params.toString() }} replace />
   }
   return <HomePage />
 }

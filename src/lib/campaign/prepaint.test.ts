@@ -162,7 +162,7 @@ describe("script do index.html: mesma validade do store.ts", () => {
   })
 
   // O script tem a própria lista de páginas: uma rota nova não pode valer aqui e não no theme.ts (ou o contrário)
-  it.each(Object.values(ROUTES).flatMap((path) => (path === "/" ? [path] : [path, `${path}/`])))(
+  it.each([...Object.values(ROUTES), "/produto", "/produto/abc", "/produto/a/b"].flatMap((path) => (path === "/" ? [path] : [path, `${path}/`])))(
     "decide como o theme.ts em %s",
     (path) => {
       saveCache()
