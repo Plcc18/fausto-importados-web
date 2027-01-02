@@ -56,11 +56,18 @@ function useCatalog() {
   }
 }
 
+/** Aviso de produto adicionado: um só, que os próximos atualizam. */
+const ADDED_TOAST = "cart-add"
+
 /** Carrinho guardado no aparelho, sempre com o preço cadastrado; `cartItems` é o que se mostra. */
 function useCart({ catalog, campaign, retry }: ReturnType<typeof useCatalog>) {
   const [cart, setCart] = useState<CartItem[]>(getCart)
   const cartItems = useMemo(() => applyCampaignPricesToCart(cart, campaign), [cart, campaign])
-  const [isCartOpen, setIsCartOpen] = useState(false)
+  const [isCartOpen, setCartOpen] = useState(false)
+  const setIsCartOpen = useCallback((open: boolean) => {
+    if (open) toast.dismiss(ADDED_TOAST) // cobriria o "Finalizar Compra"
+    setCartOpen(open)
+  }, [])
   const [stockChangedIds, setStockChangedIds] = useState<string[]>([])
   const ackStockChanged = useCallback(() => setStockChangedIds([]), [])
 
@@ -75,7 +82,7 @@ function useCart({ catalog, campaign, retry }: ReturnType<typeof useCatalog>) {
   const addToCartWithToast = (product: Product, quantity = 1) => {
     addProduct(product, quantity)
     toast.success(quantity > 1 ? `${quantity}× ${product.name} adicionados à sacola` : `${product.name} adicionado à sacola`, {
-      id: "cart-add", // vários toques seguidos atualizam o mesmo aviso, sem empilhar
+      id: ADDED_TOAST, // vários toques seguidos atualizam o mesmo aviso, sem empilhar
       action: { label: "Ver sacola", onClick: () => setIsCartOpen(true) },
     })
   }

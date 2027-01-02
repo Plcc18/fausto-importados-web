@@ -15,7 +15,8 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
   activeCampaignStore: { refresh: () => {} },
 }))
 const toastSuccess = vi.hoisted(() => vi.fn())
-vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn() } }))
+const toastDismiss = vi.hoisted(() => vi.fn())
+vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn(), dismiss: toastDismiss } }))
 
 const { storeRoutes } = await import("./storeRoutes")
 
@@ -27,6 +28,7 @@ const CATALOG = [
 beforeEach(() => {
   localStorage.clear()
   toastSuccess.mockClear()
+  toastDismiss.mockClear()
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ content: CATALOG }) }) as Response))
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false, media: query, addEventListener() {}, removeEventListener() {},
@@ -73,5 +75,13 @@ describe("confirmação ao adicionar ao carrinho", () => {
     await act(async () => { action.onClick() })
 
     expect(await screen.findByRole("dialog")).toBeTruthy()
+  })
+
+  it("abrir a sacola fecha o aviso, que cobriria o \"Finalizar Compra\" (C36)", async () => {
+    await renderStore()
+    fireEvent.click(screen.getAllByRole("button", { name: /^Adicionar/ })[0])
+    expect(toastDismiss).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Sacola, 1 item" }))
+    expect(toastDismiss).toHaveBeenCalledWith("cart-add")
   })
 })

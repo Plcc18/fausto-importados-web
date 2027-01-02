@@ -312,7 +312,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Como reproduzir:* abrir uma campanha no celular e adicionar produtos a uma coleção.
   - *Sugestão:* em telas estreitas, levar o desconto para a linha dos botões de ordem.
 
-- [ ] **C36. O aviso "adicionado à sacola" cobre o "Finalizar Compra"** · Menor
+- [x] **C36. O aviso "adicionado à sacola" cobre o "Finalizar Compra"** · Menor
+  - *Corrigido:* 01/01/2027: o aviso fecha quando a sacola abre.
   - *Origem:* teste no Chrome a 360 e 1440 px (01/01/2027), ao trocar "carrinho" por "sacola".
   - *Onde:* [useShop.ts](../src/component/useShop.ts), `addToCartWithToast`, e a lateral em [Cart.tsx](../src/component/Cart.tsx).
   - *Problema:* ao abrir a sacola logo depois de adicionar um produto, o aviso continua na tela por alguns segundos e cobre parte do botão. Ele some sozinho.
