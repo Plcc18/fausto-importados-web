@@ -922,7 +922,8 @@ export function Admin() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="stockQuantity">Quantidade em estoque</Label>
-                    <Input id="stockQuantity" type="number" min={0} value={formData.stockQuantity ?? ""} onChange={(e) => { const value = e.target.value; setFormData((prev) => ({ ...prev, stockQuantity: value === "" ? undefined : Number(value) })) }} required />
+                    {/* texto, e não "number", que aceita digitar 1.5, 1e3 e -1 */}
+                    <Input id="stockQuantity" type="text" inputMode="numeric" maxLength={5} value={formData.stockQuantity ?? ""} onChange={(e) => { const value = e.target.value; if (/^\d*$/.test(value)) setFormData((prev) => ({ ...prev, stockQuantity: value === "" ? undefined : Number(value) })) }} required />
                     <p className="text-xs text-muted-foreground">Marcado como esgotado automaticamente quando chegar a 0.</p>
                     {editingProduct && editingProduct.stockQuantity == null && (
                       <p className="text-xs text-destructive">O estoque atual não foi informado pela API. Digite a quantidade correta antes de salvar.</p>
