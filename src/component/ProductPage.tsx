@@ -8,7 +8,7 @@ import { isSoldOut, knownStock, quantityLimit } from "@/lib/stock"
 import { similarProducts } from "@/lib/similarProducts"
 import type { Product } from "@/lib/types"
 import { usePageTitle } from "@/lib/usePageTitle"
-import { whatsappLink } from "@/lib/whatsapp"
+import { useWhatsapp } from "@/lib/whatsapp"
 import { productPath, ROUTES } from "@/routes"
 import { Badge } from "@/Shadcn-Components/ui/badge"
 import { Button } from "@/Shadcn-Components/ui/button"
@@ -59,6 +59,7 @@ const familyLabel = (value: string) => {
 
 function ProductDetails({ product }: { product: Product }) {
   const shop = useShop()
+  const { whatsappLink } = useWhatsapp()
   usePageTitle(`${product.name}, ${product.brand}`)
 
   const gender = GENDERS.find((g) => g.value === product.category.toLowerCase())

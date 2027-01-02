@@ -118,7 +118,7 @@ describe("seções das coleções", () => {
     await renderStore()
 
     expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
-      "/api/product", "/api/product/best-sellers", "/api/launches", "/api/price-ranges",
+      "/api/product", "/api/product/best-sellers", "/api/launches", "/api/price-ranges", "/api/store-contact",
     ])
   })
 

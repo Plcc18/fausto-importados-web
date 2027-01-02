@@ -1,6 +1,6 @@
 /**
  * Extras da página inicial que vêm da API à parte do catálogo: a classificação dos mais vendidos e as novidades. As
- * respostas só trazem IDs, cruzados com o catálogo já carregado. Também as faixas de preço dos filtros rápidos. Se uma falhar (ou se a API ainda não tiver a rota),
+ * respostas só trazem IDs, cruzados com o catálogo já carregado. Também as faixas de preço dos filtros rápidos e o WhatsApp da loja. Se uma falhar (ou se a API ainda não tiver a rota),
  * a loja segue sem aquela seção, sem avisar o cliente.
  *
  * A última resposta fica em `localStorage`, para as seções aparecerem junto com o catálogo do cache.
@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react"
 import { API_URL } from "@/lib/api"
 import { DEFAULT_PRICE_RANGES, parsePriceRanges, type PriceRanges } from "@/lib/priceRanges"
+import { DEFAULT_WHATSAPP, parseStoreContact } from "@/lib/whatsapp"
 
 /** Uma novidade: seção com nome próprio, montada no painel. */
 export interface Launch {
@@ -54,6 +55,14 @@ export const PRICE_RANGES: Extra<PriceRanges> = {
   cacheKey: "fausto_price_ranges_v1",
   empty: DEFAULT_PRICE_RANGES,
   parse: parsePriceRanges,
+}
+
+/** Número do WhatsApp da loja. */
+export const STORE_CONTACT: Extra<string> = {
+  path: "/api/store-contact",
+  cacheKey: "fausto_store_contact_v1",
+  empty: DEFAULT_WHATSAPP,
+  parse: parseStoreContact,
 }
 
 function readCache<T>({ cacheKey, parse, empty }: Extra<T>): T {

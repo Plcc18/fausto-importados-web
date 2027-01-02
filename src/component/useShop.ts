@@ -5,12 +5,12 @@ import { addToCart, clearCart, getCart, getCartCount, removeFromCart, saveCart, 
 import { applyCampaignPrices, applyCampaignPricesToCart } from "@/lib/campaign/prices"
 import { campaignBadgeLabel, campaignProductIds, resolveCollections } from "@/lib/campaign/collections"
 import { activeCampaignStore, useActiveCampaign, usePreviewState } from "@/lib/campaign/useActiveCampaign"
-import { BEST_SELLERS, LAUNCHES, PRICE_RANGES, useHomeExtra } from "@/lib/homeExtras"
+import { BEST_SELLERS, LAUNCHES, PRICE_RANGES, STORE_CONTACT, useHomeExtra } from "@/lib/homeExtras"
 import { bestSellersSection, bodySplashSection, featuredSection, launchSection } from "@/lib/showcase"
 import { knownStock, quantityLimit, units, type StockChange } from "@/lib/stock"
 import { applyShortage, useCartReconciliation } from "@/lib/useCartReconciliation"
 import { useProducts } from "@/lib/useProducts"
-import { wantMoreLink } from "@/lib/whatsapp"
+import { storeChat } from "@/lib/whatsapp"
 import { productPath } from "@/routes"
 
 const FAVORITES_KEY = "fausto_favorites"
@@ -38,6 +38,7 @@ function useCatalog() {
   const bestSellerIds = useHomeExtra(BEST_SELLERS, catalogReady)
   const launches = useHomeExtra(LAUNCHES, catalogReady)
   const priceRanges = useHomeExtra(PRICE_RANGES, catalogReady)
+  const whatsapp = useHomeExtra(STORE_CONTACT, catalogReady)
   const sections = useMemo(() => [
     featuredSection(products, bestSellerIds),
     ...launches.map((launch) => launchSection(products, launch)),
@@ -54,7 +55,7 @@ function useCatalog() {
     /** Com o preço cadastrado. Para mostrar, use `products`. */
     catalog,
     products, status, isFromCache, refreshFailed, errorCode, retry,
-    campaign, collections, sections, bestSellerIds, priceRanges, newIds, participantIds, campaignBadge,
+    campaign, collections, sections, bestSellerIds, priceRanges, whatsapp, newIds, participantIds, campaignBadge,
   }
 }
 
@@ -63,7 +64,7 @@ const ADDED_TOAST = "cart-add"
 const LIMIT_TOAST = "cart-limit"
 
 /** Carrinho guardado no aparelho, sempre com o preço cadastrado; `cartItems` é o que se mostra. */
-function useCart({ catalog, campaign, retry }: ReturnType<typeof useCatalog>) {
+function useCart({ catalog, campaign, retry, whatsapp }: ReturnType<typeof useCatalog>) {
   const [cart, setCart] = useState<CartItem[]>(getCart)
   const cartItems = useMemo(() => applyCampaignPricesToCart(cart, campaign), [cart, campaign])
   const [stockChanges, setStockChanges] = useState<StockChange[]>([])
@@ -91,7 +92,7 @@ function useCart({ catalog, campaign, retry }: ReturnType<typeof useCatalog>) {
       toast.info(`Temos ${units(knownStock(registered) ?? quantityLimit(registered))} à pronta entrega`, {
         id: LIMIT_TOAST,
         description: inBag > 0 ? `Você já tem ${inBag} na sacola. Quer mais?` : "Quer mais?",
-        action: { label: "WhatsApp", onClick: () => window.open(wantMoreLink([registered.name]), "_blank") },
+        action: { label: "WhatsApp", onClick: () => window.open(storeChat(whatsapp).wantMoreLink([registered.name]), "_blank") },
       })
       return false
     }

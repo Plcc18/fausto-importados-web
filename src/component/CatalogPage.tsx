@@ -9,7 +9,7 @@ import { hasProductInRange } from "@/lib/priceRanges"
 import { searchProducts } from "@/lib/productSearch"
 import { sortProducts } from "@/lib/showcase"
 import { usePageTitle } from "@/lib/usePageTitle"
-import { notFoundLink } from "@/lib/whatsapp"
+import { useWhatsapp } from "@/lib/whatsapp"
 import type { Product } from "@/lib/types"
 import { ROUTES } from "@/routes"
 import { Button } from "@/Shadcn-Components/ui/button"
@@ -173,6 +173,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (term: stri
 }
 
 function NothingFound({ page, view, onRemoveFilters }: { page: CatalogPageId; view: CatalogView; onRemoveFilters: () => void }) {
+  const { notFoundLink } = useWhatsapp()
   const filtered = hasFilters(view)
   const emptySale = page === "sale" && !filtered
   return (
