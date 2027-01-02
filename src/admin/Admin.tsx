@@ -66,6 +66,7 @@ import { emptyForm, type ProductFormData } from "@/types"
 import { ImageUploader } from "@/admin/images/ImageUploader"
 import { NotificationsPanel } from "@/admin/NotificationsPanel"
 import { PriceRangesDialog } from "@/admin/PriceRangesDialog"
+import { StoreWhatsappDialog } from "@/admin/StoreWhatsappDialog"
 import { ThemeToggle } from "@/component/ThemeToggle"
 import { Pagination } from "@/component/Pagination"
 import { usePagination } from "@/lib/usePagination"
@@ -682,7 +683,10 @@ export function Admin() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle>Produtos</CardTitle>
-            <PriceRangesDialog />
+            <div className="flex flex-wrap justify-end gap-2">
+              <StoreWhatsappDialog />
+              <PriceRangesDialog />
+            </div>
           </CardHeader>
           <CardContent>
             <div className="hidden md:block">
@@ -922,7 +926,8 @@ export function Admin() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="stockQuantity">Quantidade em estoque</Label>
-                    <Input id="stockQuantity" type="number" min={0} value={formData.stockQuantity ?? ""} onChange={(e) => { const value = e.target.value; setFormData((prev) => ({ ...prev, stockQuantity: value === "" ? undefined : Number(value) })) }} required />
+                    {/* texto, e não "number", que aceita digitar 1.5, 1e3 e -1 */}
+                    <Input id="stockQuantity" type="text" inputMode="numeric" maxLength={5} value={formData.stockQuantity ?? ""} onChange={(e) => { const value = e.target.value; if (/^\d*$/.test(value)) setFormData((prev) => ({ ...prev, stockQuantity: value === "" ? undefined : Number(value) })) }} required />
                     <p className="text-xs text-muted-foreground">Marcado como esgotado automaticamente quando chegar a 0.</p>
                     {editingProduct && editingProduct.stockQuantity == null && (
                       <p className="text-xs text-destructive">O estoque atual não foi informado pela API. Digite a quantidade correta antes de salvar.</p>

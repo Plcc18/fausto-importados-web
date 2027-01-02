@@ -3,9 +3,11 @@ import { ArrowRight, ChevronDown } from "lucide-react"
 import { Link } from "react-router-dom"
 import type { Product } from "@/lib/types"
 import type { ResolvedCollection } from "@/lib/campaign/collections"
+import { SPECIAL_PREVIEW_SIZE, specialCardWidth } from "@/lib/sectionLook"
 import { SECTION_PREVIEW_SIZE, sectionElementId, type ShowcaseSection } from "@/lib/showcase"
 import { FROM_TOP } from "@/lib/fromTop"
 import { cn } from "@/lib/utils"
+import { SpecialHeading, SpecialSection } from "./SpecialSection"
 import { Button } from "@/Shadcn-Components/ui/button"
 
 type RenderProduct = (product: Product, wide: boolean) => ReactNode
@@ -40,10 +42,10 @@ export function CampaignCollections({ collections, sections = [], renderProduct,
 const canAnimate = () =>
   typeof Element.prototype.animate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-/** Altura da lista fechada, medida nela aberta: só a primeira fileira. */
-function closedHeight(list: HTMLElement): number {
-  const first = list.children[0]
-  return first ? first.getBoundingClientRect().bottom - list.getBoundingClientRect().top : list.offsetHeight
+/** Altura da lista fechada, medida nela aberta: até a fileira do card `last` (o primeiro, se for uma só). */
+function closedHeight(list: HTMLElement, last: number): number {
+  const card = list.children[last]
+  return card ? card.getBoundingClientRect().bottom - list.getBoundingClientRect().top : list.offsetHeight
 }
 
 function Section({ section, open: isExpanded, onToggle, renderProduct }: {
@@ -52,7 +54,7 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
   onToggle: () => void
   renderProduct: RenderProduct
 }) {
-  const { title, slug, products, wide = false, allHref } = section
+  const { title, slug, products, wide = false, allHref, look } = section
   const open = isExpanded && !allHref // quem tem página própria não abre no lugar
   const root = useRef<HTMLElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -67,8 +69,9 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
   const showAll = open || closing
 
   // Fileira do celular: cabem exatamente 2 cards, e os pontos embaixo mostram que há mais ao deslizar
-  const hasMore = products.length > SECTION_PREVIEW_SIZE
-  const stops = showAll || wide ? 0 : Math.min(products.length, SECTION_PREVIEW_SIZE) + (hasMore ? 1 : 0) - 1
+  const previewSize = look ? SPECIAL_PREVIEW_SIZE : SECTION_PREVIEW_SIZE
+  const hasMore = products.length > previewSize
+  const stops = showAll || wide || look ? 0 : Math.min(products.length, SECTION_PREVIEW_SIZE) + (hasMore ? 1 : 0) - 1
   const [stop, setStop] = useState(0)
   const updateStop = () => {
     const row = list.current
@@ -85,14 +88,14 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
     animatedFor.current = open
     if (!canAnimate()) return
     const full = `${element.offsetHeight}px`
-    const small = `${closedHeight(element)}px`
+    const small = `${closedHeight(element, look ? previewSize - 1 : 0)}px`
     const animation = element.animate(
       { height: open ? [small, full] : [full, small], overflow: ["hidden", "hidden"] },
       { duration: open ? 600 : 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
     )
     animation.onfinish = () => setClosing(false)
     return () => animation.cancel()
-  }, [open])
+  }, [open, look, previewSize])
 
   const toggle = () => {
     onToggle()
@@ -120,10 +123,10 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
       </>
     ),
   }
-  return (
+  const content = (
     <section ref={root} id={sectionElementId(slug)} aria-labelledby={headingId} className="mx-auto max-w-7xl scroll-mt-28 md:scroll-mt-36">
-      <div className="mb-6 flex items-end justify-between gap-4">
-        <div>
+      <div className={cn("mb-6 flex items-end justify-between gap-4", look && "md:min-h-[min(25vw,22rem)] md:items-center")}>
+        {look ? <div className="min-w-0 md:max-w-[46%]"><SpecialHeading look={look} title={title} id={headingId} /></div> : <div>
           {/* Com "novidade" já no nome, a etiqueta só repetiria */}
           {section.isLaunch && !/novidade/i.test(title) && (
             <p className="mb-2 w-fit rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">Novidade</p>
@@ -131,9 +134,9 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
           <h2 id={headingId} className="font-serif text-2xl font-medium tracking-tight md:text-3xl">
             {title}
           </h2>
-        </div>
+        </div>}
         {/* Só quando há o que abrir. Com 4, o computador e o celular já mostram todos, mas o tablet esconde o último */}
-        {allHref ? (
+        {look ? null : allHref ? (
           <Button asChild variant="ghost" className="shrink-0">
             <Link to={allHref} state={FROM_TOP} aria-label={`Ver todos: ${title}`}>
               {label}
@@ -159,27 +162,28 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
         id={listId}
         onScroll={updateStop}
         className={cn(
-          "grid gap-3",
-          wide ? "grid-cols-1" : "md:grid-cols-3 lg:grid-cols-4",
-          !wide && (!showAll
+          look && !wide ? "flex flex-wrap justify-center gap-3" : "grid gap-3",
+          look && !wide ? "" : wide ? "grid-cols-1" : "md:grid-cols-3 lg:grid-cols-4",
+          !wide && !look && (!showAll
             ? "relative -mx-4 snap-x scroll-px-4 auto-cols-[calc(50%-0.375rem)] overflow-x-auto px-4 pb-2 max-md:grid-flow-col md:mx-0 md:overflow-visible md:px-0 md:pb-0"
             : "relative grid-cols-2"),
         )}
       >
-        {(showAll ? products : products.slice(0, SECTION_PREVIEW_SIZE)).map((product, i) => {
-          const extra = i >= SECTION_PREVIEW_SIZE
+        {(showAll ? products : products.slice(0, previewSize)).map((product, i) => {
+          const extra = i >= previewSize
           return (
             <div
               key={product.id}
               className={cn(
                 "min-w-0 snap-start",
+                look && !wide && specialCardWidth(products.length),
                 // com 3 colunas (tablet), o 4º ficaria sozinho numa linha; "Ver todos" o mostra
-                !showAll && "md:max-lg:[&:nth-child(4)]:hidden",
+                !showAll && !look && "md:max-lg:[&:nth-child(4)]:hidden",
                 // os que chegam sobem em sequência; ao fechar, somem juntos
                 extra && open && "animate-in fade-in slide-in-from-bottom-6 fill-mode-both duration-500 motion-reduce:animate-none",
                 extra && closing && "opacity-0 transition-opacity duration-300",
               )}
-              style={extra && open ? { animationDelay: `${Math.min(i - SECTION_PREVIEW_SIZE, 8) * 60}ms` } : undefined}
+              style={extra && open ? { animationDelay: `${Math.min(i - previewSize, 8) * 60}ms` } : undefined}
             >
               {renderProduct(product, wide)}
             </div>
@@ -187,7 +191,7 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
         })}
         {/* Fim da fileira no celular: sem ele, pareceria que não há mais nada. Repete o botão do título, que já atende
             teclado e leitor de tela */}
-        {!showAll && hasMore && (allHref
+        {!showAll && hasMore && !look && (allHref
           ? <Link to={allHref} state={FROM_TOP} {...endOfRow} />
           : <button type="button" onClick={toggle} {...endOfRow} />)}
       </div>
@@ -199,7 +203,7 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
         </div>
       )}
       {/* Lista comprida: dá para fechar sem voltar ao topo dela */}
-      {open && products.length > 2 * SECTION_PREVIEW_SIZE && (
+      {open && !look && products.length > 2 * SECTION_PREVIEW_SIZE && (
         <div className="mt-6 text-center">
           <Button variant="outline" className="rounded-full" aria-controls={listId} aria-expanded={true} onClick={toggle}>
             Mostrar menos
@@ -208,5 +212,11 @@ function Section({ section, open: isExpanded, onToggle, renderProduct }: {
         </div>
       )}
     </section>
+  )
+  if (!look) return content
+  return (
+    <SpecialSection look={look} toggle={hasMore ? { open, controls: listId, onClick: toggle } : undefined}>
+      {content}
+    </SpecialSection>
   )
 }

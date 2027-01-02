@@ -21,7 +21,7 @@ import { notify } from '@/lib/notice'
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '@/lib/idempotency'
 import { API_URL } from "@/lib/api"
 import { knownStock, quantityLimit, units, type StockChange } from "@/lib/stock"
-import { wantMoreLink, whatsappLink } from "@/lib/whatsapp"
+import { maskPhone, useWhatsapp } from "@/lib/whatsapp"
 import { StockLimitNote } from "./StockLimitNote"
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -64,15 +64,6 @@ interface CheckoutModalProps {
 }
 
 // ─── Máscara de telefone brasileiro ──────────────────────────────────────────
-function maskPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 11)
-  if (digits.length === 0) return ''
-  if (digits.length <= 2) return `(${digits}`
-  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
-  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
-}
-
 function isPhoneValid(masked: string): boolean {
   const digits = masked.replace(/\D/g, '')
   return digits.length === 10 || digits.length === 11
@@ -82,6 +73,7 @@ function isPhoneValid(masked: string): boolean {
 function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPriceChanged, onShortage, previewing }: CheckoutModalProps) {
   const [name, setName] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
+  const { whatsappLink } = useWhatsapp()
   const [payment, setPayment] = useState<'pix' | 'cartao' | 'boleto'>('pix')
   const [isSending, setIsSending] = useState(false)
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false)
@@ -304,6 +296,7 @@ export function Cart({
   stockChanges = [],
   onStockChangesAck,
 }: CartProps) {
+  const { wantMoreLink } = useWhatsapp()
   const total = getCartTotal(items)
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)

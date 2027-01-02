@@ -51,7 +51,7 @@ A aplicação fica disponível em `http://localhost:5173`. Essa é a origem libe
 | Variável | Descrição | Padrão |
 |---|---|---|
 | `VITE_API_URL` | URL base da API | `http://localhost:8080` |
-| `VITE_WHATSAPP_NUMBER` | Número do WhatsApp que recebe os pedidos (DDI + DDD + número, só dígitos) | definido em `Cart.tsx` |
+| `VITE_WHATSAPP_NUMBER` | Número do WhatsApp da loja (DDI + DDD + número, só dígitos) enquanto a API não responde. O que vale é o trocado no painel | definido em `src/lib/whatsapp.ts` |
 
 O modelo está em [.env.example](.env.example). Os arquivos `.env.development`, `.env.production` e `.env.local` estão no `.gitignore` e não devem ser commitados.
 

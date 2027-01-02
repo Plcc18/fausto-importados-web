@@ -6,6 +6,7 @@
 import type { ResolvedCollection } from "@/lib/campaign/collections"
 import type { Launch } from "@/lib/homeExtras"
 import { isOnSale } from "@/lib/pricing"
+import { launchLook, type SectionLook } from "@/lib/sectionLook"
 import { isSoldOut } from "@/lib/stock"
 import type { Product } from "@/lib/types"
 import { ROUTES } from "@/routes"
@@ -33,6 +34,8 @@ export interface ShowcaseSection extends ResolvedCollection {
   wide?: boolean
   /** Página com todos: "Ver todos" leva até ela, em vez de abrir a seção no lugar. */
   allHref?: string
+  /** Visual próprio (fundo, etiqueta e frase). */
+  look?: SectionLook
 }
 
 /** Do cadastro mais novo para o mais antigo; sem data (cache antigo), vai para o fim. */
@@ -67,7 +70,7 @@ function available(products: readonly Product[], ids: readonly string[]): Produc
 /** Seção de uma novidade, com o nome e a ordem escolhidos no painel. Esgotado não entra. Com um produto só, o card é largo. */
 export function launchSection(products: readonly Product[], launch: Launch): ShowcaseSection | null {
   const result = section(launch.title, launchSlug(launch.id), available(products, launch.productIds))
-  return result && { ...result, isLaunch: true, wide: result.products.length === 1 }
+  return result && { ...result, isLaunch: true, wide: result.products.length === 1, look: launchLook(launch.title) }
 }
 
 /** Seção "Mais vendidos", na ordem que a API manda (`rankedIds`). Esgotado não entra. */

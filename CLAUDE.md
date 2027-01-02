@@ -47,10 +47,12 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 - A API devolve `category` em maiúsculas, embora `src/lib/types.ts` declare minúsculas; compare normalizando.
 - Para o cliente, o carrinho se chama "sacola" em todos os textos; no código, continua carrinho/`cart`.
 - O carrinho vive em `localStorage` (`src/lib/store.ts`) e é reconciliado com a API por `useCartReconciliation`. O pedido é enviado a `/api/orders` e finalizado pelo WhatsApp; a API recalcula preços e total.
+- O WhatsApp da loja é trocado no painel (`StoreWhatsappDialog`), depois de um teste com código. Nunca escreva o número nem importe um link pronto: use `useWhatsapp()` (`src/lib/whatsapp.ts`), que lê o número do `ShopProvider`.
 - Estoque (`src/lib/stock.ts`): a API só informa `availableQuantity` quando restam 5 ou menos. A loja não anuncia "última unidade" (quase tudo tem 1 ou 2): o limite só aparece para quem tenta passar dele, com o WhatsApp (`StockLimitNote`). Quem garante é a API, com `409 insufficient_stock`, que ajusta a sacola.
 - As funções de produto em `src/lib/store.ts`, `products-data.ts` e `decreaseStock.ts` são resquícios: produtos reais vêm da API.
 
 ### Interface
+- Visual próprio de uma seção da página inicial: `src/lib/sectionLook.ts` (hoje só a novidade com "Ferrari" no nome) e `SpecialSection`. Os cards e o resto da seção continuam os de `CampaignCollections`.
 - Paleta da marca em CSS Variables no `src/index.css` (`:root` claro, `.dark` escuro, tokens `--gold-*`). O tema claro/escuro é aplicado antes do primeiro paint por um script em `index.html`, que precisa seguir o mesmo critério de `useTheme`.
 - Componentes shadcn ficam em `src/Shadcn-Components/ui`. O `components.json` ainda aponta para `@/components/ui`: ao adicionar um componente pela CLI, mova o arquivo e ajuste os imports.
 - Avisos em diálogo usam `notify()` (`src/lib/notice.ts`); toasts usam Sonner. SweetAlert2 foi removido e o teste de build impede a volta.

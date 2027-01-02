@@ -9,7 +9,7 @@ import { searchProducts } from "@/lib/productSearch"
 import { isSoldOut } from "@/lib/stock"
 import type { Product } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { notFoundLink } from "@/lib/whatsapp"
+import { useWhatsapp } from "@/lib/whatsapp"
 import { productPath, ROUTES } from "@/routes"
 import { Input } from "@/Shadcn-Components/ui/input"
 import { SEARCH_PLACEHOLDER } from "./searchText"
@@ -62,6 +62,7 @@ interface StoreSearchProps {
 /** Campo de busca com atalhos e sugestões. As setas percorrem a lista, e o foco continua no campo. */
 export function StoreSearch({ inDialog = false, closeButton, onDone }: StoreSearchProps) {
   const { products, status, isFromCache, refreshFailed, bestSellerIds } = useShop()
+  const { notFoundLink } = useWhatsapp()
   const navigate = useNavigate()
   const location = useLocation()
   const listId = useId()

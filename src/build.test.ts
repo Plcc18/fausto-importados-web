@@ -27,6 +27,7 @@ const ADMIN_ONLY_MARKERS = [
   "/api/admin/campaigns", // campanhas sazonais (inclusive a prévia)
   "/api/admin/launches", // novidades
   "/api/admin/price-ranges", // faixas de "Presente" e "Luxo"
+  "/api/admin/store-contact", // teste e troca do WhatsApp da loja
   "/api/upload", // envio de imagens (produtos e campanhas)
 ]
 
