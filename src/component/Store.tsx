@@ -87,7 +87,6 @@ function HomePage() {
           {status === "loading" ? <CatalogSkeleton count={4} /> : <CatalogError code={errorCode ?? "connection"} onRetry={retry} />}
         </div>
       )}
-      <HowToBuy />
       {status === "success" && (
         <div className="mx-auto max-w-7xl px-4 py-10 text-center md:py-14">
           {isFromCache && <CatalogCacheNotice refreshFailed={refreshFailed} onRetry={retry} />}
@@ -99,6 +98,7 @@ function HomePage() {
           </Button>
         </div>
       )}
+      <HowToBuy />
     </>
   )
 }
