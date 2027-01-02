@@ -23,6 +23,7 @@ const CATALOG = [
   product("sabah", "Sabah", { brand: "Al Wataniah" }),
   product("fim", "Acabou", { inStock: false }),
   product("brisa", "Brisa", { bodySplash: true }),
+  product("resta2", "Raro", { category: "MASCULINO", brand: "Outra", olfactiveFamily: "FRUTADO", availableQuantity: 2 }),
 ]
 
 let onIntersect: (entry: { isIntersecting: boolean; boundingClientRect: { top: number } }) => void
@@ -92,6 +93,27 @@ describe("produto", () => {
     expect(stored()).toBe(5)
   })
 
+  it("com 2 no estoque: não anuncia, para no limite com o WhatsApp e conta o que já está na sacola", async () => {
+    await renderAt("/produto/resta2")
+    const stored = () => JSON.parse(localStorage.getItem("perfumaria_cart")!)[0].quantity
+    const more = screen.getByRole("button", { name: "Aumentar a quantidade" })
+    fireEvent.click(more)
+    expect(screen.queryByText(/pronta entrega/)).toBeNull()
+    fireEvent.click(more)
+    expect(screen.getByText(/Temos 2 unidades à pronta entrega/)).toBeTruthy()
+    expect(question("Fale com a gente no WhatsApp")[1]).toContain("Raro")
+
+    const buy = screen.getByRole("button", { name: "Adicionar à sacola" })
+    fireEvent.click(buy)
+    expect(stored()).toBe(2)
+    expect(screen.queryByText(/pronta entrega/)).toBeNull()
+
+    fireEvent.click(buy) // já tem tudo o que há
+    expect(stored()).toBe(2)
+    fireEvent.click(more)
+    expect(screen.getByText(/Você já tem 2 na sacola/)).toBeTruthy()
+  })
+
   it("a dúvida vai para o WhatsApp com o nome e o link do produto", async () => {
     await renderAt("/produto/yara")
     expect(question("Tirar dúvida no WhatsApp")).toEqual([
@@ -108,7 +130,7 @@ describe("produto", () => {
 
   it("parecidos: mesmo gênero e famílias primeiro, sem esgotado nem o outro tipo; o clique troca de produto", async () => {
     await renderAt("/produto/yara")
-    expect(similar()).toEqual(["Sabah", "Amnia", "Asad"])
+    expect(similar()).toEqual(["Sabah", "Amnia", "Asad", "Raro"])
     fireEvent.click(screen.getByRole("link", { name: "Sabah" }))
     expect([address(), title()]).toEqual(["/produto/sabah", "Sabah"])
   })

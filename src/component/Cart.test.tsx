@@ -93,6 +93,18 @@ describe("envio do pedido", () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it("falta de estoque (409): não abre o WhatsApp nem fecha a sacola, e repassa o que resta", async () => {
+    const left = [{ productId: "p1", available: 1 }]
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: "insufficient_stock", items: left }), { status: 409 }))
+    const onShortage = vi.fn()
+
+    sendOrder({ onShortage })
+
+    await waitFor(() => expect(onShortage).toHaveBeenCalledWith(left))
+    for (const fn of [openWindow, onClear, onClose, notify]) expect(fn).not.toHaveBeenCalled()
+    expect(screen.queryByText("Finalizar seu Pedido")).toBeNull()
+  })
+
   it("outro 409 (sem price_changed) não impede a venda pelo WhatsApp", async () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 409 }))
 
@@ -116,5 +128,39 @@ describe("envio do pedido", () => {
     sendOrder()
 
     await waitFor(() => expect(openWindow).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe("limite de estoque", () => {
+  const limited = (quantity: number, availableQuantity?: number) => [{ quantity, product: { ...items[0].product, availableQuantity } }]
+  const renderCart = (props: Partial<ComponentProps<typeof Cart>>) => {
+    const onUpdateQuantity = vi.fn()
+    render(<Cart isOpen onClose={onClose} items={items} onUpdateQuantity={onUpdateQuantity} onRemove={() => {}} onClear={onClear} {...props} />)
+    return onUpdateQuantity
+  }
+  const more = () => fireEvent.click(screen.getByRole("button", { name: "Aumentar a quantidade de Aventus" }))
+
+  it("o \"+\" no limite não aumenta: diz quanto há e oferece o WhatsApp, só então", () => {
+    const onUpdateQuantity = renderCart({ items: limited(1, 1) })
+    expect(screen.queryByText(/pronta entrega/)).toBeNull()
+
+    more()
+
+    expect(onUpdateQuantity).not.toHaveBeenCalled()
+    expect(screen.getByText(/Temos 1 unidade à pronta entrega/)).toBeTruthy()
+    const link = screen.getByRole("link", { name: "Fale com a gente no WhatsApp" }) as HTMLAnchorElement
+    expect(decodeURIComponent(link.href)).toContain("Aventus")
+  })
+
+  it.each([[1, 2], [7, undefined]])("abaixo do limite (%s de %s), aumenta", (quantity, available) => {
+    const onUpdateQuantity = renderCart({ items: limited(quantity, available) })
+    more()
+    expect(onUpdateQuantity).toHaveBeenCalledWith("p1", quantity + 1)
+  })
+
+  it("explica o que mudou na sacola", () => {
+    renderCart({ items: [], stockChanges: [{ id: "a", name: "Asad", available: 2 }, { id: "b", name: "Yara", available: 0 }] })
+    expect(screen.getByText("Só temos 2 unidades de Asad.")).toBeTruthy()
+    expect(screen.getByText("Yara acabou e saiu da sacola.")).toBeTruthy()
   })
 })

@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom"
 import { cloudinaryUrl } from "@/lib/campaign/image"
 import { FAMILIES, GENDERS, genderPath } from "@/lib/catalogPages"
 import { formatPrice, isOnSale } from "@/lib/pricing"
-import { isSoldOut } from "@/lib/showcase"
+import { isSoldOut, knownStock, quantityLimit } from "@/lib/stock"
 import { similarProducts } from "@/lib/similarProducts"
 import type { Product } from "@/lib/types"
 import { usePageTitle } from "@/lib/usePageTitle"
@@ -17,6 +17,7 @@ import { CatalogCacheNotice, CatalogError, ProductSkeleton } from "./CatalogStat
 import { Breadcrumb } from "./Breadcrumb"
 import { OfferBadge } from "./OfferBadge"
 import { ShopProductCard } from "./ShopProductCard"
+import { StockLimitNote } from "./StockLimitNote"
 import { useShop } from "./useShop"
 
 /** Página de um produto (`/produto/:id`). Sai do catálogo já carregado, com o preço da campanha. */
@@ -51,9 +52,6 @@ function ProductNotFound() {
   )
 }
 
-/** Na loja, a API não informa o estoque: se pedirem mais do que há, o carrinho ajusta. */
-const MAX_QUANTITY = 99
-
 const familyLabel = (value: string) => {
   const family = value.trim().toLowerCase()
   return FAMILIES.find((f) => f.value === family)?.label ?? family
@@ -77,8 +75,21 @@ function ProductDetails({ product }: { product: Product }) {
     ? `Olá! Quando ${product.name} (${product.brand}) volta ao estoque?\n${link}`
     : `Olá! Tenho uma dúvida sobre ${product.name} (${product.brand}):\n${link}`
 
-  const [quantity, setQuantity] = useState(1)
-  const add = (added: Product) => { shop.addToCartWithToast(added, quantity); setQuantity(1) }
+  const stock = knownStock(product)
+  const inBag = shop.cartItems.find((item) => item.product.id === product.id)?.quantity ?? 0
+  const limit = Math.max(1, quantityLimit(product) - inBag) // o que ainda cabe, contando o que já está na sacola
+  const [chosen, setChosen] = useState(1)
+  const quantity = Math.min(chosen, limit)
+  const [showLimit, setShowLimit] = useState(false)
+  const changeQuantity = (next: number) => {
+    setShowLimit(next > limit)
+    setChosen(Math.min(next, limit))
+  }
+  const add = (added: Product) => {
+    const wasAdded = shop.addToCartWithToast(added, quantity)
+    changeQuantity(1)
+    return wasAdded
+  }
 
   // Barra de compra do celular: só depois que o botão principal sai por cima da tela
   const buyButton = useRef<HTMLDivElement>(null)
@@ -126,17 +137,20 @@ function ProductDetails({ product }: { product: Product }) {
           <div ref={buyButton} className="mt-6 flex gap-3">
             {!soldOut && (
               <div role="group" aria-label="Quantidade" className="flex h-12 shrink-0 items-center rounded-full border border-border">
-                <Button variant="ghost" size="icon" className="h-full w-10 rounded-full" aria-label="Diminuir a quantidade" disabled={quantity === 1} onClick={() => setQuantity(quantity - 1)}>
+                <Button variant="ghost" size="icon" className="h-full w-10 rounded-full" aria-label="Diminuir a quantidade" disabled={quantity === 1} onClick={() => changeQuantity(quantity - 1)}>
                   <Minus aria-hidden="true" className="h-4 w-4" />
                 </Button>
                 <span aria-live="polite" className="w-6 text-center font-medium tabular-nums">{quantity}</span>
-                <Button variant="ghost" size="icon" className="h-full w-10 rounded-full" aria-label="Aumentar a quantidade" disabled={quantity === MAX_QUANTITY} onClick={() => setQuantity(quantity + 1)}>
+                <Button variant="ghost" size="icon" className="h-full w-10 rounded-full" aria-label="Aumentar a quantidade" disabled={stock === undefined && quantity === limit} onClick={() => changeQuantity(quantity + 1)}>
                   <Plus aria-hidden="true" className="h-4 w-4" />
                 </Button>
               </div>
             )}
             <AddToCartButton product={product} onAdd={add} size="lg" className="h-12 min-w-0 flex-1 px-4" label={soldOut ? "Esgotado" : "Adicionar à sacola"} />
           </div>
+          <p role="status" className="mt-3 text-sm text-muted-foreground empty:hidden">
+            {showLimit && stock !== undefined && <>{inBag > 0 && `Você já tem ${inBag} na sacola. `}<StockLimitNote product={product} available={stock} /></>}
+          </p>
           <Button asChild variant="outline" size="lg" className="mt-3 h-12 w-full">
             <a href={whatsappLink(question)} target="_blank" rel="noopener noreferrer">
               <MessageCircle aria-hidden="true" className="h-4 w-4" />

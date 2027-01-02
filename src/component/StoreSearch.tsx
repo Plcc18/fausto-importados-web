@@ -6,7 +6,7 @@ import { GENDERS, genderPath, readView, searchPath, selectProducts } from "@/lib
 import { FROM_TOP } from "@/lib/fromTop"
 import { formatPrice } from "@/lib/pricing"
 import { searchProducts } from "@/lib/productSearch"
-import { isSoldOut } from "@/lib/showcase"
+import { isSoldOut } from "@/lib/stock"
 import type { Product } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { notFoundLink } from "@/lib/whatsapp"

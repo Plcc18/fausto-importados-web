@@ -3,7 +3,7 @@
 import { Link } from "react-router-dom"
 import { GENDERS } from "@/lib/catalogPages"
 import { formatPrice, isOnSale } from "@/lib/pricing"
-import { isSoldOut } from "@/lib/showcase"
+import { isSoldOut } from "@/lib/stock"
 import { productPath } from "@/routes"
 import type { Product } from "@/lib/types"
 import { Card, CardContent } from "@/Shadcn-Components/ui/card"
@@ -15,7 +15,7 @@ import { OfferBadge } from "./OfferBadge"
 interface ProductCardProps {
   product: Product
   /** Quem recebe avisa o cliente (aviso na tela); o card só mostra "Adicionado" no próprio botão. */
-  onAddToCart: (product: Product) => void
+  onAddToCart: (product: Product) => boolean
   isFavorite?: boolean
   onToggleFavorite?: (id: string) => void
   /** Selo do produto participante da campanha ("Black Friday", "Natal"...), T24. Sem campanha: nada. */
