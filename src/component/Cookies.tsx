@@ -40,7 +40,7 @@ export function Cookies() {
             <p>
               Cookies são pequenos arquivos que um site grava no navegador e recebe de volta a cada
               visita. O armazenamento local também fica no navegador, mas não é enviado
-              automaticamente ao site: serve para a página lembrar informações, como o seu carrinho.
+              automaticamente ao site: serve para a página lembrar informações, como a sua sacola.
             </p>
           </section>
 
@@ -49,7 +49,7 @@ export function Cookies() {
             <ul className="mt-3 space-y-2 pl-4">
               <li className="flex gap-2">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
-                <span><strong className="text-foreground">Carrinho:</strong> os produtos e as quantidades que você escolheu.</span>
+                <span><strong className="text-foreground">Sacola:</strong> os produtos e as quantidades que você escolheu.</span>
               </li>
               <li className="flex gap-2">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
@@ -94,7 +94,7 @@ export function Cookies() {
             <h2 className="mb-3 text-base font-semibold text-foreground">6. Como apagar</h2>
             <p>
               Você pode apagar tudo nas configurações do navegador, na opção de limpar dados do
-              site. O carrinho, os favoritos e o tema escolhido serão perdidos. Os pedidos já
+              site. A sacola, os favoritos e o tema escolhido serão perdidos. Os pedidos já
               enviados não são afetados.
             </p>
           </section>

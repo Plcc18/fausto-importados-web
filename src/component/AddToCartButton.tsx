@@ -29,7 +29,7 @@ export function AddToCartButton({ product, onAdd, label = "Adicionar", ...button
     >
       {justAdded ? <Check className="h-4 w-4" aria-hidden="true" /> : <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
       {justAdded ? "Adicionado" : label}
-      <span role="status" aria-live="polite" className="sr-only">{justAdded ? "Produto adicionado ao carrinho" : ""}</span>
+      <span role="status" aria-live="polite" className="sr-only">{justAdded ? "Produto adicionado à sacola" : ""}</span>
     </Button>
   )
 }

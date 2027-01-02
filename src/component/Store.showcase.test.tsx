@@ -162,8 +162,8 @@ it("favoritos abrem numa lateral, do último ao primeiro; dá para comprar e tir
   expect(items()).toEqual(["P01"])
   expect(JSON.parse(localStorage.getItem("fausto_favorites")!)).toEqual(["P01"])
 
-  fireEvent.click(panel.getByRole("button", { name: /Ver carrinho \(1\)/ }))
-  expect(within(await screen.findByRole("dialog")).getByText("Seu Carrinho")).toBeTruthy()
+  fireEvent.click(panel.getByRole("button", { name: /Ver sacola \(1\)/ }))
+  expect(within(await screen.findByRole("dialog")).getByText("Sua Sacola")).toBeTruthy()
 })
 
 it("a fileira termina num card que também abre a seção; com até 4 produtos, ele não aparece", async () => {
