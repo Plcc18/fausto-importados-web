@@ -130,10 +130,10 @@ describe("applyCampaignTheme", () => {
 })
 
 describe("isCampaignThemeRoute", () => {
-  it.each(["/", "/termos", "/privacidade", "/cookies", "/termos/"])("vale em %s", (path) =>
+  it.each(["/", "/termos", "/privacidade", "/cookies", "/termos/", "/produto/abc", "/produto/abc/"])("vale em %s", (path) =>
     expect(isCampaignThemeRoute(path)).toBe(true),
   )
-  it.each(["/admin", "/admin/relatorio", "/entrar", "/erro/500", "/qualquer-coisa"])("não vale em %s", (path) =>
+  it.each(["/admin", "/admin/relatorio", "/entrar", "/erro/500", "/qualquer-coisa", "/produto", "/produto/a/b"])("não vale em %s", (path) =>
     expect(isCampaignThemeRoute(path)).toBe(false),
   )
 })

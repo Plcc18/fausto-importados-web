@@ -91,9 +91,11 @@ export function applyCampaignTheme(theme: CampaignTheme | null, doc: Document = 
  * Onde o tema vale (decisão T02): só nas páginas públicas. Painel, login e telas de erro ficam sempre no padrão,
  * para a equipe nunca trabalhar com as cores de uma campanha.
  */
-const THEMED_PATHS: ReadonlySet<string> = new Set([ROUTES.home, ROUTES.terms, ROUTES.privacy, ROUTES.cookies])
+const THEMED_PATHS: ReadonlySet<string> = new Set([
+  ROUTES.home, ROUTES.perfumes, ROUTES.bodySplash, ROUTES.sale, ROUTES.search, ROUTES.terms, ROUTES.privacy, ROUTES.cookies,
+])
 
 export function isCampaignThemeRoute(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname
-  return THEMED_PATHS.has(normalized)
+  return THEMED_PATHS.has(normalized) || /^\/produto\/[^/]+$/.test(normalized)
 }

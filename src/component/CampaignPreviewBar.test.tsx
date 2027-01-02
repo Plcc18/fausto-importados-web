@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
+import { MemoryRouter, Routes, useLocation } from "react-router-dom"
 import type { FetchPreview } from "@/lib/campaign/preview"
 import type { StoreCampaign } from "@/lib/campaign/types"
 
@@ -38,7 +38,7 @@ const { PREVIEW_SESSION_KEY } = await import("@/lib/campaign/preview")
 const { CAMPAIGN_THEME_ATTRIBUTE } = await import("@/lib/campaign/theme")
 const { CampaignThemeHost } = await import("./CampaignTheme")
 const { CampaignPreviewBar } = await import("./CampaignPreviewBar")
-const { Store } = await import("./Store")
+const { storeRoutes } = await import("./storeRoutes")
 
 const products = [{
   id: "p1", name: "Bleu Intense", brand: "Marca", description: "d", price: 100, image: "/x.png",
@@ -69,7 +69,7 @@ async function renderStore() {
     <MemoryRouter initialEntries={[`/?previa=${ID}`]}>
       <CampaignThemeHost />
       <Routes>
-        <Route path="/" element={<Store />} />
+        {storeRoutes}
       </Routes>
       <CampaignPreviewBar />
       <LocationProbe />
@@ -133,17 +133,17 @@ describe("prévia sem acesso ou com falha", () => {
     const auth = await import("@/lib/auth")
     const theme = await import("./CampaignTheme")
     const bar = await import("./CampaignPreviewBar")
-    const store = await import("./Store")
-    return { authClient: auth.authClient, CampaignThemeHost: theme.CampaignThemeHost, CampaignPreviewBar: bar.CampaignPreviewBar, Store: store.Store }
+    const store = await import("./storeRoutes")
+    return { authClient: auth.authClient, CampaignThemeHost: theme.CampaignThemeHost, CampaignPreviewBar: bar.CampaignPreviewBar, storeRoutes: store.storeRoutes }
   }
 
   async function renderTab(modules: Awaited<ReturnType<typeof freshTab>>) {
-    const { CampaignThemeHost: Theme, CampaignPreviewBar: Bar, Store: Page } = modules
+    const { CampaignThemeHost: Theme, CampaignPreviewBar: Bar, storeRoutes: routes } = modules
     render(
       <MemoryRouter initialEntries={[`/?previa=${ID}`]}>
         <Theme />
         <Routes>
-          <Route path="/" element={<Page />} />
+          {routes}
         </Routes>
         <Bar />
       </MemoryRouter>,

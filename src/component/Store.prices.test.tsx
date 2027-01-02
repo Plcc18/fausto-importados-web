@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import type { ReactNode } from "react"
 import { MemoryRouter } from "react-router-dom"
 import type { ActiveCampaignView } from "@/lib/campaign/useActiveCampaign"
 import type { StoreCampaign } from "@/lib/campaign/types"
@@ -19,6 +20,9 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
 }))
 
 const { Store } = await import("./Store")
+const { CatalogPage } = await import("./CatalogPage")
+const { ShopProvider } = await import("./ShopProvider")
+const { StoreFrame } = await import("./StoreFrame")
 
 const base = {
   description: "Notas", image: "/x.png", category: "MASCULINO", size: "100", inStock: true, stockQuantity: 5,
@@ -39,7 +43,7 @@ const campaign: StoreCampaign = {
   collections: [{ title: "Ofertas Black Friday", slug: "ofertas", position: 0, productIds: ["p3", "p2", "p1"] }],
 }
 
-const vitrine = () => document.getElementById("colecao")!
+const vitrine = () => screen.queryByTestId("catalogo") ?? document.body
 
 /** O card de um produto: o bloco em volta do nome que tem a foto (onde fica o selo) e o botão "Adicionar". */
 function cardsOf(name: string, root: HTMLElement = document.body): HTMLElement[] {
@@ -49,18 +53,21 @@ function cardsOf(name: string, root: HTMLElement = document.body): HTMLElement[]
     return el!
   })
 }
-const pricesIn = (card: HTMLElement) => card.textContent!.match(/R\$\s?[\d.]+,\d{2}/g) ?? []
+const pricesIn = (card: HTMLElement) => card.textContent!.replace(/\u00a0/g, " ").match(/R\$\s?[\d.]+,\d{2}/g) ?? []
 const hasOfferBadge = (card: HTMLElement) => within(card).queryAllByText(/^Oferta/).length > 0
 
-async function renderStore(withCampaign: boolean | StoreCampaign) {
+/** Sem as rotas: o estado da campanha é simulado, e um elemento novo refaz a página quando ele muda. */
+const shopWith = (page: ReactNode) => <MemoryRouter><ShopProvider><StoreFrame>{page}</StoreFrame></ShopProvider></MemoryRouter>
+
+async function renderStore(withCampaign: boolean | StoreCampaign, page = <CatalogPage page="perfumes" />) {
   campaignState.current = { status: "ready", campaign: withCampaign === true ? campaign : withCampaign || null }
-  const view = render(<MemoryRouter><Store /></MemoryRouter>)
+  const view = render(shopWith(page))
   await act(async () => {})
   await screen.findAllByText("Sauvage")
   return view
 }
 
-/** O que importa para o cliente, produto a produto, na vitrine e nas seções da campanha. */
+/** O que importa para o cliente, produto a produto, na vitrine e, na página inicial, nas seções da campanha. */
 function snapshot() {
   return Object.fromEntries(NAMES.map((name) => {
     const cards = cardsOf(name)
@@ -107,12 +114,12 @@ describe("preços com e sem campanha (T35)", () => {
     expect(hasOfferBadge(baccarat)).toBe(false)
   })
 
-  it("com campanha: todo card de cada produto (vitrine e coleção) mostra os mesmos preços e selos", async () => {
+  it("com campanha: todo card de cada produto (lista e coleção) mostra os mesmos preços e selos", async () => {
     await renderStore(false)
     const without = snapshot()
     cleanup()
 
-    await renderStore(true)
+    await renderStore(true, <><Store /><CatalogPage page="perfumes" /></>)
     const withCampaign = snapshot()
 
     expect(screen.getByRole("heading", { name: "Ofertas Black Friday" })).toBeTruthy()
@@ -122,10 +129,8 @@ describe("preços com e sem campanha (T35)", () => {
     }
   })
 
-  it.each([false, true])("filtro \"Promoções\" (campanha no ar: %s) mostra só o que está de fato em promoção", async (withCampaign) => {
-    await renderStore(withCampaign)
-
-    fireEvent.click(screen.getAllByRole("button", { name: "Promoções" }).at(-1)!)
+  it.each([false, true])("página \"Promoções\" (campanha no ar: %s) mostra só o que está de fato em promoção", async (withCampaign) => {
+    await renderStore(withCampaign, <CatalogPage page="sale" />)
 
     expect(within(vitrine()).getAllByText("Sauvage").length).toBeGreaterThan(0)
     expect(within(vitrine()).queryAllByText("Aventus")).toHaveLength(0)
@@ -156,7 +161,7 @@ describe("preço promocional da campanha (T43)", () => {
   }
   const endCampaign = (view: Awaited<ReturnType<typeof renderStore>>) => {
     campaignState.current = { status: "ready", campaign: null }
-    view.rerender(<MemoryRouter><Store /></MemoryRouter>)
+    view.rerender(shopWith(<CatalogPage page="perfumes" />))
   }
   const send = () => {
     fireEvent.click(screen.getByRole("button", { name: /finalizar compra/i }))
@@ -165,8 +170,8 @@ describe("preço promocional da campanha (T43)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enviar Pedido pelo WhatsApp" }))
   }
 
-  it("vale em todo card, com o preço cadastrado riscado, o selo e o filtro \"Promoções\"", async () => {
-    await renderStore(promo)
+  it("vale em todo card, com o preço cadastrado riscado, o selo e a página \"Promoções\"", async () => {
+    await renderStore(promo, <><Store /><CatalogPage page="perfumes" /></>)
 
     for (const card of cardsOf("Aventus")) {
       expect(pricesIn(card)).toEqual(["R$ 79,90", "R$ 100,00"])
@@ -175,7 +180,8 @@ describe("preço promocional da campanha (T43)", () => {
     for (const card of cardsOf("Sauvage")) expect(pricesIn(card)).toEqual(["R$ 150,00", "R$ 200,00"])
     for (const card of cardsOf("Baccarat")) expect(pricesIn(card)).toEqual(["R$ 300,00"])
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Promoções" }).at(-1)!)
+    cleanup()
+    await renderStore(promo, <CatalogPage page="sale" />)
     expect(within(vitrine()).getAllByText("Aventus").length).toBeGreaterThan(0)
   })
 

@@ -54,7 +54,8 @@ Os itens C01 a C09 vieram do `/code-review` de 27/11/2026, no PR #35; os itens C
   - *Como reproduzir:* clicar em um botão para `/?colecao=ofertas`, subir a página e clicar de novo. O mesmo ao entrar direto por essa URL.
   - *Sugestão:* rolar a cada navegação (por exemplo, dependendo de `location.key`).
 
-- [ ] **C03. Termos, Privacidade e Cookies podem abrir no meio ou no fim** · Importante
+- [x] **C03. Termos, Privacidade e Cookies podem abrir no meio ou no fim** · Importante
+  - *Corrigido:* 01/01/2027: toda página nova abre no topo ([ScrollToTop.tsx](../src/component/ScrollToTop.tsx)).
   - *Onde:* [CampaignLink.tsx](../src/component/CampaignLink.tsx).
   - *Problema:* a navegação usa o `Link` do React Router, e a revisão não encontrou nada no app que volte a rolagem ao topo.
   - *Como reproduzir:* rolar bastante a loja e clicar em um link de campanha para `/termos`.
@@ -224,7 +225,8 @@ Os itens C01 a C09 vieram do `/code-review` de 27/11/2026, no PR #35; os itens C
 
 Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produção (branch `main`), por isso não são regressão.
 
-- [ ] **C26. No tablet, o cabeçalho fica sem menu nem links** · Importante (anterior às campanhas)
+- [x] **C26. No tablet, o cabeçalho fica sem menu nem links** · Importante (anterior às campanhas)
+  - *Corrigido:* 01/01/2027: o botão do menu aparece até 1023 px, onde os links entram.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [StoreHeader.tsx](../src/component/StoreHeader.tsx), botão do menu (`md:hidden`) e `nav` (`lg:flex`).
   - *Problema:* entre 768 e 1023 px não aparece o botão do menu nem a navegação. Gênero ainda pode ser escolhido nos filtros da vitrine, mas "Promoções" fica sem acesso.
@@ -232,7 +234,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado no Chrome (28/11/2026),* nas duas versões.
   - *Sugestão:* trocar o `md:hidden` do botão do menu por `lg:hidden`.
 
-- [ ] **C27. Detalhes do produto não abrem pelo teclado** · Importante (anterior às campanhas)
+- [x] **C27. Detalhes do produto não abrem pelo teclado** · Importante (anterior às campanhas)
+  - *Corrigido:* 01/01/2027: o nome no card é um link para a página do produto.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [ProductCard.tsx](../src/component/ProductCard.tsx), `onClick` do `Card`.
   - *Problema:* os detalhes só abrem com clique no card, que não recebe foco. Quem usa teclado ou leitor de tela não lê a descrição nem escolhe a quantidade.
@@ -240,7 +243,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado no Chrome (28/11/2026).*
   - *Sugestão:* tornar o nome do produto um botão que abre os detalhes e, ao fechar, devolver o foco a ele.
 
-- [ ] **C28. Botões só com ícone sem nome para leitores de tela** · Importante (anterior às campanhas)
+- [x] **C28. Botões só com ícone sem nome para leitores de tela** · Importante (anterior às campanhas)
+  - *Corrigido:* 01/01/2027, com `aria-label` na paginação, na busca, nos filtros, no carrinho e na quantidade dos detalhes do produto.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [Store.tsx](../src/component/Store.tsx), setas da paginação, limpar busca e remover filtro; [Cart.tsx](../src/component/Cart.tsx), fechar, remover item, diminuir, aumentar e dispensar o aviso de estoque.
   - *Problema:* o leitor de tela anuncia só "botão".
@@ -264,7 +268,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado com o axe (28/11/2026).*
   - *Sugestão:* envolver o conteúdo em `<main>`, nomear as navegações e as janelas e acertar os títulos.
 
-- [ ] **C31. Título e descrição iguais em todas as páginas públicas** · Menor (anterior às campanhas)
+- [x] **C31. Título e descrição iguais em todas as páginas públicas** · Menor (anterior às campanhas)
+  - *Corrigido:* 01/01/2027: título por página ([usePageTitle.ts](../src/lib/usePageTitle.ts)) e uma descrição no `index.html`.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [index.html](../index.html); [Termos.tsx](../src/component/Termos.tsx), [Privacidade.tsx](../src/component/Privacidade.tsx), [Cookies.tsx](../src/component/Cookies.tsx) e [Login.tsx](../src/component/Login.tsx).
   - *Problema:* a aba e os buscadores mostram só "Fausto Importados" (as telas de erro têm título próprio), e não há `meta description`.
@@ -272,7 +277,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado no Chrome (28/11/2026).*
   - *Sugestão:* título por página e uma descrição no `index.html`.
 
-- [ ] **C32. Título principal da loja é lido sem espaços** · Menor (anterior às campanhas)
+- [x] **C32. Título principal da loja é lido sem espaços** · Menor (anterior às campanhas)
+  - *Corrigido:* 01/01/2027, com os espaços no próprio texto.
   - *Origem:* auditoria da T38 (28/11/2026).
   - *Onde:* [StoreHero.tsx](../src/component/StoreHero.tsx), `h1` do hero padrão.
   - *Problema:* o texto do `h1` é "A arte daperfumariaao seu alcance": o espaço visual vem da margem, e leitores de tela e buscadores juntam as palavras.
@@ -280,7 +286,8 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Confirmado no Chrome (28/11/2026).*
   - *Sugestão:* acrescentar os espaços no texto e ajustar a margem.
 
-- [ ] **C33. Logo da página inicial pesa 2,7 MB** · Importante (anterior às campanhas)
+- [x] **C33. Logo da página inicial pesa 2,7 MB** · Importante (anterior às campanhas)
+  - *Corrigido:* 01/01/2027: versões WebP de 19 KB e 61 KB, com largura e altura informadas. O PNG saiu do site.
   - *Origem:* medição de desempenho da T38 (28/11/2026).
   - *Onde:* `public/logoLoja.png`, usado em [StoreHero.tsx](../src/component/StoreHero.tsx).
   - *Problema:* a imagem tem 1536 × 1024 e aparece com no máximo 448 px de largura. No celular com internet lenta, é o último grande conteúdo a aparecer (cerca de 16 s) e disputa a rede com o resto. A página também se desloca ao carregar (CLS 0,134, acima do limite de 0,1).
@@ -304,3 +311,12 @@ Os itens C26 a C33 vieram da T38 (28/11/2026). Existem também na loja em produ�
   - *Problema:* o campo de desconto fica na mesma linha e espreme nome, marca e preço até sobrar um traço: não dá para saber qual produto se está ordenando, descontando ou tirando. As novidades não têm o campo e não são afetadas.
   - *Como reproduzir:* abrir uma campanha no celular e adicionar produtos a uma coleção.
   - *Sugestão:* em telas estreitas, levar o desconto para a linha dos botões de ordem.
+
+- [x] **C36. O aviso "adicionado à sacola" cobre o "Finalizar Compra"** · Menor
+  - *Corrigido:* 01/01/2027: o aviso fecha quando a sacola abre.
+  - *Origem:* teste no Chrome a 360 e 1440 px (01/01/2027), ao trocar "carrinho" por "sacola".
+  - *Onde:* [useShop.ts](../src/component/useShop.ts), `addToCartWithToast`, e a lateral em [Cart.tsx](../src/component/Cart.tsx).
+  - *Problema:* ao abrir a sacola logo depois de adicionar um produto, o aviso continua na tela por alguns segundos e cobre parte do botão. Ele some sozinho.
+  - *Como reproduzir:* adicionar um produto e tocar na sacola do cabeçalho em seguida.
+  - *Confirmado no Chrome (01/01/2027).*
+  - *Sugestão:* fechar o aviso (`toast.dismiss("cart-add")`) quando a sacola abrir.

@@ -132,7 +132,7 @@ Achou um bug que pode esperar a publicação em produção? Registre em [docs/co
 
 ## Deploy
 
-O projeto é publicado na Vercel. O [vercel.json](vercel.json) redireciona as rotas do app para `index.html` (SPA) e faz o proxy de `/auth/*` para a API.
+O projeto é publicado na Vercel. O [vercel.json](vercel.json) redireciona as rotas do app para `index.html` (SPA) e faz o proxy de `/auth/*` para a API. Os robôs que montam a prévia dos links de produto (WhatsApp, Instagram) são atendidos por [api/previa.ts](api/previa.ts), com foto, nome e preço; sem resposta da API a tempo, mostram a prévia padrão da loja ([public/previa.jpg](public/previa.jpg)).
 
 - Branch `main`: produção.
 - Branch `dev` e demais branches: geram apenas URLs de preview. Faça as alterações na `dev` e abra um PR para a `main` quando estiver pronto.

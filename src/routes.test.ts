@@ -2,10 +2,10 @@ import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import vercelConfig from "../vercel.json"
-import { ERROR_ROUTE_CODES, ROUTES, safeNextPath } from "./routes"
+import { ERROR_ROUTE_CODES, productPath, ROUTES, safeNextPath } from "./routes"
 
 const { rewrites: allRewrites, headers: headerRules } = vercelConfig as {
-  rewrites: { source: string; destination: string }[]
+  rewrites: { source: string; destination: string; has?: { type: string; key: string; value: string }[] }[]
   headers: { source: string; headers: { key: string; value: string }[] }[]
 }
 
@@ -23,8 +23,8 @@ const rewritten = (pathname: string) => rewrites.some((r) => matchesRewrite(r.so
 
 describe("vercel.json × proxy de /auth", () => {
   it("só /auth/* é repassado para a API (login, refresh e logout ficam na mesma origem do front)", () => {
-    expect(proxies).toHaveLength(1)
-    const [proxy] = proxies
+    const [proxy, ...others] = proxies
+    expect(others.map((r) => r.destination)).toEqual(["/api/previa?id=:id"]) // a prévia dos links, abaixo
     expect(proxy.source).toBe("/auth/:path*")
     // passa pela função de borda, que acrescenta o IP do visitante e o segredo. O caminho vai em ?path= porque um
     // catch-all em arquivo ([...path].ts) NÃO casa /auth/mfa/setup (mais de um segmento): deu 404 em produção
@@ -39,6 +39,31 @@ describe("vercel.json × proxy de /auth", () => {
     // nada de pasta api/auth/ ao lado: confundiria o roteamento da função
     expect(fs.existsSync(path.resolve(__dirname, "../api/auth"))).toBe(false)
     expect(fs.readFileSync(file, "utf-8")).toContain('runtime: "edge"')
+  })
+})
+
+describe("vercel.json × prévia dos links de produto", () => {
+  const rule = allRewrites.findIndex((r) => r.destination.startsWith("/api/previa"))
+  const condition = allRewrites[rule].has ?? []
+  const isPreviewBot = (userAgent: string) => new RegExp(`^${condition[0].value}$`).test(userAgent)
+
+  it("vem antes da página, no mesmo endereço, e a função existe", () => {
+    const page = allRewrites.findIndex((r) => r.source === allRewrites[rule].source && r.destination === "/index.html")
+    expect(page).toBeGreaterThan(rule)
+    expect(fs.readFileSync(path.resolve(__dirname, "../api/previa.ts"), "utf-8")).toContain('runtime: "edge"')
+  })
+
+  it("só robôs de prévia passam pela função; o cliente recebe a página direto, até dentro do Instagram", () => {
+    expect(condition).toHaveLength(1)
+    expect(condition[0]).toMatchObject({ type: "header", key: "user-agent" })
+    for (const bot of ["WhatsApp/2.23.20.0 A", "WhatsApp/2.2413.1 W", "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "TelegramBot (like TwitterBot)"]) {
+      expect(isPreviewBot(bot), bot).toBe(true)
+    }
+    for (const person of [
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0",
+      "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/490.0.0.0;]",
+    ]) expect(isPreviewBot(person), person).toBe(false)
   })
 })
 
@@ -62,10 +87,18 @@ describe("vercel.json × rotas do app", () => {
     }
   })
 
+  it("página de produto: só identificadores no formato da API; o resto dá 404 real", () => {
+    const id = "29510175-abbb-464f-bbd3-abf21be9eb33"
+    expect(rewritten(productPath(id))).toBe(true)
+    for (const path of ["/produto", "/produto/", "/produto/yara", `/produto/${id}0`, `/produto/${id}/editar`, `/produto/x/${id}`]) {
+      expect(rewritten(path), path).toBe(false)
+    }
+  })
+
   it("não sobra rewrite de rota que não existe mais (o endereço antigo do painel dá 404)", () => {
     const known = new Set<string>(Object.values(ROUTES))
     for (const r of rewrites) {
-      if (r.source.startsWith("/erro/")) continue
+      if (r.source.startsWith("/erro/") || r.source.startsWith("/produto/")) continue
       expect(known.has(r.source), `rewrite órfão: ${r.source}`).toBe(true)
     }
     expect(rewritten("/nexus-24")).toBe(false)

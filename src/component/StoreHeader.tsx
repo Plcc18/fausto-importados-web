@@ -1,45 +1,30 @@
-import { useState } from "react"
-import { Heart, Menu, ShoppingBag } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import { Heart, Menu, Search, ShoppingBag } from "lucide-react"
+import { Link, useLocation } from "react-router-dom"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/Shadcn-Components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/component/ThemeToggle"
 import { AuthMenu } from "@/component/AuthMenu"
+import { ROUTES } from "@/routes"
 import { StoreTopBar } from "./StoreTopBar"
-import type { GenderFilter } from "./storeTypes"
-
-const GENDERS: GenderFilter[] = ["feminino", "masculino", "unissex"]
+import { FROM_TOP } from "@/lib/fromTop"
+import { isCurrentItem, storeMenu } from "./storeMenu"
 
 interface StoreHeaderProps {
-  gender: GenderFilter
-  onSale: boolean
-  /** `null` = nenhum body splash no catálogo: o item não aparece. */
-  bodySplash: boolean | null
+  hasBodySplash: boolean
   favoritesCount: number
   cartCount: number
-  /** O cabeçalho só avisa o clique; a loja decide o que filtrar e se rola a página até a vitrine. */
-  onSelectGender: (gender: GenderFilter) => void
-  onToggleSale: () => void
-  onToggleBodySplash: () => void
+  /** Campo de busca do computador. No celular, o ícone abre a busca por cima da página (`onOpenSearch`). */
+  search?: ReactNode
+  onOpenSearch: () => void
   onOpenFavorites: () => void
   onOpenCart: () => void
 }
 
-/**
- * Cabeçalho fixo da loja: faixa superior, menu (com a versão de celular), marca, atalhos de filtro, tema, conta,
- * favoritos e carrinho. Não guarda os filtros: recebe o que mostrar e avisa a loja pelos callbacks.
- */
-export function StoreHeader({
-  gender,
-  onSale,
-  bodySplash,
-  favoritesCount,
-  cartCount,
-  onSelectGender,
-  onToggleSale,
-  onToggleBodySplash,
-  onOpenFavorites,
-  onOpenCart,
-}: StoreHeaderProps) {
+/** Cabeçalho fixo da loja: faixa superior, menu (com a versão de celular), marca, busca, tema, conta, favoritos e carrinho. */
+export function StoreHeader({ hasBodySplash, favoritesCount, cartCount, search, onOpenSearch, onOpenFavorites, onOpenCart }: StoreHeaderProps) {
+  const location = useLocation()
+  const menu = storeMenu(hasBodySplash).map((item) => ({ ...item, isCurrent: isCurrentItem(item.to, location) }))
   // Só o cabeçalho usa: o menu do celular fecha depois de qualquer escolha
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   // Só ao aumentar: abrir a loja com favoritos guardados, ou tirar um, não comemora nada
@@ -59,7 +44,7 @@ export function StoreHeader({
           {/* Mobile Menu */}
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild>
-              <button className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-muted md:hidden">
+              <button className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-muted lg:hidden">
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Menu</span>
               </button>
@@ -72,56 +57,46 @@ export function StoreHeader({
                   <span className="block text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Importados</span>
                 </div>
                 <nav className="flex flex-col p-4">
-                  {bodySplash !== null && (
-                    <button onClick={() => { onToggleBodySplash(); setIsMobileMenuOpen(false) }}
-                      className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', bodySplash ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                      Body Splash
-                    </button>
-                  )}
-                  {GENDERS.map((g) => (
-                    <button key={g} onClick={() => { onSelectGender(g); setIsMobileMenuOpen(false) }}
-                      className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors capitalize', gender === g ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                      {g}
-                    </button>
+                  {menu.map(({ label, to, isCurrent }) => (
+                    <Link key={to} to={to} state={FROM_TOP} aria-current={isCurrent ? "page" : undefined} onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', isCurrent ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+                      {label}
+                    </Link>
                   ))}
-                  <button onClick={() => { onToggleSale(); setIsMobileMenuOpen(false) }}
-                    className={cn('rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors', onSale ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                    Promoções
-                  </button>
                 </nav>
+                <div className="border-t border-border p-4">
+                  <ThemeToggle withLabel className="h-11 w-full justify-start gap-3 rounded-lg" />
+                </div>
               </div>
             </SheetContent>
           </Sheet>
 
           {/* Brand + Nav */}
           <div className="flex items-center gap-8">
-            <a href="/" className="group flex flex-col items-center transition-opacity hover:opacity-80 md:items-start">
+            <Link to={ROUTES.home} state={FROM_TOP} className="group flex flex-col items-center transition-opacity hover:opacity-80 md:items-start">
               <span className="font-serif text-xl font-medium tracking-tight">Fausto</span>
               <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Importados</span>
-            </a>
+            </Link>
             <nav className="hidden items-center gap-1 lg:flex">
-              {bodySplash !== null && (
-                <button onClick={onToggleBodySplash}
-                  className={cn('whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-all duration-200', bodySplash ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                  Body Splash
-                </button>
-              )}
-              {GENDERS.map((g) => (
-                <button key={g} onClick={() => onSelectGender(g)}
-                  className={cn('rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 capitalize', gender === g ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                  {g}
-                </button>
+              {menu.map(({ label, to, isCurrent }) => (
+                <Link key={to} to={to} state={FROM_TOP} aria-current={isCurrent ? "page" : undefined}
+                  // entre 1024 e 1279 px falta espaço para a busca; as páginas têm "Início" no topo
+                  className={cn(to === ROUTES.home && 'hidden xl:block', 'whitespace-nowrap rounded-full px-3 py-2 xl:px-4 text-sm font-medium transition-all duration-200', isCurrent ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                  {label}
+                </Link>
               ))}
-              <button onClick={onToggleSale}
-                className={cn('rounded-full px-4 py-2 text-sm font-medium transition-all duration-200', onSale ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                Promoções
-              </button>
             </nav>
           </div>
 
+          {search && <div className="hidden min-w-0 max-w-sm flex-1 lg:block">{search}</div>}
+
           {/* Right Actions */}
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <button onClick={onOpenSearch} aria-label="Buscar produtos" aria-haspopup="dialog"
+              className="flex h-9 items-center rounded-full border border-border px-3 text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted lg:hidden">
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <ThemeToggle className="hidden lg:inline-flex" />
             <AuthMenu />
             <button onClick={onOpenFavorites}
               className="relative flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-sm font-medium text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted"
@@ -137,6 +112,9 @@ export function StoreHeader({
               {favoritesCount > 0 && <span className="text-xs">{favoritesCount}</span>}
             </button>
             <button onClick={onOpenCart}
+              // no celular, sem itens, só há o ícone
+              aria-label={cartCount > 0 ? `Sacola, ${cartCount} ${cartCount === 1 ? 'item' : 'itens'}` : 'Sacola'}
+              aria-haspopup="dialog"
               className={cn('group relative flex items-center gap-2 rounded-full border px-3 py-2 transition-all duration-300', cartCount > 0 ? 'border-primary bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-[1.02]' : 'border-border bg-transparent text-foreground hover:border-primary/50 hover:bg-muted')}>
               <div className="relative">
                 <ShoppingBag className={cn('h-4.5 w-4.5 transition-transform duration-300', cartCount > 0 ? 'group-hover:scale-110' : '')} />
@@ -154,7 +132,7 @@ export function StoreHeader({
                   <span className="hidden text-xs opacity-80 sm:block">{cartCount === 1 ? 'item' : 'itens'}</span>
                 </div>
               ) : (
-                <span className="hidden text-sm font-medium sm:block">Carrinho</span>
+                <span className="hidden text-sm font-medium sm:block">Sacola</span>
               )}
               {cartCount > 0 && (
                 <div className="hidden items-center gap-1 border-l border-background/30 pl-2 md:flex">

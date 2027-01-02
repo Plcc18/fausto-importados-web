@@ -50,16 +50,17 @@ export function useTheme() {
     }
   }, [])
 
-  const toggle = () =>
-    setTheme((current) => {
-      const next: Theme = current === "dark" ? "light" : "dark"
-      try {
-        localStorage.setItem(STORAGE_KEY, next)
-      } catch {
-        // storage indisponível: o tema vale só nesta sessão
-      }
-      return next
-    })
+  const toggle = () => {
+    const next: Theme = theme === "dark" ? "light" : "dark"
+    setTheme(next)
+    try {
+      localStorage.setItem(STORAGE_KEY, next)
+      // O navegador só avisa as outras abas; este aviso é para o outro botão de tema da mesma página (menu do celular)
+      window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }))
+    } catch {
+      // storage indisponível: o tema vale só nesta sessão
+    }
+  }
 
   return { theme, toggle }
 }

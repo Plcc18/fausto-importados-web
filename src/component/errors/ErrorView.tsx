@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import type { ErrorCode } from "@/lib/httpErrors"
-import { COLLECTION_HASH_ROUTE, ROUTES } from "@/routes"
+import { ROUTES } from "@/routes"
 import { ErrorScreen, type ErrorAction, type ErrorScreenProps } from "./ErrorScreen"
 import {
   BottleVisual, DropVisual, LinkedVialsVisual, OrbitBottleVisual,
@@ -108,7 +108,7 @@ export function ErrorView({ code, layout = "page", onRetry }: ErrorViewProps) {
   // Em modo embutido já estamos na loja: sem link secundário
   const secondaryAction: ErrorAction | undefined =
     def.secondary === "explore"
-      ? { label: "Explorar fragrâncias", to: COLLECTION_HASH_ROUTE }
+      ? { label: "Explorar fragrâncias", to: ROUTES.perfumes }
       : def.secondary === "home" && isPage
         ? { label: "Voltar à loja", to: ROUTES.home }
         : undefined

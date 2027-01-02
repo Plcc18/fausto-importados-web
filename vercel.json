@@ -1,6 +1,16 @@
 {
   "rewrites": [
     { "source": "/auth/:path*", "destination": "/api/auth?path=:path*" },
+    { "source": "/perfumes", "destination": "/index.html" },
+    { "source": "/body-splash", "destination": "/index.html" },
+    { "source": "/promocoes", "destination": "/index.html" },
+    { "source": "/busca", "destination": "/index.html" },
+    {
+      "source": "/produto/:id([0-9a-f-]{36})",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(?:WhatsApp|facebookexternalhit|Facebot|meta-externalagent|meta-externalfetcher|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot|Pinterestbot).*" }],
+      "destination": "/api/previa?id=:id"
+    },
+    { "source": "/produto/:id([0-9a-f-]{36})", "destination": "/index.html" },
     { "source": "/termos", "destination": "/index.html" },
     { "source": "/privacidade", "destination": "/index.html" },
     { "source": "/cookies", "destination": "/index.html" },

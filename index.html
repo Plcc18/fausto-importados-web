@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/coroa.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Entre as marcas, o que os aplicativos mostram na prévia do link. Num link de produto, src/server/linkPreview.ts troca tudo -->
+    <!-- previa -->
     <title>Fausto Importados</title>
+    <meta name="description" content="Perfumes importados e body splash 100% originais. Escolha na loja e finalize o pedido pelo WhatsApp." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Fausto Importados" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Fausto Importados" />
+    <meta property="og:description" content="Perfumes importados e body splash 100% originais. Escolha na loja e finalize o pedido pelo WhatsApp." />
+    <meta property="og:image" content="https://fausto-importados.vercel.app/previa.jpg" />
+    <meta property="og:image:alt" content="Fausto Importados" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- /previa -->
     <script>
       // Mesmo critério do useTheme: escolha salva > tema do sistema (aplicado antes do primeiro paint)
       try {
@@ -20,7 +32,7 @@
       try {
         (function () {
           var path = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, "") : location.pathname;
-          if (["/", "/termos", "/privacidade", "/cookies"].indexOf(path) < 0) return;
+          if (["/", "/perfumes", "/body-splash", "/promocoes", "/busca", "/termos", "/privacidade", "/cookies"].indexOf(path) < 0 && !/^\/produto\/[^/]+$/.test(path)) return;
           // Na prévia (T33) a loja mostra a campanha em edição, não a do cache: nada a pintar antes
           if (/[?&]previa=/.test(location.search) || sessionStorage.getItem("fausto_campaign_preview_v1")) return;
 

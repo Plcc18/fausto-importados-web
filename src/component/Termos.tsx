@@ -1,8 +1,10 @@
 import { useNavigate } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/Shadcn-Components/ui/button"
+import { usePageTitle } from "@/lib/usePageTitle"
 
 export function Termos() {
+  usePageTitle("Termos de Uso")
   const navigate = useNavigate()
 
   return (

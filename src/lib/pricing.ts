@@ -41,3 +41,6 @@ export function originalPriceProblem(price: number | "", originalPrice: number |
     ? null
     : "O preço original aparece riscado ao lado do preço e precisa ser maior que ele. Deixe em branco se o produto não estiver em promoção."
 }
+
+const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
+export const formatPrice = (value: number) => currency.format(value)

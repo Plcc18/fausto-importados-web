@@ -1,8 +1,10 @@
 import { useNavigate } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/Shadcn-Components/ui/button"
+import { usePageTitle } from "@/lib/usePageTitle"
 
 export function Cookies() {
+  usePageTitle("Política de Cookies")
   const navigate = useNavigate()
 
   return (
@@ -21,93 +23,95 @@ export function Cookies() {
 
       <main className="mx-auto max-w-3xl px-4 py-12">
         <h1 className="font-serif text-3xl font-medium tracking-tight">Política de Cookies</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Última atualização: abril de 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Última atualização: janeiro de 2027</p>
 
         <div className="mt-10 space-y-8 text-sm leading-relaxed text-foreground/80">
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">1. O que são Cookies?</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">1. Resumo</h2>
             <p>
-              Cookies são pequenos arquivos de texto armazenados no seu dispositivo quando você visita um site.
-              Eles permitem que o site reconheça seu navegador e lembre informações sobre sua visita, como
-              preferências e itens no carrinho.
+              Ao navegar e comprar nesta loja, você não recebe cookies nossos, nem de publicidade.
+              Para a loja funcionar, guardamos algumas informações no seu próprio aparelho,
+              explicadas abaixo.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">2. Como Utilizamos os Cookies</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">2. O que são cookies e armazenamento local</h2>
             <p>
-              A Fausto Importados utiliza cookies para as seguintes finalidades:
+              Cookies são pequenos arquivos que um site grava no navegador e recebe de volta a cada
+              visita. O armazenamento local também fica no navegador, mas não é enviado
+              automaticamente ao site: serve para a página lembrar informações, como a sua sacola.
             </p>
+          </section>
+
+          <section>
+            <h2 className="mb-3 text-base font-semibold text-foreground">3. O que fica guardado no seu aparelho</h2>
             <ul className="mt-3 space-y-2 pl-4">
               <li className="flex gap-2">
-                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
-                <span><strong className="text-foreground">Carrinho de compras:</strong> para manter os produtos adicionados ao carrinho entre sessões.</span>
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">Sacola:</strong> os produtos e as quantidades que você escolheu.</span>
               </li>
               <li className="flex gap-2">
-                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
-                <span><strong className="text-foreground">Preferências:</strong> para lembrar configurações como tema e filtros de navegação.</span>
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">Favoritos:</strong> os produtos que você marcou com o coração.</span>
               </li>
               <li className="flex gap-2">
-                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
-                <span><strong className="text-foreground">Segurança:</strong> para autenticar usuários e proteger contra acessos não autorizados.</span>
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">Tema:</strong> a sua escolha entre claro e escuro.</span>
               </li>
               <li className="flex gap-2">
-                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
-                <span><strong className="text-foreground">Desempenho:</strong> para entender como os visitantes utilizam o site e melhorar a experiência.</span>
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+                <span><strong className="text-foreground">Catálogo e campanhas:</strong> uma cópia dos produtos, das seções da página inicial e da campanha no ar, para a loja abrir mais rápido.</span>
               </li>
             </ul>
-          </section>
-
-          <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">3. Tipos de Cookies que Usamos</h2>
-            <div className="space-y-4">
-              <div>
-                <p className="font-medium text-foreground">Cookies essenciais</p>
-                <p className="mt-1">
-                  Necessários para o funcionamento básico do site. Sem eles, funcionalidades como o carrinho
-                  de compras não funcionam corretamente. Não podem ser desativados.
-                </p>
-              </div>
-              <div>
-                <p className="font-medium text-foreground">Cookies de preferência</p>
-                <p className="mt-1">
-                  Permitem que o site lembre suas escolhas, como filtros aplicados e preferências de exibição.
-                </p>
-              </div>
-              <div>
-                <p className="font-medium text-foreground">Cookies de desempenho</p>
-                <p className="mt-1">
-                  Coletam informações anônimas sobre como os visitantes utilizam o site, ajudando-nos a
-                  identificar e corrigir problemas.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">4. Como Gerenciar os Cookies</h2>
-            <p>
-              Você pode controlar e/ou excluir cookies nas configurações do seu navegador. A maioria dos
-              navegadores permite bloquear ou excluir cookies automaticamente. Consulte as instruções do
-              seu navegador para mais detalhes. Observe que desativar cookies pode afetar algumas
-              funcionalidades do site, como o carrinho de compras.
+            <p className="mt-3">
+              Essas informações são necessárias para a loja funcionar como você espera e não são
+              usadas para anúncios.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">5. Cookies de Terceiros</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">4. Cookie de acesso</h2>
             <p>
-              Podemos utilizar serviços de terceiros, como plataformas de pagamento e armazenamento de
-              imagens, que também podem definir cookies. Esses cookies são regidos pelas políticas de
-              privacidade dos respectivos terceiros, sobre as quais não temos controle.
+              O único cookie da loja é o que mantém conectado quem entra com e-mail e senha, acesso
+              usado pela nossa equipe. Ele é essencial para a segurança, dura no máximo 30 dias e é
+              apagado ao sair. Quem só navega ou compra não o recebe.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-semibold text-foreground">6. Contato</h2>
+            <h2 className="mb-3 text-base font-semibold text-foreground">5. Medição de visitas</h2>
             <p>
-              Para dúvidas sobre o uso de cookies, entre em contato conosco pelo WhatsApp ou pelos
-              canais disponíveis na página principal.
+              Usamos as ferramentas de medição da Vercel, empresa que hospeda o site, para saber
+              quantas visitas recebemos e se as páginas abrem rápido. Elas registram dados como
+              página visitada, site de origem, localização aproximada, navegador e tipo de aparelho.
+              Em vez de um cookie de identificação, a Vercel usa um código temporário, trocado a
+              cada 24 horas. Não usamos esses dados para anúncios.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-3 text-base font-semibold text-foreground">6. Como apagar</h2>
+            <p>
+              Você pode apagar tudo nas configurações do navegador, na opção de limpar dados do
+              site. A sacola, os favoritos e o tema escolhido serão perdidos. Os pedidos já
+              enviados não são afetados.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-3 text-base font-semibold text-foreground">7. Se isso mudar</h2>
+            <p>
+              Se passarmos a usar cookies de publicidade ou outros que dependam da sua autorização,
+              pediremos a sua escolha antes de ativá-los e atualizaremos esta página.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-3 text-base font-semibold text-foreground">8. Contato</h2>
+            <p>
+              Para dúvidas, fale conosco pelo WhatsApp ou pelos canais disponíveis na página
+              principal.
             </p>
           </section>
         </div>
