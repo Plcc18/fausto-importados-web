@@ -1,7 +1,7 @@
 'use client'
 
 import { isOnSale } from "@/lib/pricing"
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import type { CartItem } from '@/lib/types'
 import { getCartTotal } from '@/lib/store'
 import { Button } from '@/Shadcn-Components/ui/button'
@@ -20,7 +20,9 @@ import { RadioGroup, RadioGroupItem } from '@/Shadcn-Components/ui/radio-group'
 import { notify } from '@/lib/notice'
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '@/lib/idempotency'
 import { API_URL } from "@/lib/api"
-import { whatsappLink } from "@/lib/whatsapp"
+import { knownStock, quantityLimit, units, type StockChange } from "@/lib/stock"
+import { wantMoreLink, whatsappLink } from "@/lib/whatsapp"
+import { StockLimitNote } from "./StockLimitNote"
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 interface CartProps {
@@ -34,10 +36,17 @@ interface CartProps {
   onPriceChanged?: () => void
   /** Prévia de campanha: os preços mostrados não são os que a API cobra. */
   previewing?: boolean
-  /** IDs de produtos cujo estoque foi reduzido na última reconciliação */
-  stockChangedIds?: string[]
+  /** O pedido foi recusado por falta de estoque: quanto resta de cada produto. */
+  onShortage?: (items: Shortage[]) => void
+  /** O que mudou na sacola por falta de estoque */
+  stockChanges?: StockChange[]
   /** Chamado quando o usuário dispensa o aviso de estoque */
-  onStockChangedAck?: () => void
+  onStockChangesAck?: () => void
+}
+
+interface Shortage {
+  productId: string
+  available: number
 }
 
 interface CheckoutModalProps {
@@ -48,6 +57,8 @@ interface CheckoutModalProps {
   onClear: () => void
   /** O pedido foi recusado porque o total mudou: hora de atualizar os preços. */
   onPriceChanged?: () => void
+  /** O pedido foi recusado por falta de estoque: quanto resta de cada produto. */
+  onShortage?: (items: Shortage[]) => void
   /** Prévia de campanha: os preços mostrados não são os que a API cobra. */
   previewing?: boolean
 }
@@ -68,7 +79,7 @@ function isPhoneValid(masked: string): boolean {
 }
 
 // ─── Modal de Checkout ────────────────────────────────────────────────────────
-function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPriceChanged, previewing }: CheckoutModalProps) {
+function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPriceChanged, onShortage, previewing }: CheckoutModalProps) {
   const [name, setName] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [payment, setPayment] = useState<'pix' | 'cartao' | 'boleto'>('pix')
@@ -105,6 +116,7 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPric
     setIsSending(true)
     let rejected = false
     let priceChanged = false
+    let shortage: Shortage[] = []
     try {
       const res = await fetch(`${API_URL}/api/orders`, {
         method: 'POST',
@@ -130,9 +142,21 @@ function CheckoutModal({ open, onOpenChange, items, onCloseCart, onClear, onPric
       })
       // 400: a API recusou o conteúdo (ex.: produto que saiu do catálogo)
       rejected = res.status === 400
-      priceChanged = res.status === 409 && (await res.json().catch(() => null))?.code === 'price_changed'
+      if (res.status === 409) {
+        const problem = await res.json().catch(() => null)
+        priceChanged = problem?.code === 'price_changed'
+        if (problem?.code === 'insufficient_stock') shortage = problem.items ?? []
+      }
       if (!res.ok) console.error('Pedido não registrado: HTTP', res.status)
     } catch (err) { console.error('Erro ao salvar pedido:', err) }
+
+    if (shortage.length > 0) {
+      // A sacola, atrás desta janela, já aparece ajustada e com o aviso do que mudou
+      setIsSending(false)
+      onOpenChange(false)
+      onShortage?.(shortage)
+      return
+    }
 
     if (rejected || priceChanged) {
       // Mantém o carrinho. Ao reabri-lo, ele é conferido com o catálogo e os itens indisponíveis saem.
@@ -276,16 +300,16 @@ export function Cart({
   onUpdateQuantity,
   onRemove,
   onClear,
-  stockChangedIds = [],
-  onStockChangedAck,
+  onShortage,
+  stockChanges = [],
+  onStockChangesAck,
 }: CartProps) {
   const total = getCartTotal(items)
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
 
-  useEffect(() => {
-    if (!isOpen && stockChangedIds.length > 0) onStockChangedAck?.()
-  }, [isOpen, stockChangedIds.length, onStockChangedAck])
+  /** Produto em que a pessoa tentou passar do que há */
+  const [limitedId, setLimitedId] = useState<string | null>(null)
 
   const formatPrice = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
@@ -311,18 +335,21 @@ export function Cart({
             </div>
           </SheetHeader>
 
-          {stockChangedIds.length > 0 && (
-            <div className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300">
+          {stockChanges.length > 0 && (
+            <div role="status" className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
-                <p className="font-medium">Disponibilidade atualizada</p>
-                <p className="text-xs mt-0.5">
-                  {stockChangedIds.length === 1
-                    ? 'Um produto na sua sacola teve a quantidade ajustada por falta de estoque.'
-                    : `${stockChangedIds.length} produtos foram ajustados por falta de estoque.`}
-                </p>
+                <p className="font-medium">Ajustamos sua sacola</p>
+                <ul>
+                  {stockChanges.map(({ id, name, available }) => (
+                    <li key={id}>{available > 0 ? `Só temos ${units(available)} de ${name}.` : `${name} acabou e saiu da sacola.`}</li>
+                  ))}
+                </ul>
+                <a href={wantMoreLink(stockChanges.map((c) => c.name))} target="_blank" rel="noopener noreferrer" className="inline-block py-1 font-medium underline underline-offset-2">
+                  Fale com a gente no WhatsApp
+                </a>
               </div>
-              <button onClick={onStockChangedAck} aria-label="Dispensar o aviso de estoque" className="ml-auto shrink-0 rounded-full p-0.5 hover:bg-yellow-200 dark:hover:bg-yellow-800">
+              <button onClick={onStockChangesAck} aria-label="Dispensar o aviso de estoque" className="ml-auto shrink-0 rounded-full p-0.5 hover:bg-yellow-200 dark:hover:bg-yellow-800">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -345,13 +372,14 @@ export function Cart({
                 <ScrollArea className="h-full px-6">
                   <div className="space-y-4 py-4">
                     {items.map((item) => {
-                      const wasChanged = stockChangedIds.includes(item.product.id)
-                      const isOutOfStock = (item.product.stockQuantity ?? 1) <= 0 || !item.product.inStock
+                      const wasChanged = stockChanges.some((c) => c.id === item.product.id)
+                      const stock = knownStock(item.product)
+                      const atLimit = item.quantity >= quantityLimit(item.product)
                       return (
                         <div key={item.product.id} className={`flex gap-4 rounded-xl p-3 transition-colors ${wasChanged ? 'bg-yellow-50/60 border border-yellow-200 dark:bg-yellow-950/20 dark:border-yellow-800' : 'bg-muted/30 hover:bg-muted/50'}`}>
                           <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-white">
                             <img src={item.product.image || '/placeholder.svg'} alt={item.product.name} className="h-full w-full object-contain p-3" onError={(e) => { e.currentTarget.src = '/placeholder.svg' }} />
-                            {isOutOfStock && (
+                            {stock === 0 && (
                               <div className="absolute inset-0 flex items-center justify-center bg-background/75 text-[10px] font-semibold text-destructive">Esgotado</div>
                             )}
                           </div>
@@ -374,14 +402,14 @@ export function Cart({
                             </div>
                             <div className="mt-auto flex items-center justify-between pt-2">
                               <div className="flex items-center rounded-full border border-border">
-                                <button onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)} aria-label={`Diminuir a quantidade de ${item.product.name}`} className="flex h-7 w-7 items-center justify-center rounded-l-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                                <button onClick={() => { setLimitedId(null); onUpdateQuantity(item.product.id, item.quantity - 1) }} aria-label={`Diminuir a quantidade de ${item.product.name}`} className="flex h-7 w-7 items-center justify-center rounded-l-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                                   <Minus className="h-3 w-3" />
                                 </button>
                                 <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
                                 <button
                                   aria-label={`Aumentar a quantidade de ${item.product.name}`}
-                                  onClick={() => { const max = item.product.stockQuantity ?? Infinity; if (item.quantity < max) onUpdateQuantity(item.product.id, item.quantity + 1) }}
-                                  disabled={item.product.stockQuantity !== undefined && item.quantity >= item.product.stockQuantity}
+                                  onClick={() => { if (atLimit) setLimitedId(item.product.id); else onUpdateQuantity(item.product.id, item.quantity + 1) }}
+                                  disabled={atLimit && stock === undefined}
                                   className="flex h-7 w-7 items-center justify-center rounded-r-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                   <Plus className="h-3 w-3" />
@@ -389,6 +417,9 @@ export function Cart({
                               </div>
                               <span className="font-semibold">{formatPrice(item.product.price * item.quantity)}</span>
                             </div>
+                            <p role="status" className="mt-2 text-xs text-muted-foreground empty:hidden">
+                              {limitedId === item.product.id && atLimit && stock ? <StockLimitNote product={item.product} available={stock} /> : null}
+                            </p>
                           </div>
                         </div>
                       )
@@ -440,7 +471,7 @@ export function Cart({
         </SheetContent>
       </Sheet>
 
-      <CheckoutModal open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen} items={items} onCloseCart={onClose} onClear={onClear} onPriceChanged={onPriceChanged} previewing={previewing} />
+      <CheckoutModal open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen} items={items} onCloseCart={onClose} onClear={onClear} onPriceChanged={onPriceChanged} onShortage={onShortage} previewing={previewing} />
     </>
   )
 }

@@ -35,8 +35,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         onClear={shop.clearAll}
         onPriceChanged={shop.refreshPrices}
         previewing={shop.previewing}
-        stockChangedIds={shop.stockChangedIds}
-        onStockChangedAck={shop.ackStockChanged}
+        onShortage={shop.handleShortage}
+        stockChanges={shop.stockChanges}
+        onStockChangesAck={shop.ackStockChanged}
       />
     </ShopContext>
   )

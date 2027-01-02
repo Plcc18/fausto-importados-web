@@ -3,6 +3,7 @@ import { Check, Heart, ShoppingBag, X } from "lucide-react"
 import { Button } from "@/Shadcn-Components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/Shadcn-Components/ui/sheet"
 import { isOnSale } from "@/lib/pricing"
+import { isSoldOut } from "@/lib/stock"
 import type { Product } from "@/lib/types"
 
 const formatPrice = (value: number) =>
@@ -13,7 +14,7 @@ interface FavoritesProps {
   onClose: () => void
   /** Do favoritado por último para o primeiro, já com o preço da campanha. */
   products: Product[]
-  onAddToCart: (product: Product) => void
+  onAddToCart: (product: Product) => boolean
   onRemove: (productId: string) => void
   cartCount: number
   onOpenCart: () => void
@@ -69,11 +70,11 @@ export function Favorites({ isOpen, onClose, products, onAddToCart, onRemove, ca
   )
 }
 
-function FavoriteItem({ product, onAdd, onRemove }: { product: Product; onAdd: () => void; onRemove: () => void }) {
+function FavoriteItem({ product, onAdd, onRemove }: { product: Product; onAdd: () => boolean; onRemove: () => void }) {
   const [justAdded, setJustAdded] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
-  const soldOut = !product.inStock || (product.stockQuantity !== undefined && product.stockQuantity <= 0)
+  const soldOut = isSoldOut(product)
 
   return (
     <li className="flex gap-4 py-4">
@@ -100,7 +101,7 @@ function FavoriteItem({ product, onAdd, onRemove }: { product: Product; onAdd: (
             size="sm"
             disabled={soldOut}
             onClick={() => {
-              onAdd()
+              if (!onAdd()) return
               setJustAdded(true)
               clearTimeout(timer.current)
               timer.current = setTimeout(() => setJustAdded(false), 1800)

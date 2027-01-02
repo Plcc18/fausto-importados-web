@@ -6,6 +6,7 @@
 import type { ResolvedCollection } from "@/lib/campaign/collections"
 import type { Launch } from "@/lib/homeExtras"
 import { isOnSale } from "@/lib/pricing"
+import { isSoldOut } from "@/lib/stock"
 import type { Product } from "@/lib/types"
 import { ROUTES } from "@/routes"
 
@@ -79,9 +80,6 @@ export function bestSellersSection(products: readonly Product[], rankedIds: read
 const alphabetical = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true })
 const byName = (a: Product, b: Product) => alphabetical.compare(a.name.trim(), b.name.trim())
 const byBrand = (a: Product, b: Product) => alphabetical.compare(a.brand.trim(), b.brand.trim()) || byName(a, b)
-
-/** A quantidade só chega ao painel; na loja, vale o `inStock`. */
-export const isSoldOut = (p: Product) => !p.inStock || (p.stockQuantity !== undefined && p.stockQuantity <= 0)
 
 /** Quanto o preço está abaixo do original, de 0 (sem promoção) a 1. */
 const discountRate = (p: Product) => (isOnSale(p) ? (p.originalPrice - p.price) / p.originalPrice : 0)

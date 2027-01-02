@@ -14,6 +14,9 @@ export interface Product {
   /** Body splash, e não perfume. O gênero continua em `category`. Ausente em cache antigo. */
   bodySplash?: boolean
   inStock: boolean
+  /** Quantas unidades há, só quando restam poucas. Ver `src/lib/stock.ts`. */
+  availableQuantity?: number
+  /** Só chega ao painel. */
   stockQuantity?: number
   /** Data do cadastro (ISO, sem fuso). Ausente em cache antigo. */
   createdAt?: string
