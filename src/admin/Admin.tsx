@@ -66,6 +66,7 @@ import { emptyForm, type ProductFormData } from "@/types"
 import { ImageUploader } from "@/admin/images/ImageUploader"
 import { NotificationsPanel } from "@/admin/NotificationsPanel"
 import { PriceRangesDialog } from "@/admin/PriceRangesDialog"
+import { StoreWhatsappDialog } from "@/admin/StoreWhatsappDialog"
 import { ThemeToggle } from "@/component/ThemeToggle"
 import { Pagination } from "@/component/Pagination"
 import { usePagination } from "@/lib/usePagination"
@@ -682,7 +683,10 @@ export function Admin() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle>Produtos</CardTitle>
-            <PriceRangesDialog />
+            <div className="flex flex-wrap justify-end gap-2">
+              <StoreWhatsappDialog />
+              <PriceRangesDialog />
+            </div>
           </CardHeader>
           <CardContent>
             <div className="hidden md:block">
