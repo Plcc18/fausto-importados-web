@@ -51,6 +51,7 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 - As funções de produto em `src/lib/store.ts`, `products-data.ts` e `decreaseStock.ts` são resquícios: produtos reais vêm da API.
 
 ### Interface
+- Visual próprio de uma seção da página inicial: `src/lib/sectionLook.ts` (hoje só a novidade com "Ferrari" no nome) e `SpecialSection`. Os cards e o resto da seção continuam os de `CampaignCollections`.
 - Paleta da marca em CSS Variables no `src/index.css` (`:root` claro, `.dark` escuro, tokens `--gold-*`). O tema claro/escuro é aplicado antes do primeiro paint por um script em `index.html`, que precisa seguir o mesmo critério de `useTheme`.
 - Componentes shadcn ficam em `src/Shadcn-Components/ui`. O `components.json` ainda aponta para `@/components/ui`: ao adicionar um componente pela CLI, mova o arquivo e ajuste os imports.
 - Avisos em diálogo usam `notify()` (`src/lib/notice.ts`); toasts usam Sonner. SweetAlert2 foi removido e o teste de build impede a volta.
