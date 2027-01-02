@@ -104,6 +104,18 @@ describe("estoque no painel", () => {
     expect(saved()[0].stockQuantity).toBe(4)
   })
 
+  it("só aceita número inteiro: o que não for dígito nem entra no campo", async () => {
+    const { stock, form } = await openEditForm()
+    for (const value of ["1.5", "1,5", "-1", "1e3", "abc"]) {
+      fireEvent.change(stock, { target: { value } })
+      expect(stock.value).toBe("7")
+    }
+    fireEvent.change(stock, { target: { value: "12" } })
+    fireEvent.submit(form)
+    await waitFor(() => expect(saved()).toHaveLength(1))
+    expect(saved()[0].stockQuantity).toBe(12)
+  })
+
   it("a marcação Body Splash vai junto ao salvar", async () => {
     const { form } = await openEditForm()
     const mark = screen.getByRole("checkbox", { name: "Body Splash" })
