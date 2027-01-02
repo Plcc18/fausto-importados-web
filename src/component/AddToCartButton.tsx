@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react"
 import { Check, ShoppingBag } from "lucide-react"
-import { isSoldOut } from "@/lib/showcase"
+import { isSoldOut } from "@/lib/stock"
 import type { Product } from "@/lib/types"
 import { Button } from "@/Shadcn-Components/ui/button"
 
 interface AddToCartButtonProps extends Omit<ComponentProps<typeof Button>, "onClick" | "children"> {
   product: Product
-  /** Quem recebe avisa o cliente (aviso na tela); aqui a confirmação é só no próprio botão. */
-  onAdd: (product: Product) => void
+  /** Quem recebe avisa o cliente (aviso na tela); aqui a confirmação é só no próprio botão. `false` = nada entrou (limite do estoque). */
+  onAdd: (product: Product) => boolean
   label?: string
 }
 
@@ -21,7 +21,7 @@ export function AddToCartButton({ product, onAdd, label = "Adicionar", ...button
       {...button}
       disabled={isSoldOut(product)}
       onClick={() => {
-        onAdd(product)
+        if (!onAdd(product)) return
         setJustAdded(true)
         clearTimeout(timer.current)
         timer.current = setTimeout(() => setJustAdded(false), 1800)

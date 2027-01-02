@@ -16,7 +16,7 @@ const product = {
 function card(extra: Partial<Product> = {}, props: { isNew?: boolean; campaignBadge?: string } = {}) {
   cleanup()
   const { container } = render(
-    <MemoryRouter><ProductCard product={{ ...product, ...extra }} onAddToCart={() => {}} onToggleFavorite={() => {}} {...props} /></MemoryRouter>,
+    <MemoryRouter><ProductCard product={{ ...product, ...extra }} onAddToCart={() => true} onToggleFavorite={() => {}} {...props} /></MemoryRouter>,
   )
   return { text: container.textContent!.replace(/\u00a0/g, " "), badges: [...container.querySelectorAll("[data-slot=badge]")].map((b) => b.textContent) }
 }

@@ -1,14 +1,16 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react"
 import { toast } from "sonner"
 import type { CartItem, Product } from "@/lib/types"
-import { addToCart, clearCart, getCart, getCartCount, removeFromCart, updateCartQuantity } from "@/lib/store"
+import { addToCart, clearCart, getCart, getCartCount, removeFromCart, saveCart, updateCartQuantity } from "@/lib/store"
 import { applyCampaignPrices, applyCampaignPricesToCart } from "@/lib/campaign/prices"
 import { campaignBadgeLabel, campaignProductIds, resolveCollections } from "@/lib/campaign/collections"
 import { activeCampaignStore, useActiveCampaign, usePreviewState } from "@/lib/campaign/useActiveCampaign"
 import { BEST_SELLERS, LAUNCHES, PRICE_RANGES, useHomeExtra } from "@/lib/homeExtras"
 import { bestSellersSection, bodySplashSection, featuredSection, launchSection } from "@/lib/showcase"
-import { useCartReconciliation } from "@/lib/useCartReconciliation"
+import { knownStock, quantityLimit, units, type StockChange } from "@/lib/stock"
+import { applyShortage, useCartReconciliation } from "@/lib/useCartReconciliation"
 import { useProducts } from "@/lib/useProducts"
+import { wantMoreLink } from "@/lib/whatsapp"
 import { productPath } from "@/routes"
 
 const FAVORITES_KEY = "fausto_favorites"
@@ -58,42 +60,69 @@ function useCatalog() {
 
 /** Aviso de produto adicionado: um só, que os próximos atualizam. */
 const ADDED_TOAST = "cart-add"
+const LIMIT_TOAST = "cart-limit"
 
 /** Carrinho guardado no aparelho, sempre com o preço cadastrado; `cartItems` é o que se mostra. */
 function useCart({ catalog, campaign, retry }: ReturnType<typeof useCatalog>) {
   const [cart, setCart] = useState<CartItem[]>(getCart)
   const cartItems = useMemo(() => applyCampaignPricesToCart(cart, campaign), [cart, campaign])
+  const [stockChanges, setStockChanges] = useState<StockChange[]>([])
   const [isCartOpen, setCartOpen] = useState(false)
   const setIsCartOpen = useCallback((open: boolean) => {
-    if (open) toast.dismiss(ADDED_TOAST) // cobriria o "Finalizar Compra"
+    if (open) [ADDED_TOAST, LIMIT_TOAST].forEach((id) => toast.dismiss(id)) // cobririam o "Finalizar Compra"
+    else setStockChanges([]) // já leu; o que mudar com a sacola fechada aparece quando ela abrir
     setCartOpen(open)
   }, [])
-  const [stockChangedIds, setStockChangedIds] = useState<string[]>([])
-  const ackStockChanged = useCallback(() => setStockChangedIds([]), [])
+  const ackStockChanged = useCallback(() => setStockChanges([]), [])
+  const addStockChanges = (changes: StockChange[]) =>
+    setStockChanges((prev) => [...prev.filter((p) => !changes.some((c) => c.id === p.id)), ...changes])
 
-  useCartReconciliation(cart, setCart, isCartOpen, setStockChangedIds)
+  useCartReconciliation(setCart, isCartOpen, addStockChanges)
 
-  /** Sem aviso flutuante: para quem já confirma no próprio botão. */
+  /**
+   * Sem aviso flutuante: para quem já confirma no próprio botão. Devolve `false`, e avisa, se a quantidade passa do que
+   * há: nada entra na sacola.
+   */
   const addProduct = (product: Product, quantity = 1) => {
     const registered = catalog.find((p) => p.id === product.id) ?? product // com o preço cadastrado, não o da campanha
+    const inBag = getCart().find((item) => item.product.id === product.id)?.quantity ?? 0
+    if (inBag + quantity > quantityLimit(registered)) {
+      toast.dismiss(ADDED_TOAST)
+      toast.info(`Temos ${units(knownStock(registered) ?? quantityLimit(registered))} à pronta entrega`, {
+        id: LIMIT_TOAST,
+        description: inBag > 0 ? `Você já tem ${inBag} na sacola. Quer mais?` : "Quer mais?",
+        action: { label: "WhatsApp", onClick: () => window.open(wantMoreLink([registered.name]), "_blank") },
+      })
+      return false
+    }
     for (let i = 0; i < quantity; i++) addToCart(registered)
     setCart(getCart())
+    return true
   }
   const addToCartWithToast = (product: Product, quantity = 1) => {
-    addProduct(product, quantity)
+    if (!addProduct(product, quantity)) return false
     toast.success(quantity > 1 ? `${quantity}× ${product.name} adicionados à sacola` : `${product.name} adicionado à sacola`, {
       id: ADDED_TOAST, // vários toques seguidos atualizam o mesmo aviso, sem empilhar
       action: { label: "Ver sacola", onClick: () => setIsCartOpen(true) },
     })
+    return true
   }
 
   return {
     cartItems,
     cartCount: getCartCount(cart),
-    isCartOpen, setIsCartOpen, stockChangedIds, ackStockChanged, addProduct, addToCartWithToast,
+    isCartOpen, setIsCartOpen, stockChanges, ackStockChanged, addProduct, addToCartWithToast,
     updateQuantity: (productId: string, quantity: number) => { updateCartQuantity(productId, quantity); setCart(getCart()) },
     removeProduct: (productId: string) => { removeFromCart(productId); setCart(getCart()) },
     clearAll: () => { clearCart(); setCart([]) },
+    /** A API recusou o pedido por falta de estoque: a sacola fica com o que há, e o catálogo é buscado de novo. */
+    handleShortage: (shortage: { productId: string; available: number }[]) => {
+      const { cart: adjusted, changes } = applyShortage(getCart(), shortage)
+      saveCart(adjusted)
+      setCart(adjusted)
+      addStockChanges(changes)
+      retry()
+    },
     /** A API recusou o pedido porque o total mudou: busca de novo a campanha e o catálogo (o carrinho, ao fechar). */
     refreshPrices: () => { activeCampaignStore.refresh(); retry() },
   }

@@ -15,8 +15,9 @@ vi.mock("@/lib/campaign/useActiveCampaign", () => ({
   activeCampaignStore: { refresh: () => {} },
 }))
 const toastSuccess = vi.hoisted(() => vi.fn())
+const toastInfo = vi.hoisted(() => vi.fn())
 const toastDismiss = vi.hoisted(() => vi.fn())
-vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn(), dismiss: toastDismiss } }))
+vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn(), info: toastInfo, dismiss: toastDismiss } }))
 
 const { storeRoutes } = await import("./storeRoutes")
 
@@ -65,6 +66,16 @@ describe("confirmação ao adicionar ao carrinho", () => {
     await act(async () => { vi.advanceTimersByTime(2000) })
     expect(button.textContent).toContain("Adicionar")
     expect(button.textContent).not.toContain("Adicionado")
+  })
+
+  it("no limite do estoque: não confirma o que não entrou, e avisa", async () => {
+    await renderStore()
+    const button = screen.getAllByRole("button", { name: /^Adicionar/ })[0]
+    for (let i = 0; i < 6; i++) fireEvent.click(button) // há 5
+    expect(toastSuccess).toHaveBeenCalledTimes(5)
+    expect(toastInfo).toHaveBeenCalledTimes(1)
+    expect(toastInfo.mock.calls[0][0]).toBe("Temos 5 unidades à pronta entrega")
+    expect(JSON.parse(localStorage.getItem("perfumaria_cart")!)[0].quantity).toBe(5)
   })
 
   it("\"Ver carrinho\" no aviso abre o carrinho", async () => {

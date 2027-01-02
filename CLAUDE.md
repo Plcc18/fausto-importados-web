@@ -47,6 +47,7 @@ Branches: trabalhar na `dev` (gera preview na Vercel) e abrir PR para `main` (pr
 - A API devolve `category` em maiúsculas, embora `src/lib/types.ts` declare minúsculas; compare normalizando.
 - Para o cliente, o carrinho se chama "sacola" em todos os textos; no código, continua carrinho/`cart`.
 - O carrinho vive em `localStorage` (`src/lib/store.ts`) e é reconciliado com a API por `useCartReconciliation`. O pedido é enviado a `/api/orders` e finalizado pelo WhatsApp; a API recalcula preços e total.
+- Estoque (`src/lib/stock.ts`): a API só informa `availableQuantity` quando restam 5 ou menos. A loja não anuncia "última unidade" (quase tudo tem 1 ou 2): o limite só aparece para quem tenta passar dele, com o WhatsApp (`StockLimitNote`). Quem garante é a API, com `409 insufficient_stock`, que ajusta a sacola.
 - As funções de produto em `src/lib/store.ts`, `products-data.ts` e `decreaseStock.ts` são resquícios: produtos reais vêm da API.
 
 ### Interface
